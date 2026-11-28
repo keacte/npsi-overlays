@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-28T13:26:31.681Z",
+ "updated": "2026-11-28T21:13:13.494Z",
  "fleets": [
   {
    "id": 5736,
@@ -81,21 +81,9 @@
    "staging": "Jita",
    "time": "2026-11-28T12:00:00+00:00",
    "end": "2026-11-28T14:00:00+00:00",
-   "ended": false,
+   "ended": true,
    "hostImage": "/providers/2026/10/28/tooters-c50d1eb7.webp",
    "logo": "logos/tooters-c50d1eb7.webp"
-  },
-  {
-   "id": 5780,
-   "name": "GRIP: Problem Fleet",
-   "host": "EVE LinkNet",
-   "fc": "Sloots Mckeenzie",
-   "staging": "Oisio",
-   "time": "2026-11-28T23:00:00+00:00",
-   "end": "2026-11-29T01:00:00+00:00",
-   "ended": false,
-   "hostImage": "/providers/2026/10/28/eve-linknet-eff0a25d.webp",
-   "logo": "logos/eve-linknet-eff0a25d.webp"
   },
   {
    "id": 5815,
