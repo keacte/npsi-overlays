@@ -1,54 +1,6 @@
 {
- "updated": "2026-11-28T21:13:13.494Z",
+ "updated": "2026-11-29T02:28:31.558Z",
  "fleets": [
-  {
-   "id": 5736,
-   "name": "Broken Daggers Funtime Faction Warfare - T1/Navy Cruisers and below",
-   "host": "EVE LinkNet",
-   "fc": "Broken Daggers",
-   "staging": "Oisio - LinkNet Central Station",
-   "time": "2026-11-27T02:30:00+00:00",
-   "end": "2026-11-27T04:30:00+00:00",
-   "ended": true,
-   "hostImage": "/providers/2026/10/28/eve-linknet-eff0a25d.webp",
-   "logo": "logos/eve-linknet-eff0a25d.webp"
-  },
-  {
-   "id": 5816,
-   "name": "Friday Night Roam",
-   "host": "Spectre Fleet",
-   "fc": "Kaeser",
-   "staging": "Jita",
-   "time": "2026-11-27T09:31:00+00:00",
-   "end": "2026-11-27T11:31:00+00:00",
-   "ended": true,
-   "hostImage": "/providers/2026/10/28/spectre-fleet-49100b7f.webp",
-   "logo": "logos/spectre-fleet-49100b7f.webp"
-  },
-  {
-   "id": 5804,
-   "name": "Friday Armada",
-   "host": "Bombers Bar",
-   "fc": "moyraine",
-   "staging": "",
-   "time": "2026-11-27T19:00:00+00:00",
-   "end": "2026-11-27T21:00:00+00:00",
-   "ended": true,
-   "hostImage": "/providers/2026/10/28/bombers-bar-fa2ee367.webp",
-   "logo": "logos/bombers-bar-fa2ee367.webp"
-  },
-  {
-   "id": 5813,
-   "name": "Friday Yarrrr!",
-   "host": "Friday Yarrrr!",
-   "fc": "Muon Farstrider",
-   "staging": "Hek",
-   "time": "2026-11-27T23:30:00+00:00",
-   "end": "2026-11-28T02:00:00+00:00",
-   "ended": true,
-   "hostImage": "/providers/2026/10/28/yarrr-036e0a66.webp",
-   "logo": "logos/yarrr-036e0a66.webp"
-  },
   {
    "id": 5809,
    "name": "Zythe's Saturday NPSI fleet",
