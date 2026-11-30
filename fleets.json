@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-30T01:30:24.078Z",
+ "updated": "2026-11-30T11:08:48.798Z",
  "fleets": [
   {
    "id": 5815,
@@ -108,6 +108,18 @@
    "ended": false,
    "hostImage": "/providers/2026/10/28/eve-linknet-eff0a25d.webp",
    "logo": "logos/eve-linknet-eff0a25d.webp"
+  },
+  {
+   "id": 5826,
+   "name": "Wednesday Whaling",
+   "host": "Bombers Bar",
+   "fc": "Pippinthehobbit",
+   "staging": "Thera",
+   "time": "2026-12-02T23:50:00+00:00",
+   "end": "2026-12-03T01:50:00+00:00",
+   "ended": false,
+   "hostImage": "/providers/2026/10/28/bombers-bar-fa2ee367.webp",
+   "logo": "logos/bombers-bar-fa2ee367.webp"
   },
   {
    "id": 5821,
