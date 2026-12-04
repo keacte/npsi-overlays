@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-04T09:07:19.945Z",
+ "updated": "2026-12-04T18:16:11.036Z",
  "fleets": [
   {
    "id": 5821,
@@ -33,7 +33,7 @@
    "staging": "Jita 4-4 Trade Hub",
    "time": "2026-12-04T01:00:00+00:00",
    "end": "2026-12-04T16:00:00+00:00",
-   "ended": false,
+   "ended": true,
    "hostImage": "/providers/2026/11/17/lynne-rankin-2dec55c3.webp",
    "logo": "logos/lynne-rankin-2dec55c3.webp"
   },
@@ -57,7 +57,7 @@
    "staging": "Jita",
    "time": "2026-12-04T09:29:00+00:00",
    "end": "2026-12-04T11:29:00+00:00",
-   "ended": false,
+   "ended": true,
    "hostImage": "/providers/2026/10/28/spectre-fleet-49100b7f.webp",
    "logo": "logos/spectre-fleet-49100b7f.webp"
   },
@@ -69,7 +69,7 @@
    "staging": "Dodixie",
    "time": "2026-12-04T16:00:00+00:00",
    "end": "2026-12-04T18:00:00+00:00",
-   "ended": false,
+   "ended": true,
    "hostImage": "/providers/2026/10/28/spectre-fleet-49100b7f.webp",
    "logo": "logos/spectre-fleet-49100b7f.webp"
   },
@@ -84,18 +84,6 @@
    "ended": false,
    "hostImage": "/providers/2026/10/28/the-morgue-514dacf7.webp",
    "logo": "logos/the-morgue-514dacf7.webp"
-  },
-  {
-   "id": 5779,
-   "name": "super armada !!! w/haz an odins ",
-   "host": "Bombers Bar",
-   "fc": "hazzzzard haz",
-   "staging": "",
-   "time": "2026-12-04T18:00:00+00:00",
-   "end": "2026-12-04T20:00:00+00:00",
-   "ended": false,
-   "hostImage": "/providers/2026/10/28/bombers-bar-fa2ee367.webp",
-   "logo": "logos/bombers-bar-fa2ee367.webp"
   },
   {
    "id": 5829,
