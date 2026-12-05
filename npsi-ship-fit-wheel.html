@@ -251,8 +251,10 @@ async function slotsFromAssets(a,shipItemId){
   if(!first.ok)throw new Error('assets '+first.status);
   const pages=+first.headers.get('x-pages')||1;
   let all=await first.json();
-  const rest=await Promise.all(Array.from({length:pages-1},(_,i)=>esiAuth(`/characters/${a.id}/assets/?page=${i+2}`,a).then(r=>r.json())));
-  rest.forEach(r=>all=all.concat(r));
+  /* fetch the remaining pages a few at a time; a failed page is retried, and if it still fails we throw (keep the last fit) instead of silently dropping that page's items */
+  const getPage=async n=>{for(let t=0;t<3;t++){const r=await esiAuth(`/characters/${a.id}/assets/?page=${n}`,a);if(r.ok){const j=await r.json();if(Array.isArray(j))return j}await new Promise(s=>setTimeout(s,800*(t+1)))}throw new Error('assets page '+n)};
+  const todo=Array.from({length:pages-1},(_,i)=>i+2);
+  for(let k=0;k<todo.length;k+=4){const part=await Promise.all(todo.slice(k,k+4).map(getPage));part.forEach(r=>all=all.concat(r))}
   const items=all.filter(i=>i.location_id===shipItemId).map(i=>({item_type_id:i.type_id,flag:FLAGMAP(i.location_flag),quantity:i.quantity}))
     .filter(i=>i.flag!==null);
   return slotsFromItems(items);
@@ -268,9 +270,8 @@ async function liveLoad(){
   const sh=await r.json();
   const key=sh.ship_item_id+':'+sh.ship_type_id;
   if(key!==lastShip||Date.now()-lastAssets>300000){
-    try{fitCache=await slotsFromAssets(a,sh.ship_item_id)}
-    catch(e){if(e.message==='scope'){lsDel('npsi_auth');showLogin();return}if(lastShip===key)return;fitCache=EMPTY()}
-    lastShip=key;lastAssets=Date.now();
+    try{fitCache=await slotsFromAssets(a,sh.ship_item_id);lastShip=key;lastAssets=Date.now()}
+    catch(e){if(e.message==='scope'){lsDel('npsi_auth');showLogin();return}if(lastShip===key){lastAssets=Date.now()-270000;return}fitCache=EMPTY();lastShip=key;lastAssets=Date.now()-270000}
   }
   const t=await getType(sh.ship_type_id);
   const sig=Object.values(fitCache).flat().map(x=>x.id+(x.charge||'')+x.qty).join(',');
