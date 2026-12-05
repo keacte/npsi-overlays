@@ -239,20 +239,35 @@ async function handleCallback(){
   saveTokens(await tokenReq({grant_type:'authorization_code',code,code_verifier:saved.v}));
   lsDel('npsi_pkce');
 }
-/* Only a definite rejection of the refresh token (400/401 from SSO) logs out. Network errors, 5xx and rate limits keep the saved login and retry on the next poll. */
-let refreshing=null;
-function refreshTokens(){
+/* Only the refresh token being definitively rejected stops the widget, and even then the saved login is kept (never deleted) so another widget or a retry can still use it.
+   Several widgets share one saved login: refreshes are serialised (Web Locks) and, if SSO rejects our token, we first check whether another widget already stored a newer one. */
+let refreshing=null,deadRefresh=null;
+const readAuth=()=>{try{return JSON.parse(lsGet('npsi_auth')||'null')}catch(e){return null}};
+function refreshTokens(stale){
   if(refreshing)return refreshing;
-  refreshing=(async()=>{
-    const a=JSON.parse(lsGet('npsi_auth')||'null');if(!a||!a.refresh)return null;
-    try{saveTokens(await tokenReq({grant_type:'refresh_token',refresh_token:a.refresh}));return JSON.parse(lsGet('npsi_auth'))}
-    catch(e){if(e.status===400||e.status===401){lsDel('npsi_auth');return null}throw new Error('transient: '+(e&&e.message||e))}
-  })().finally(()=>{refreshing=null});
+  const work=async()=>{
+    let a=readAuth();if(!a||!a.refresh)return null;
+    if(a.access!==stale&&Date.now()<a.exp-30000)return a;   /* another widget just refreshed */
+    if(deadRefresh&&deadRefresh===a.refresh)return null;                 /* known-bad token: wait for a new login */
+    for(let tries=0;tries<2;tries++){
+      try{saveTokens(await tokenReq({grant_type:'refresh_token',refresh_token:a.refresh}));deadRefresh=null;return readAuth()}
+      catch(e){
+        if(e.status===400||e.status===401){
+          const b=readAuth();
+          if(b&&b.refresh&&b.refresh!==a.refresh){a=b;if(Date.now()<b.exp-30000)return b;continue}   /* someone else rotated it */
+          deadRefresh=a.refresh;return null;
+        }
+        throw new Error('transient: '+(e&&e.message||e));
+      }
+    }
+    return null;
+  };
+  refreshing=(navigator.locks?navigator.locks.request('npsi_refresh',work):work()).finally(()=>{refreshing=null});
   return refreshing;
 }
 async function bearer(force){
-  const a=JSON.parse(lsGet('npsi_auth')||'null');if(!a)return null;
-  if(force||Date.now()>a.exp)return refreshTokens();
+  const a=readAuth();if(!a)return null;
+  if(force||Date.now()>a.exp)return refreshTokens(a.access);
   return a;
 }
 let authFails=0;
@@ -291,7 +306,7 @@ async function liveLoad(){
   const a=await bearer();
   if(!a){showLogin();return}
   const r=await esiAuth(`/characters/${a.id}/ship/`,a);
-  if(r.status===401||r.status===403){if(++authFails>=3){lsDel('npsi_auth');showLogin();return}throw new Error('auth '+r.status)}
+  if(r.status===401||r.status===403){if(++authFails>=3){showLogin();return}throw new Error('auth '+r.status)}
   authFails=0;
   if(!r.ok)throw new Error('ship '+r.status);
   const sh=await r.json();
