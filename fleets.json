@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-05T09:34:18.237Z",
+ "updated": "2026-12-05T18:38:40.408Z",
  "fleets": [
   {
    "id": 5834,
@@ -105,7 +105,7 @@
    "staging": "Jita",
    "time": "2026-12-05T12:00:00+00:00",
    "end": "2026-12-05T14:00:00+00:00",
-   "ended": false,
+   "ended": true,
    "hostImage": "/providers/2026/10/28/tooters-c50d1eb7.webp",
    "logo": "logos/tooters-c50d1eb7.webp"
   },
@@ -156,6 +156,18 @@
    "ended": false,
    "hostImage": "/providers/2026/10/28/eve-linknet-eff0a25d.webp",
    "logo": "logos/eve-linknet-eff0a25d.webp"
+  },
+  {
+   "id": 5845,
+   "name": "Saturday NPSI",
+   "host": "Lynne Rankin",
+   "fc": "Zythe0",
+   "staging": "Jita",
+   "time": "2026-12-06T02:00:00+00:00",
+   "end": "2026-12-06T07:00:00+00:00",
+   "ended": false,
+   "hostImage": "/providers/2026/11/17/lynne-rankin-2dec55c3.webp",
+   "logo": "logos/lynne-rankin-2dec55c3.webp"
   },
   {
    "id": 5833,
