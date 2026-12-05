@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-05T01:13:42.217Z",
+ "updated": "2026-12-05T09:34:18.237Z",
  "fleets": [
   {
    "id": 5834,
@@ -81,7 +81,7 @@
    "staging": "Hek",
    "time": "2026-12-04T23:30:00+00:00",
    "end": "2026-12-05T02:00:00+00:00",
-   "ended": false,
+   "ended": true,
    "hostImage": "/providers/2026/10/28/yarrr-036e0a66.webp",
    "logo": "logos/yarrr-036e0a66.webp"
   },
@@ -93,7 +93,7 @@
    "staging": "Amarr",
    "time": "2026-12-05T01:00:00+00:00",
    "end": "2026-12-05T03:00:00+00:00",
-   "ended": false,
+   "ended": true,
    "hostImage": "/providers/2026/10/28/nevermore-36c8f75d.webp",
    "logo": "logos/nevermore-36c8f75d.webp"
   },
