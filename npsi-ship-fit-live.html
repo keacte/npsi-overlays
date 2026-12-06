@@ -160,7 +160,7 @@ const rnd=n=>b64url(crypto.getRandomValues(new Uint8Array(n)));
 
 async function login(){
   if(!CLIENT_ID){showLogin('NO CLIENT ID – add ?client_id=YOUR_ID to the URL');return}
-  if(!(window.crypto&&crypto.subtle)){showLogin('This page must be opened over https');return}
+  if(!(window.crypto&&crypto.subtle)){showLogin(location.protocol==='file:'?'OBS is loading this page as a LOCAL FILE. In the browser source, untick "Local file" and paste the https:// address of the page instead (e.g. https://keacte.github.io/npsi-overlays/'+location.pathname.split('/').pop()+').':'This address ('+location.protocol+'//'+location.host+') is not a secure page. Use an https:// address, or http://localhost.');return}
   const v=rnd(48),state=rnd(16);
   const ch=b64url(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));
   lsSet('npsi_pkce',JSON.stringify({v,s:state}));
