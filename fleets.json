@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-06T08:34:19.362Z",
+ "updated": "2026-12-06T17:40:29.636Z",
  "fleets": [
   {
    "id": 5843,
@@ -86,6 +86,18 @@
    "logo": "logos/lynne-rankin-2dec55c3.webp"
   },
   {
+   "id": 5846,
+   "name": "roam fleet",
+   "host": "Spectre Fleet",
+   "fc": "Ahmya Hina",
+   "staging": "Dodixie",
+   "time": "2026-12-06T15:30:00+00:00",
+   "end": "2026-12-06T17:30:00+00:00",
+   "ended": true,
+   "hostImage": "/providers/2026/10/28/spectre-fleet-49100b7f.webp",
+   "logo": "logos/spectre-fleet-49100b7f.webp"
+  },
+  {
    "id": 5833,
    "name": "Scary wormhole people",
    "host": "Spectre Fleet",
@@ -96,6 +108,18 @@
    "ended": false,
    "hostImage": "/providers/2026/10/28/spectre-fleet-49100b7f.webp",
    "logo": "logos/spectre-fleet-49100b7f.webp"
+  },
+  {
+   "id": 5848,
+   "name": "Lowsec Roam",
+   "host": "Deutsche Public Fleet",
+   "fc": "Jack Firm",
+   "staging": " Egghelende",
+   "time": "2026-12-07T19:00:00+00:00",
+   "end": "2026-12-07T21:00:00+00:00",
+   "ended": false,
+   "hostImage": "/providers/2026/10/28/deutsche-public-fleet-6f7b2484.webp",
+   "logo": "logos/deutsche-public-fleet-6f7b2484.webp"
   },
   {
    "id": 5810,
