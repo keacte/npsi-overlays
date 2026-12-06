@@ -148,7 +148,7 @@ async function shipInfo(typeId){
 function message(t,html){const m=$('msg');if(html)m.innerHTML=html;else{m.classList.remove('login');m.textContent=t}m.style.display='flex'}
 
 /* ================= EVE SSO (PKCE, no secret needed) ================= */
-const SCOPES='esi-location.read_ship_type.v1';
+const SCOPES='esi-location.read_ship_type.v1 esi-assets.read_assets.v1';   /* same scopes as the fit screen so one login works for every widget */
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const lsDel=k=>{try{localStorage.removeItem(k)}catch(e){}};

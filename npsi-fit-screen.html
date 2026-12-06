@@ -301,12 +301,16 @@ async function slotsFromAssets(a,shipItemId){
   const items=all.filter(i=>i.location_id===shipItemId).map(i=>({item_type_id:i.type_id,flag:FLAGMAP(i.location_flag),quantity:i.quantity})).filter(i=>i.flag!==null);
   const out=await slotsFromItems(items);
   fitKnown=all.some(i=>i.item_id===shipItemId);
+  const inShip=all.filter(i=>i.location_id===shipItemId);
+  window.__dbg=`ESI ASSETS ${all.length} · SHIP ${fitKnown?'FOUND':'NOT YET LISTED'} · ${inShip.length} ITEMS IN SHIP`+(inShip.length&&!items.length?' (UNRECOGNISED SLOTS: '+[...new Set(inShip.map(i=>i.location_flag))].slice(0,4).join(',')+')':'');
   return out;
 }
 let lastShip=null,lastAssets=0,fitCache=EMPTY(),fitKnown=true;
 async function liveLoad(){
   const a=await bearer();
   if(!a){showLogin();return}
+  try{const pl=JSON.parse(atob(a.access.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))),sc=[].concat(pl.scp||[]);
+   if(sc.length&&!sc.includes('esi-assets.read_assets.v1')){showLogin('Login again to allow reading your ship fitting (assets scope)');return}}catch(e){}
   const r=await esiAuth(`/characters/${a.id}/ship/`,a);
   if(r.status===401||r.status===403){if(++authFails>=3){showLogin();return}throw new Error('auth '+r.status)}
   authFails=0;
@@ -401,7 +405,7 @@ function render(m){
     while(el.scrollWidth>el.clientWidth&&fs>min){fs-=.5;el.style.fontSize=fs+'px'}});
   setupScroll();
   const any=Object.values(m.slots).some(a=>a.length);
-  $('note').textContent=m.pending?'NEW SHIP – EVE UPDATES FITTING DATA WITHIN ~1 HOUR. CHECKING EVERY MINUTE':any?'FIT UPDATES WITHIN A FEW MINUTES OF CHANGES':'NO FIT DATA RETURNED BY EVE';
+  $('note').textContent=m.pending?'NEW SHIP – EVE UPDATES FITTING DATA WITHIN ~1 HOUR. CHECKING EVERY MINUTE':any?'FIT UPDATES WITHIN A FEW MINUTES OF CHANGES':'NO FIT DATA RETURNED BY EVE'+(window.__dbg?' · '+window.__dbg:'');
 }
 function showLogin(err){
   const m=$('msg');m.classList.add('login');
