@@ -409,8 +409,9 @@ function render(m){
 }
 function showLogin(err){
   const m=$('msg');m.classList.add('login');
-  message('',`<div>${err?'<span class="err">'+esc(err)+'</span>':'CONNECT TO EVE ONLINE'}</div><button id="lb">LOGIN WITH EVE</button><span class="cb">Callback URL to register: ${esc(REDIRECT)}<br>Scopes: esi-location.read_ship_type.v1 esi-assets.read_assets.v1</span>`);
+  message('',`<div>${err?'<span class="err">'+esc(err)+'</span>':'CONNECT TO EVE ONLINE'}</div>${CLIENT_ID?'':'<input id="cidin" placeholder="paste your EVE Client ID here" style="font:600 20px Rajdhani,sans-serif;padding:10px 14px;width:520px;background:#0a0516;color:#fff;border:1px solid #a65cff;text-align:center"><button id="cidsave" style="font:700 16px Orbitron,sans-serif;letter-spacing:3px;color:#fff;background:#4b2a80;border:1px solid #b98bff;padding:10px 22px;cursor:pointer">SAVE CLIENT ID</button>'}<button id="lb">LOGIN WITH EVE</button><span class="cb">Callback URL to register: ${esc(REDIRECT)}<br>Scopes: esi-location.read_ship_type.v1 esi-assets.read_assets.v1</span>`);
   $('lb').onclick=login;
+  {const sv=$('cidsave');if(sv)sv.onclick=()=>{const v=($('cidin').value||'').trim();if(v){lsSet('npsi_cid',v);location.reload()}}}
 }
 (async()=>{
   if(DEMO){render(demoModel());return}
