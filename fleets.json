@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-07T07:31:31.823Z",
+ "updated": "2026-12-07T21:26:58.957Z",
  "fleets": [
   {
    "id": 5845,
@@ -45,7 +45,7 @@
    "staging": " Egghelende",
    "time": "2026-12-07T19:00:00+00:00",
    "end": "2026-12-07T21:00:00+00:00",
-   "ended": false,
+   "ended": true,
    "hostImage": "/providers/2026/10/28/deutsche-public-fleet-6f7b2484.webp",
    "logo": "logos/deutsche-public-fleet-6f7b2484.webp"
   },
@@ -57,7 +57,7 @@
    "staging": "Jita",
    "time": "2026-12-07T19:00:00+00:00",
    "end": "2026-12-07T21:00:00+00:00",
-   "ended": false,
+   "ended": true,
    "hostImage": "/providers/2026/10/28/unaligned-b9fb97d2.webp",
    "logo": "logos/unaligned-b9fb97d2.webp"
   },
