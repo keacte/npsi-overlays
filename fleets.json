@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-09T04:34:36.131Z",
+ "updated": "2026-12-09T18:42:18.077Z",
  "fleets": [
   {
    "id": 5810,
@@ -62,6 +62,18 @@
    "logo": "logos/eve-linknet-eff0a25d.webp"
   },
   {
+   "id": 5856,
+   "name": "Friday Night Roam",
+   "host": "Spectre Fleet",
+   "fc": "Kaeser",
+   "staging": "Jita",
+   "time": "2026-12-11T09:30:00+00:00",
+   "end": "2026-12-11T11:30:00+00:00",
+   "ended": false,
+   "hostImage": "/providers/2026/10/28/spectre-fleet-49100b7f.webp",
+   "logo": "logos/spectre-fleet-49100b7f.webp"
+  },
+  {
    "id": 5784,
    "name": "Tooters",
    "host": "Tooters",
@@ -84,6 +96,18 @@
    "ended": false,
    "hostImage": "/providers/2026/10/28/spectre-fleet-49100b7f.webp",
    "logo": "logos/spectre-fleet-49100b7f.webp"
+  },
+  {
+   "id": 5857,
+   "name": "Black Phoenix' Punishers",
+   "host": "Mothership PVP",
+   "fc": "Tian Zaharin",
+   "staging": "Enaluri Station II State Protectorate",
+   "time": "2026-12-12T19:00:00+00:00",
+   "end": "2026-12-12T21:30:00+00:00",
+   "ended": false,
+   "hostImage": "/providers/2026/10/28/mothership-0fc01faf.webp",
+   "logo": "logos/mothership-0fc01faf.webp"
   },
   {
    "id": 5806,
