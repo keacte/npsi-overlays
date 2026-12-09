@@ -1,30 +1,6 @@
 {
- "updated": "2026-12-08T07:14:55.520Z",
+ "updated": "2026-12-09T04:34:36.131Z",
  "fleets": [
-  {
-   "id": 5848,
-   "name": "Lowsec Roam",
-   "host": "Deutsche Public Fleet",
-   "fc": "Jack Firm",
-   "staging": " Egghelende",
-   "time": "2026-12-07T19:00:00+00:00",
-   "end": "2026-12-07T21:00:00+00:00",
-   "ended": true,
-   "hostImage": "/providers/2026/10/28/deutsche-public-fleet-6f7b2484.webp",
-   "logo": "logos/deutsche-public-fleet-6f7b2484.webp"
-  },
-  {
-   "id": 5849,
-   "name": "Roaming Navies",
-   "host": "Unaligned",
-   "fc": "Vex Drake",
-   "staging": "Jita",
-   "time": "2026-12-07T19:00:00+00:00",
-   "end": "2026-12-07T21:00:00+00:00",
-   "ended": true,
-   "hostImage": "/providers/2026/10/28/unaligned-b9fb97d2.webp",
-   "logo": "logos/unaligned-b9fb97d2.webp"
-  },
   {
    "id": 5810,
    "name": "T3D Tuesday",
@@ -33,7 +9,7 @@
    "staging": "Jita",
    "time": "2026-12-08T19:00:00+00:00",
    "end": "2026-12-08T21:00:00+00:00",
-   "ended": false,
+   "ended": true,
    "hostImage": "/providers/2026/10/28/spectre-fleet-49100b7f.webp",
    "logo": "logos/spectre-fleet-49100b7f.webp"
   },
@@ -45,7 +21,7 @@
    "staging": "Oisio",
    "time": "2026-12-09T02:30:00+00:00",
    "end": "2026-12-09T04:30:00+00:00",
-   "ended": false,
+   "ended": true,
    "hostImage": "/providers/2026/10/28/eve-linknet-eff0a25d.webp",
    "logo": "logos/eve-linknet-eff0a25d.webp"
   },
@@ -96,6 +72,18 @@
    "ended": false,
    "hostImage": "/providers/2026/10/28/tooters-c50d1eb7.webp",
    "logo": "logos/tooters-c50d1eb7.webp"
+  },
+  {
+   "id": 5855,
+   "name": "Assault and Battery",
+   "host": "Spectre Fleet",
+   "fc": "Ahmya Hina",
+   "staging": "Dodixie",
+   "time": "2026-12-12T18:00:00+00:00",
+   "end": "2026-12-12T20:00:00+00:00",
+   "ended": false,
+   "hostImage": "/providers/2026/10/28/spectre-fleet-49100b7f.webp",
+   "logo": "logos/spectre-fleet-49100b7f.webp"
   },
   {
    "id": 5806,
