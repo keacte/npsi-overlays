@@ -296,7 +296,7 @@ async function liveLoad(){
   const t=await getType(sh.ship_type_id);
   const sig=Object.values(fitCache).flat().map(x=>x.id+(x.charge||'')+x.qty).join(',');
   render({key:key+'|'+sig,pilot:a.name,ship:sh.ship_type_id,shipName:t.name,counts:slotCounts(sh.ship_type_id),
-    note:sh.ship_name?'“'+sh.ship_name+'”':'Live from EVE',slots:fitCache});
+    note:'',slots:fitCache});
 }
 
 function demoModel(){

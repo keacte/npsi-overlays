@@ -127,6 +127,9 @@ html,body{width:100%;height:100%;background:transparent;overflow:hidden}
 #ship.in{animation:shipin .9s cubic-bezier(.2,.8,.2,1) both}
 /* every column heading and row accent uses the Medium colour */
 .sec.high,.sec.mid,.sec.low,.sec.rig,.sub,.sec.sub,.sec.drone,.sec.cargo{--c:var(--c-mid)}
+
+.vp{height:376px;overflow:hidden}
+.arr{text-align:center;font:700 18px 'Orbitron';color:var(--violet);height:26px;line-height:26px;animation:bob 1.2s ease-in-out infinite;text-shadow:0 0 10px rgba(166,92,255,.8)}
 </style>
 </head>
 <body>
@@ -357,12 +360,12 @@ async function liveLoad(){
   const t=await getType(sh.ship_type_id);let cls='';try{cls=(await (await fetch(`${esi}/universe/groups/${t.group_id}/`)).json()).name}catch(e){}
   const sig=Object.values(fitCache).flat().map(x=>x.id+(x.charge||'')+x.qty).join(',');
   render({key:key+'|'+sig+(fitKnown?'':'|p'),pending:!fitKnown,cls,pilot:a.name,ship:sh.ship_type_id,shipName:t.name,counts:slotCounts(sh.ship_type_id),
-    note:sh.ship_name?'“'+sh.ship_name+'”':'',slots:fitCache});
+    note:'',slots:fitCache});
 }
 
 function demoModel(){
   const mod=(id,name,idx,charge='',qty=0)=>({id,name,idx,charge,qty});
-  return{key:'demo',pilot:'Demo Pilot',ship:29990,shipName:'Loki',cls:'Strategic Cruiser',note:'“Demo fit”',counts:{high:5,mid:5,low:5,rig:3,sub:5},slots:{
+  return{key:'demo',pilot:'Demo Pilot',ship:29990,shipName:'Loki',cls:'Strategic Cruiser',note:'',counts:{high:5,mid:5,low:5,rig:3,sub:5},slots:{
     high:[0,1,2,3].map(i=>mod(2048,'Demo Launcher I',i,'Demo Missile')),
     mid:[0,1,2,3,4].map(i=>mod(447,'Warp Scrambler II',i)),
     low:[0,1,2,3].map(i=>mod(519,'Gyrostabilizer II',i)),
@@ -378,6 +381,24 @@ const TICKER=["FUN inc. (Even Better with Friends [EBWF]) was founded in 2018 as
 {const one=TICKER.map(t=>`<span>${t}</span>`).join('');$('track').innerHTML=one+one;
  const clk=$('clock');const tick=()=>{clk.textContent=new Date().toISOString().slice(11,19)+' UTC'};tick();setInterval(tick,1000)}
 const MAXR=8;
+/* cargo hold: more than 8 stacks -> scroll through them at 30px/s (wait, scroll down, hold, scroll back up) */
+const CG_SPEED=30,CG_WAIT=3000;let cgRaf=0;
+function setupCargoScroll(){
+  cancelAnimationFrame(cgRaf);
+  const vp=document.querySelector('.vp.sc');if(!vp)return;
+  const rows=vp.querySelector('.rows'),arr=$('arr');
+  let max=0,ph=0,t0=performance.now();
+  const tick=now=>{
+    max=Math.max(0,rows.offsetHeight-vp.clientHeight);
+    const dt=now-t0;let y=ph===2||ph===3?max:0;
+    if(ph===0||ph===2){if(dt>=CG_WAIT){ph++;t0=now}}
+    else{const d=Math.min(dt/1000*CG_SPEED,max);y=ph===1?d:max-d;if(d>=max){ph=(ph+1)%4;t0=now}}
+    rows.style.transform=`translateY(${-y}px)`;
+    if(arr)arr.textContent=(ph===0||ph===1)?'▼':'▲';
+    cgRaf=requestAnimationFrame(tick);
+  };
+  cgRaf=requestAnimationFrame(tick);
+}
 const fq=q=>q>=1e6?(q/1e6).toFixed(1).replace(/\.0$/,'')+'M':q>=1e4?Math.round(q/1e3)+'K':q.toLocaleString('en-GB');
 let curKey=null;
 function render(m){
@@ -392,6 +413,10 @@ function render(m){
     const shown=list.slice(0,MAXR),more=list.length-shown.length;
     return `<div class="sec ${kind}"><h3>${title}<span>${count}</span></h3>`+(shown.length?shown.map(mk).join('')+(more>0?`<div class="none">+ ${more} MORE</div>`:''):`<div class="none">${emptyTxt||'EMPTY'}</div>`)+'</div>';
   };
+  const cargoSec=cg=>{
+    const rows=cg.map(x=>row(x,fq(x.qty))).join(''),scroll=cg.length>MAXR;
+    return `<div class="sec cargo"><h3>CARGO HOLD<span>${cg.length} ITEM${cg.length===1?'':'S'}</span></h3>`+(cg.length?`<div class="vp${scroll?' sc':''}"><div class="rows">${rows}</div></div>${scroll?'<div class="arr" id="arr">▼</div>':''}`:'<div class="none">EMPTY</div>')+'</div>';
+  };
   const sl=k=>(m.slots[k]||[]).slice().sort((a,b)=>a.idx-b.idx),cn=m.counts||{};
   const slotSec=(k,title)=>{const l=sl(k),n=cn[k]||0;return sec(k,title,l,'',x=>row(x))};
   const cg=m.slots.cargo||[],dr=m.slots.drone||[];
@@ -399,8 +424,9 @@ function render(m){
   const rigCol=sec('rig','RIGS',rigs,'',x=>row(x))+((subs.length||cn.sub)?sec('sub','SUBSYSTEMS',subs,'',x=>row(x)):'');
   const html=[slotSec('high','HIGH'),slotSec('mid','MEDIUM'),slotSec('low','LOW'),rigCol,
     sec('drone','DRONES',dr,dr.length+' TYPE'+(dr.length===1?'':'S'),x=>row(x,'×'+fq(x.qty||1)),'NO DRONES'),
-    sec('cargo','CARGO HOLD',cg,cg.length+' ITEM'+(cg.length===1?'':'S'),x=>row(x,fq(x.qty)))];
+    cargoSec(cg)];
   html.forEach(h=>{const c=document.createElement('div');c.className='col';c.innerHTML=h;cols.appendChild(c)});
+  setupCargoScroll();
   /* shrink long names to fit their row */
   document.querySelectorAll('.mod .t b,.mod .t small').forEach(el=>{let fs=parseFloat(getComputedStyle(el).fontSize);const min=el.tagName==='B'?12:10;while(el.scrollWidth>el.clientWidth&&fs>min){fs-=.5;el.style.fontSize=fs+'px'}});
   const any=['high','mid','low','rig','sub'].some(k=>(m.slots[k]||[]).length);
