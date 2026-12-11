@@ -384,6 +384,7 @@ let curKey=null,order=0;
 function secHTML(kind,title,m){
   const fitted=m.slots[kind]||[];
   const n=kind==='drone'?fitted.length:Math.max((m.counts||{})[kind]||0,fitted.reduce((x,y)=>Math.max(x,y.idx+1),0));
+  if(kind==='drone'&&!fitted.length)return`<div class="sec" style="--c:var(--c-drone)"><h3>DRONE BAY<span>0 TYPES</span></h3><div class="m e"><span class="ph"></span><div class="t"><b>No drones</b></div></div></div>`;
   if(!n&&!fitted.length)return'';
   const by={};fitted.forEach(x=>by[x.idx]=x);
   let rows='',count=0;
