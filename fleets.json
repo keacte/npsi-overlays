@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-11T01:49:52.819Z",
+ "updated": "2026-12-11T17:41:46.436Z",
  "fleets": [
   {
    "id": 5805,
@@ -21,7 +21,7 @@
    "staging": "Oisio - LinkNet Central Station",
    "time": "2026-12-11T02:30:00+00:00",
    "end": "2026-12-11T04:30:00+00:00",
-   "ended": false,
+   "ended": true,
    "hostImage": "/providers/2026/10/28/eve-linknet-eff0a25d.webp",
    "logo": "logos/eve-linknet-eff0a25d.webp"
   },
@@ -33,7 +33,7 @@
    "staging": "Jita",
    "time": "2026-12-11T09:30:00+00:00",
    "end": "2026-12-11T11:30:00+00:00",
-   "ended": false,
+   "ended": true,
    "hostImage": "/providers/2026/10/28/spectre-fleet-49100b7f.webp",
    "logo": "logos/spectre-fleet-49100b7f.webp"
   },
