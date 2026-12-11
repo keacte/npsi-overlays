@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>NPSI.ROCKS – Ship Fit &amp; Contents</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Oxanium:wght@400;600;800&family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* OBS Browser Source: 640 x 720 (any size with the same ratio works), transparent background.
+   Same login as npsi-ship-fit-live.html, so if that works this works. */
+:root{--purple:#8a3ffc;--violet:#b98bff;--steel:#a65cff;--white:#f4efff;--dim:#2a1747;--orange:#f58a1f}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;background:transparent;overflow:hidden}
+#stage{position:absolute;left:0;top:0;width:640px;height:720px;transform-origin:0 0;font-family:'Rajdhani','Segoe UI',sans-serif;color:var(--white);
+  background:rgba(8,4,16,.72);border:1px solid var(--purple);box-shadow:0 0 24px rgba(138,63,252,.35);display:flex;flex-direction:column}
+#head{padding:12px 18px 10px;border-bottom:1px solid var(--dim);flex:none}
+#lab{font:700 12px 'Orbitron';letter-spacing:5px;color:var(--violet)}
+#sname{font:800 34px/1.05 'Oxanium';margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#scls{font:700 13px 'Orbitron';letter-spacing:4px;color:var(--steel);text-transform:uppercase}
+#body{flex:1;overflow:hidden;padding:8px 18px;display:flex;flex-direction:column;gap:6px}
+.sec h3{font:700 12px 'Orbitron';letter-spacing:4px;color:var(--violet);padding:4px 0 3px;border-bottom:1px solid var(--dim);margin-bottom:3px;display:flex;justify-content:space-between}
+.sec h3 span{color:#7a6a9c}
+.row{display:flex;align-items:center;gap:8px;height:24px;font:600 17px 'Rajdhani';white-space:nowrap}
+.row img{width:22px;height:22px;flex:none}
+.row b{overflow:hidden;text-overflow:ellipsis;flex:1;font-weight:600}
+.row i{font-style:normal;color:var(--violet);font-size:14px;max-width:46%;overflow:hidden;text-overflow:ellipsis}
+.row em{font-style:normal;color:var(--steel);font-weight:700}
+#foot{flex:none;padding:5px 18px;font:600 11px 'Orbitron';letter-spacing:3px;color:#7a6a9c;border-top:1px solid var(--dim)}
+#msg{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;text-align:center;background:rgba(8,4,16,.85);font:700 18px 'Orbitron';letter-spacing:4px;color:var(--violet)}
+#msg .err{display:block;font:600 16px/1.3 'Rajdhani';color:var(--orange);max-width:520px;padding:0 20px;letter-spacing:.04em}
+#msg .cb{font:600 12px/1.3 'Rajdhani';color:#7a6a9c;word-break:break-all;padding:0 20px;letter-spacing:.05em}
+#lb{font:700 14px 'Orbitron';letter-spacing:4px;color:#fff;background:var(--purple);border:1px solid var(--violet);padding:10px 20px;cursor:pointer}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="head"><div id="lab">SHIP FIT &amp; CONTENTS</div><div id="sname">—</div><div id="scls"></div></div>
+  <div id="body"></div>
+  <div id="foot">LOADING…</div>
+  <div id="msg"></div>
+</div>
+<script>
+const CONFIG={clientId:''};   /* or just add ?client_id=XXXX to the URL once */
+const QS=new URLSearchParams(location.search);
+const DEMO=QS.has('demo');
+const esi='https://esi.evetech.net/latest';
+const $=id=>document.getElementById(id);
+const esc=x=>String(x??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const stage=$('stage');
+function fit(){const s=Math.min(innerWidth/640,innerHeight/720);stage.style.transform=`translate(${(innerWidth-640*s)/2}px,${(innerHeight-720*s)/2}px) scale(${s})`}
+addEventListener('resize',fit);fit();
+function message(t,html){const m=$('msg');m.innerHTML=html||esc(t);m.style.display='flex'}
+
+/* ================= EVE SSO (PKCE, no secret needed) ================= */
+const SCOPES='esi-location.read_ship_type.v1 esi-assets.read_assets.v1';   /* same scopes as the fit screen so one login works for every widget */
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const lsDel=k=>{try{localStorage.removeItem(k)}catch(e){}};
+if(QS.get('client_id'))lsSet('npsi_cid',QS.get('client_id'));
+const CLIENT_ID=(CONFIG.clientId||lsGet('npsi_cid')||'').trim();
+const REDIRECT=location.origin+location.pathname;
+const b64url=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const rnd=n=>b64url(crypto.getRandomValues(new Uint8Array(n)));
+
+async function login(){
+  if(!CLIENT_ID){showLogin('NO CLIENT ID – add ?client_id=YOUR_ID to the URL');return}
+  if(!(window.crypto&&crypto.subtle)){showLogin(location.protocol==='file:'?'OBS is loading this page as a LOCAL FILE. In the browser source, untick "Local file" and paste the https:// address of the page instead (e.g. https://keacte.github.io/npsi-overlays/'+location.pathname.split('/').pop()+').':'This address ('+location.protocol+'//'+location.host+') is not a secure page. Use an https:// address, or http://localhost.');return}
+  const v=rnd(48),state=rnd(16);
+  const ch=b64url(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));
+  lsSet('npsi_pkce',JSON.stringify({v,s:state}));
+  location.href='https://login.eveonline.com/v2/oauth/authorize/?'+new URLSearchParams({
+    response_type:'code',redirect_uri:REDIRECT,client_id:CLIENT_ID,scope:SCOPES,
+    code_challenge:ch,code_challenge_method:'S256',state});
+}
+async function tokenReq(params){
+  const r=await fetch('https://login.eveonline.com/v2/oauth/token',{method:'POST',
+    headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:CLIENT_ID,...params})});
+  if(!r.ok){let b='';try{b=(await r.text()).slice(0,160)}catch(e){}const er=new Error('token endpoint '+r.status+' '+b);er.status=r.status;throw er}
+  return r.json();
+}
+function saveTokens(t){
+  let old=null;try{old=JSON.parse(lsGet('npsi_auth')||'null')}catch(e){}
+  const pl=JSON.parse(atob(t.access_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));
+  lsSet('npsi_auth',JSON.stringify({access:t.access_token,refresh:t.refresh_token||(old&&old.refresh),
+    exp:Date.now()+(t.expires_in-60)*1000,id:+pl.sub.split(':')[2],name:pl.name}));
+}
+async function handleCallback(){
+  if(QS.get('error')){history.replaceState(null,'',location.pathname);throw new Error('EVE said: '+QS.get('error')+' – '+(QS.get('error_description')||''))}
+  const code=QS.get('code');if(!code)return;
+  const saved=JSON.parse(lsGet('npsi_pkce')||'null');
+  history.replaceState(null,'',location.pathname);
+  if(!saved)throw new Error('login data lost (browser storage unavailable?)');
+  if(saved.s!==QS.get('state'))throw new Error('state mismatch');
+  saveTokens(await tokenReq({grant_type:'authorization_code',code,code_verifier:saved.v}));
+  lsDel('npsi_pkce');
+}
+/* Only the refresh token being definitively rejected stops the widget, and even then the saved login is kept (never deleted) so another widget or a retry can still use it.
+   Several widgets share one saved login: refreshes are serialised (Web Locks) and, if SSO rejects our token, we first check whether another widget already stored a newer one. */
+let refreshing=null,deadRefresh=null;
+const readAuth=()=>{try{return JSON.parse(lsGet('npsi_auth')||'null')}catch(e){return null}};
+function refreshTokens(stale){
+  if(refreshing)return refreshing;
+  const work=async()=>{
+    let a=readAuth();if(!a||!a.refresh)return null;
+    if(a.access!==stale&&Date.now()<a.exp-30000)return a;   /* another widget just refreshed */
+    if(deadRefresh&&deadRefresh===a.refresh)return null;                 /* known-bad token: wait for a new login */
+    for(let tries=0;tries<2;tries++){
+      try{saveTokens(await tokenReq({grant_type:'refresh_token',refresh_token:a.refresh}));deadRefresh=null;return readAuth()}
+      catch(e){
+        if(e.status===400||e.status===401){
+          const b=readAuth();
+          if(b&&b.refresh&&b.refresh!==a.refresh){a=b;if(Date.now()<b.exp-30000)return b;continue}   /* someone else rotated it */
+          deadRefresh=a.refresh;return null;
+        }
+        throw new Error('transient: '+(e&&e.message||e));
+      }
+    }
+    return null;
+  };
+  refreshing=(navigator.locks?navigator.locks.request('npsi_refresh',work):work()).finally(()=>{refreshing=null});
+  return refreshing;
+}
+async function bearer(force){
+  const a=readAuth();if(!a)return null;
+  if(force||Date.now()>a.exp)return refreshTokens(a.access);
+  return a;
+}
+let authFails=0;
+/* on 401 refresh the token once and retry before giving up */
+async function esiAuth(path,a){
+  let r=await fetch(esi+path,{headers:{Authorization:'Bearer '+a.access}});
+  if(r.status===401){const n=await bearer(true);if(n){a.access=n.access;r=await fetch(esi+path,{headers:{Authorization:'Bearer '+n.access}})}}
+  return r;
+}
+
+
+/* ================= fit + contents ================= */
+const SLOTS=[['High slots',/^HiSlot(\d)$/],['Mid slots',/^MedSlot(\d)$/],['Low slots',/^LoSlot(\d)$/],['Rigs',/^RigSlot(\d)$/],['Subsystems',/^SubSystemSlot(\d)$/]];
+const HOLDS=[['Cargo hold',/^Cargo$/],['Drone bay',/^DroneBay$/],['Fighter bay',/^FighterBay$|^FighterTube\d$/],['Other holds',/^(FleetHangar|ShipHangar|SpecializedAmmoHold|SpecializedFuelBay|SpecializedOreHold|SpecializedMineralHold|SpecializedGasHold|SpecializedMediumShipHold|SpecializedSmallShipHold|SpecializedLargeShipHold|SpecializedIndustrialShipHold|SpecializedCommandCenterHold|SpecializedPlanetaryCommoditiesHold|SpecializedMaterialBay|SpecializedSalvageHold|SpecializedShipHold|SpecializedAmmoHold|QuafeBay|FrigateEscapeBay|InfrastructureHangar|MobileDepotHold|ColonyResourcesHold|CorporateGoalDeliveries|BoosterBay|StructureDeedBay)$/]];
+const nameCache={};
+async function names(ids){
+  const need=[...new Set(ids)].filter(i=>!nameCache[i]);
+  for(let i=0;i<need.length;i+=500){
+    const r=await fetch(esi+'/universe/names/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(need.slice(i,i+500))});
+    if(r.ok)(await r.json()).forEach(n=>nameCache[n.id]=n.name);
+  }
+}
+let allAssets=null,assetsAt=0;
+async function loadAssets(a){
+  const first=await esiAuth(`/characters/${a.id}/assets/?page=1`,a);
+  if(first.status===403)throw new Error('scope');
+  if(!first.ok)throw new Error('assets '+first.status);
+  const pages=+(first.headers.get('x-pages')||1);
+  let all=await first.json();
+  const rest=await Promise.all(Array.from({length:pages-1},(_,i)=>(async n=>{
+    for(let t=0;t<3;t++){const r=await esiAuth(`/characters/${a.id}/assets/?page=${n}`,a);if(r.ok)return r.json();await new Promise(s=>setTimeout(s,1500))}
+    throw new Error('assets page '+n)})(i+2)));
+  rest.forEach(p=>all=all.concat(p));
+  return all;
+}
+function build(items){
+  const out=[];
+  const grp=(title,list,isSlot)=>{
+    if(!list.length)return;
+    out.push({title,rows:list});
+  };
+  for(const [title,re] of SLOTS){
+    const mods=items.filter(i=>re.test(i.location_flag)).sort((x,y)=>x.location_flag.localeCompare(y.location_flag));
+    /* a slot holds a module (singleton) and optionally its loaded charge (stack) */
+    const bySlot={};mods.forEach(i=>{(bySlot[i.location_flag]=bySlot[i.location_flag]||[]).push(i)});
+    const rows=Object.keys(bySlot).sort().map(f=>{
+      const g=bySlot[f];const m=g.find(x=>x.is_singleton)||g[0];const c=g.find(x=>x!==m);
+      return{type:m.type_id,sub:c?c.type_id:null,qty:c&&c.quantity>1?c.quantity:0};
+    });
+    grp(title,rows);
+  }
+  for(const [title,re] of HOLDS){
+    const m={};items.filter(i=>re.test(i.location_flag)).forEach(i=>{m[i.type_id]=(m[i.type_id]||0)+i.quantity});
+    grp(title,Object.entries(m).map(([t,q])=>({type:+t,qty:q})).sort((a,b)=>b.qty-a.qty));
+  }
+  return out;
+}
+const fmt=n=>n.toLocaleString('en-GB');
+function paint(ship,cls,sections,foot){
+  $('sname').textContent=ship;$('scls').textContent=cls||'';
+  $('body').innerHTML=sections.map(s=>`<div class="sec"><h3>${esc(s.title.toUpperCase())}<span>${s.rows.length}</span></h3>`+s.rows.map(r=>
+    `<div class="row"><img src="https://images.evetech.net/types/${r.type}/icon?size=32" alt=""><b>${esc(nameCache[r.type]||'…')}</b>`+
+    (r.sub?`<i>${esc(nameCache[r.sub]||'')}${r.qty?' ×'+fmt(r.qty):''}</i>`:(r.qty?`<em>×${fmt(r.qty)}</em>`:''))+`</div>`).join('')+`</div>`).join('')||'<div class="row"><b>No fitted modules found</b></div>';
+  $('foot').textContent=foot;$('msg').style.display='none';
+  /* if the list is taller than the panel, shrink rows to fit */
+  const b=$('body');let h=24;b.querySelectorAll('.row').forEach(r=>r.style.height='24px');
+  while(b.scrollHeight>b.clientHeight+1&&h>13){h--;b.querySelectorAll('.row').forEach(r=>{r.style.height=h+'px';r.style.fontSize=Math.max(11,h-7)+'px'})}
+}
+function showLogin(err){
+  const m=$('msg');
+  message('',`<div>${err?'<span class="err">'+esc(err)+'</span>':'CONNECT TO EVE ONLINE'}</div>${CLIENT_ID?'':'<span class="err">NO CLIENT ID – add ?client_id=YOUR_ID to the URL</span>'}<button id="lb">LOGIN WITH EVE</button><span class="cb">Callback URL to register: ${esc(REDIRECT)}</span>`);
+  $('lb').onclick=login;
+}
+let lastKey=null,busy=false;
+async function run(){
+  if(busy)return;busy=true;
+  try{
+    const a=await bearer();if(!a){showLogin();return}
+    const r=await esiAuth(`/characters/${a.id}/ship/`,a);
+    if(r.status===401||r.status===403){if(++authFails>=3)showLogin('Login again (ship scope)');return}
+    authFails=0;if(!r.ok)throw new Error('ship '+r.status);
+    const sh=await r.json();
+    const key=sh.ship_item_id+':'+sh.ship_type_id;
+    if(key!==lastKey||Date.now()-assetsAt>300000||!allAssets){
+      allAssets=await loadAssets(a);assetsAt=Date.now();lastKey=key;
+    }
+    const mine=allAssets.filter(i=>i.location_id===sh.ship_item_id);
+    const secs=build(mine);
+    await names([sh.ship_type_id,...mine.map(i=>i.type_id)]);
+    const t=await (await fetch(`${esi}/universe/types/${sh.ship_type_id}/`)).json();
+    const g=await (await fetch(`${esi}/universe/groups/${t.group_id}/`)).json();
+    paint(sh.ship_name||t.name,t.name+' · '+g.name,secs,`${mine.length} ITEMS · ${allAssets.length} ASSETS · UPDATED ${new Date(assetsAt).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}`);
+  }catch(e){
+    if(e.message==='scope'){showLogin('Login again to allow reading your assets');}
+    else $('foot').textContent='ERROR: '+(e&&e.message||e);
+  }finally{busy=false}
+}
+(async()=>{
+  if(DEMO){
+    Object.assign(nameCache,{1:'Heavy Pulse Laser II',2:'Multispectrum Energy Rage',3:'Adaptive Invulnerability Field II',4:'Damage Control II',5:'Medium Core Defense Field Extender I',6:'Nanite Repair Paste',7:'Hobgoblin II'});
+    paint('Demo Ship','Loki · Strategic Cruiser',[{title:'High slots',rows:[{type:1,sub:2,qty:0},{type:1,sub:2,qty:0}]},{title:'Mid slots',rows:[{type:3},{type:3}]},{title:'Low slots',rows:[{type:4}]},{title:'Rigs',rows:[{type:5}]},{title:'Cargo hold',rows:[{type:6,qty:250}]},{title:'Drone bay',rows:[{type:7,qty:5}]}],'DEMO');return}
+  if(!CLIENT_ID){showLogin('NO CLIENT ID – add ?client_id=YOUR_ID to the URL');return}
+  try{await handleCallback()}catch(e){showLogin('LOGIN FAILED: '+(e&&e.message||e));return}
+  run();setInterval(run,15000);
+})();
+</script>
+</body>
+</html>
