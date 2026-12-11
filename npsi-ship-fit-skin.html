@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>NPSI.skin version – Ship Fit</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Oxanium:wght@400;600;800&family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* OBS Browser Source: width 760, height 740 (any size with the same ratio works), transparent background */
+:root{
+  --steel:#a65cff;--steel-dim:#4b2a80;--text:#f4eeff;--head:'Oxanium','Eurostile','Segoe UI',sans-serif;
+  --purple:#8a3ffc;--violet:#b98bff;--glow:#a35cff;--dim:#2a1747;--white:#f4efff;--orange:#f58a1f;
+  --c-high:#f58a1f;--c-mid:#a65cff;--c-low:#cdb4ff;--c-rig:#7a6a9c;--c-sub:#ffffff;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;background:transparent;overflow:hidden}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;font-family:'Rajdhani','Segoe UI',sans-serif;color:var(--white)}
+@keyframes blink{50%{opacity:.15}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes bob{50%{transform:translateY(-6px)}}
+@keyframes sweepx{0%,100%{transform:translateX(-100%)}50%{transform:translateX(100%)}}
+@keyframes pop{from{opacity:0;transform:scale(.2)}}
+@keyframes shipin{from{opacity:0;transform:scale(.7);filter:blur(10px)}}
+@keyframes fin{from{opacity:0;transform:translateY(12px)}}
+@keyframes pulse{0%,100%{opacity:.35}50%{opacity:.9}}
+
+#top{position:absolute;left:0;right:0;top:0;height:46px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;
+  border:1px solid var(--purple);background:rgba(5,3,8,.72);overflow:hidden;
+  clip-path:polygon(14px 0,100% 0,100% 100%,0 100%,0 14px)}
+#top:before{content:"";position:absolute;left:0;top:0;height:2px;width:100%;background:linear-gradient(90deg,transparent,var(--glow),transparent);animation:sweepx 3.6s ease-in-out infinite}
+#top .t{display:flex;align-items:center;gap:10px;font:700 15px 'Orbitron';letter-spacing:4px}
+#top .t i{width:9px;height:9px;border-radius:50%;background:var(--violet);box-shadow:0 0 10px var(--glow);animation:blink 1.4s steps(2) infinite}
+#pilot{font:600 15px 'Orbitron';letter-spacing:3px;color:var(--violet);text-transform:uppercase}
+#head{position:absolute;left:0;right:0;top:56px;height:128px;display:flex;align-items:center;gap:22px;padding:0 20px;border:1px solid var(--dim);background:rgba(5,3,8,.6);
+  clip-path:polygon(0 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%)}
+#head:after{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--steel)}
+#ship{width:112px;height:112px;flex:none;filter:drop-shadow(0 0 18px rgba(163,92,255,.75));animation:bob 4s ease-in-out infinite}
+/* same purple tone as the other widgets (add ?style=photo for original colours) */
+.tone #ship{filter:url(#tone) drop-shadow(0 0 18px rgba(163,92,255,.75))}
+#ship.in{animation:shipin 1s cubic-bezier(.2,.8,.2,1) both,bob 4s 1s ease-in-out infinite}
+#hi{min-width:0;flex:1}
+#sname{font:800 38px/1.05 var(--head);text-shadow:0 0 18px rgba(166,92,255,.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#scls{margin-top:4px;font:700 14px 'Orbitron';letter-spacing:4px;color:var(--violet);text-transform:uppercase}
+#snote{margin-top:4px;font:600 15px 'Rajdhani';letter-spacing:.06em;color:#a898c4}
+#cols{position:absolute;left:0;right:0;top:198px;display:grid;grid-template-columns:1.55fr 1fr;gap:18px}
+.col{display:flex;flex-direction:column;gap:12px;min-width:0}
+.sec h3{display:flex;justify-content:space-between;align-items:center;height:24px;padding:0 4px 0 10px;border-left:3px solid var(--c);font:700 13px 'Orbitron';letter-spacing:4px;color:var(--c);margin-bottom:3px}
+.sec h3 span{color:#6f5f93;letter-spacing:2px}
+.mod{display:flex;align-items:center;gap:9px;height:27px;padding:0 8px;margin-top:1px;background:rgba(10,5,20,.7);border:1px solid var(--dim);border-left:2px solid var(--c);animation:fin .45s both}
+.mod img{width:22px;height:22px;flex:none;display:block}
+.mod b{flex:1;min-width:0;font:700 17px/1 var(--head);letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mod small{flex:none;max-width:150px;font:600 13px 'Rajdhani';letter-spacing:.04em;color:var(--violet);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mod em{flex:none;font-style:normal;font:700 15px 'Orbitron';color:var(--violet)}
+.cargo{--c:#9d8ec2}
+.none{height:27px;display:flex;align-items:center;padding:0 10px;font:600 13px 'Orbitron';letter-spacing:3px;color:#4b3d6b}
+.high{--c:var(--c-high)}.mid{--c:var(--c-mid)}.low{--c:var(--c-low)}.rig{--c:#9d8ec2}.sub{--c:var(--c-sub)}
+#foot{position:absolute;left:0;right:0;bottom:0;height:34px;display:flex;align-items:center;gap:12px;padding:0 14px;border:1px solid var(--purple);background:rgba(5,3,8,.72);font:600 13px 'Orbitron';letter-spacing:3px;color:var(--violet);white-space:nowrap;overflow:hidden}
+#foot b{color:#fff;font-weight:600;overflow:hidden;text-overflow:ellipsis}
+#msg{position:absolute;inset:60px 0 0 0;background:rgba(5,3,8,.85);z-index:5;display:flex;align-items:center;justify-content:center;
+  font:600 20px 'Orbitron';letter-spacing:6px;color:#7a6a9c;animation:blink 2.4s ease-in-out infinite;text-align:center}
+#msg.login{animation:none;flex-direction:column;gap:16px;text-align:center}
+#msg .err{display:block;font:600 14px/1.4 'Rajdhani';letter-spacing:.04em;color:var(--orange);max-width:520px;padding:0 20px;text-transform:none}
+#msg .cb{font:600 12px/1.4 'Rajdhani';letter-spacing:.05em;color:#7a6a9c;text-transform:none;word-break:break-all;padding:0 20px;animation:none}
+#lb{font:700 16px 'Orbitron';letter-spacing:4px;color:#fff;background:var(--purple);border:1px solid var(--violet);padding:12px 22px;cursor:pointer;box-shadow:0 0 18px rgba(163,92,255,.5)}
+#lb:hover{background:var(--steel)}
+
+/* ===== 1920x1080 layout: ship card left, webcam top right, six columns ===== */
+#top{left:60px;right:60px;top:40px}
+#head{left:60px;right:auto;width:1170px;top:130px;height:316px;gap:44px;padding:0 44px}
+#ship{width:250px;height:250px}
+#sname{font-size:84px}#scls{font-size:24px;letter-spacing:6px;margin-top:8px}#snote{font-size:24px;margin-top:8px}
+#cols{left:60px;right:60px;top:484px;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;align-items:start}
+.col{gap:0}
+.sec h3{height:30px;font-size:15px;margin-bottom:6px}
+.mod{height:44px;margin-top:3px;gap:10px;padding:0 8px}
+.mod img{width:30px;height:30px}
+.mod .t{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:2px}
+.mod .t b{flex:none;font-size:18px}
+.mod .t small{max-width:none;font-size:13px}
+.mod em{font-size:14px}
+.none{height:44px;font-size:14px}
+.sec+.sec{margin-top:14px}
+.drone{--c:#a65cff}
+#foot{left:60px;right:60px;bottom:70px;height:36px}
+/* ---------- TICKER (same footer as the main overlay) ---------- */
+#ticker{position:absolute;left:0;right:0;bottom:0;height:52px;display:flex;align-items:center;background:#000;border-top:1px solid var(--purple);z-index:4}
+#ticker .tickwrap{flex:1;height:100%;overflow:hidden;display:flex;align-items:center}
+#ticker .track{display:flex;white-space:nowrap;animation:marquee 100s linear infinite}
+#ticker .track span{font:600 24px 'Rajdhani';letter-spacing:2px;padding-right:120px;color:var(--white)}
+#ticker .track span::before{content:"//";color:var(--violet);margin-right:18px;font-weight:700}
+#ticker .clock{flex:none;height:100%;display:flex;align-items:center;padding:0 28px;border-left:1px solid var(--purple);font:700 22px 'Orbitron';letter-spacing:3px;color:var(--violet);background:#000;font-variant-numeric:tabular-nums}
+@keyframes marquee{to{transform:translateX(-50%)}}
+#cam{position:absolute;left:1294px;top:130px;width:563px;height:316px;z-index:2;animation:camin .9s cubic-bezier(.2,.8,.2,1) both .2s}
+@keyframes camin{from{opacity:0;transform:translateX(50px) scale(.92);filter:blur(8px)}}
+#cam .fr{position:absolute;inset:0;border:1px solid rgba(138,63,252,.55);box-shadow:0 0 28px rgba(138,63,252,.25),inset 0 0 40px rgba(138,63,252,.12);overflow:hidden}
+#cam .fr:after{content:'';position:absolute;top:0;bottom:0;width:30%;left:0;background:linear-gradient(90deg,transparent,rgba(166,92,255,.16),transparent);animation:sweepx 6s ease-in-out infinite}
+#cam i{position:absolute;width:22px;height:22px;border:2px solid #a65cff;filter:drop-shadow(0 0 8px #8a3ffc)}
+#cam i.a{left:-6px;top:-6px;border-right:0;border-bottom:0}#cam i.b{right:-6px;top:-6px;border-left:0;border-bottom:0}
+#cam i.c{left:-6px;bottom:-6px;border-right:0;border-top:0}#cam i.d{right:-6px;bottom:-6px;border-left:0;border-top:0}
+#cam .tag{position:absolute;left:12px;top:10px;display:flex;align-items:center;gap:8px;font:700 11px 'Orbitron';letter-spacing:3px;color:#cdb4ff;text-shadow:0 0 10px rgba(166,92,255,.8)}
+#cam .tag u{width:10px;height:10px;border-radius:50%;background:#ff2d3d;box-shadow:0 0 10px #ff2d3d;animation:blink 1.4s infinite}
+#cam .cn{position:absolute;right:12px;bottom:8px;font:600 9px 'Orbitron';letter-spacing:3px;color:#7a6a9c}
+
+/* ===== animated HUD in front of a static ship (same as the classic fit screen) ===== */
+@keyframes spin{to{transform:rotate(360deg)}}
+#rwrap{position:relative;flex:none;width:316px;height:316px;margin-left:-30px}
+#rin{position:absolute;left:0;top:0;width:420px;height:420px;transform:scale(.752);transform-origin:0 0;display:flex;align-items:center;justify-content:center}
+@keyframes ping{from{transform:scale(.6);opacity:.8}to{transform:scale(1.25);opacity:0}}@keyframes tick{to{transform:translateX(-100%)}}
+#hud{position:absolute;left:0;top:0;width:420px;height:420px;z-index:2;pointer-events:none}
+.hl{position:absolute;inset:0;width:100%;height:100%;overflow:visible;will-change:transform,opacity}
+.h-cw{transform-origin:50% 50%;animation:spin 40s linear infinite}
+.h-ccw{transform-origin:50% 50%;animation:spin 24s linear infinite reverse}
+.h-fast{transform-origin:50% 50%;animation:spin 9s linear infinite}
+.h-slow{transform-origin:50% 50%;animation:spin 70s linear infinite reverse}
+.h-orbit1{transform-origin:50% 50%;animation:spin 7s linear infinite}
+.h-orbit2{transform-origin:50% 50%;animation:spin 11s linear infinite reverse}
+.h-brk{transform-origin:50% 50%;animation:breathe 3.2s ease-in-out infinite}
+.h-ping{transform-origin:50% 50%;animation:ping 3.6s ease-out infinite}
+@keyframes breathe{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(1.07);opacity:.5}}
+@keyframes ping{from{transform:scale(.45);opacity:.8}to{transform:scale(1.15);opacity:0}}
+#radar{will-change:transform;position:absolute;left:50%;top:50%;width:318px;height:318px;margin:-159px 0 0 -159px;border-radius:50%;z-index:2;pointer-events:none;
+  background:conic-gradient(from 0deg,rgba(166,92,255,0) 0deg,rgba(166,92,255,0) 280deg,rgba(185,139,255,.38) 358deg,rgba(255,255,255,.55) 360deg);
+  -webkit-mask:radial-gradient(circle,transparent 0 30%,#000 31%);mask:radial-gradient(circle,transparent 0 30%,#000 31%);
+  animation:spin 4.5s linear infinite}
+#ship{position:relative;z-index:1;width:322px;height:322px;object-fit:contain;flex:none;animation:none}
+.tone #ship{filter:url(#tone) drop-shadow(0 0 14px rgba(163,92,255,.7))}
+#ship.in{animation:shipin .9s cubic-bezier(.2,.8,.2,1) both}
+/* every column heading and row accent uses the Medium colour */
+.sec.high,.sec.mid,.sec.low,.sec.rig,.sub,.sec.sub,.sec.drone,.sec.cargo{--c:var(--c-mid)}
+
+.vp{height:376px;overflow:hidden}
+.arr{text-align:center;font:700 18px 'Orbitron';color:var(--violet);height:26px;line-height:26px;animation:bob 1.2s ease-in-out infinite;text-shadow:0 0 10px rgba(166,92,255,.8)}
+/* six identical fixed-width columns */
+#cols{grid-template-columns:repeat(6,288px);justify-content:space-between}
+.col{width:288px;min-width:0;overflow:hidden}
+.col .sec{width:288px}
+/* ---------- looping hangar video background (add ?bg=off for a transparent background) ---------- */
+#bgv{position:fixed;left:0;top:0;width:100vw;height:100vh;object-fit:cover;z-index:-2;background:#05030a}
+#bgdim{position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(8,4,16,.35),rgba(8,4,16,.15) 45%,rgba(8,4,16,.45))}
+/* readable panels over the video (webcam window stays clear) */
+.mod,.none{background:rgba(10,6,20,.84)}
+.sec h3{background:rgba(10,6,20,.84);padding-left:12px;padding-right:12px;margin-bottom:3px}
+#head{background:rgba(10,6,20,.78)}
+#top{background:rgba(10,6,20,.84)}
+#foot{background:rgba(10,6,20,.84)}
+#ticker{background:#000}
+/* module names and loaded charges: regular weight, not bold */
+.mod .t b{font-weight:400}
+.mod .t small{font-weight:500}
+/* red flashing dot on the CURRENT FIT banner */
+#top .t i{background:#ff2d3d!important;box-shadow:0 0 10px #ff2d3d,0 0 20px rgba(255,45,61,.6)!important;animation:blink 1.4s steps(2) infinite!important}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <filter id="tone" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+    <feColorMatrix type="matrix" values="0.45 0.7 0.25 0 0  0.45 0.7 0.25 0 0  0.45 0.7 0.25 0 0  0 0 0 1 0"/>
+    <feComponentTransfer>
+      <feFuncR type="table" tableValues="0.08 0.24 0.54 0.78 0.93"/>
+      <feFuncG type="table" tableValues="0.03 0.09 0.25 0.52 0.82"/>
+      <feFuncB type="table" tableValues="0.20 0.48 0.99 1 1"/>
+    </feComponentTransfer>
+  </filter>
+</defs></svg>
+<video id="bgv" src="video/npsi-skin-hangar-loop.mp4" autoplay muted loop playsinline preload="auto"></video>
+<div id="bgdim"></div>
+<div id="stage">
+  <div id="top"><div class="t"><i></i>CURRENT FIT</div><div id="pilot">LOADING…</div></div>
+  <div id="head"><div id="rwrap"><div id="rin">
+      <div id="hud">
+      <svg class="hl h-slow" viewBox="0 0 200 200" fill="none" stroke="#8a3ffc"><circle cx="100" cy="100" r="97" stroke-width="3" stroke-dasharray="1.2 7.6" stroke="#b98bff" opacity=".8"/></svg>
+      <svg class="hl h-cw" viewBox="0 0 200 200" fill="none" stroke="#8a3ffc"><circle cx="100" cy="100" r="94" stroke-width="1.5" stroke-dasharray="3 9" opacity=".7"/><circle cx="100" cy="100" r="91" stroke-width="4" stroke-dasharray="62 220" stroke="#b98bff"/></svg>
+      <svg class="hl h-ccw" viewBox="0 0 200 200" fill="none" stroke="#8a3ffc"><circle cx="100" cy="100" r="82" stroke-width="2" stroke-dasharray="28 12 4 12" opacity=".8"/><circle cx="100" cy="100" r="79" stroke-width="5" stroke-dasharray="40 250" stroke="#a35cff"/></svg>
+      <svg class="hl h-fast" viewBox="0 0 200 200" fill="none" stroke="#8a3ffc"><circle cx="100" cy="100" r="68" stroke-width="1" stroke-dasharray="2 5" opacity=".6"/></svg>
+      <svg class="hl h-ping" viewBox="0 0 200 200" fill="none" stroke="#8a3ffc"><circle cx="100" cy="100" r="85" stroke-width="2" stroke="#b98bff"/></svg>
+      <svg class="hl h-orbit1" viewBox="0 0 200 200" fill="none" stroke="#8a3ffc"><circle cx="100" cy="3" r="3" fill="#fff" stroke="none"/><circle cx="100" cy="3" r="7" stroke-width="1" stroke="#b98bff" opacity=".7"/></svg>
+      <svg class="hl h-orbit2" viewBox="0 0 200 200" fill="none" stroke="#8a3ffc"><circle cx="197" cy="100" r="2.5" fill="#f58a1f" stroke="none"/></svg>
+      <svg class="hl h-brk" viewBox="0 0 200 200" fill="none" stroke="#b98bff" stroke-width="2" stroke-linecap="square"><path d="M44 62V44H62"/><path d="M138 44H156V62"/><path d="M156 138V156H138"/><path d="M62 156H44V138"/></svg>
+      <svg class="hl hs" viewBox="0 0 200 200" fill="none" stroke="#8a3ffc"><path d="M100 8v10M100 182v10M8 100h10M182 100h10" stroke="#b98bff" stroke-width="1.5" opacity=".6"/></svg>
+      </div>
+      <div id="radar"></div>
+<img id="ship" alt="" onerror="this.style.visibility='hidden'" onload="this.style.visibility='visible'"></div></div><div id="hi"><div id="sname"></div><div id="scls"></div><div id="snote"></div></div></div>
+  <div id="cam"><div class="fr"></div><i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><div class="tag"><u></u>LIVE CAM</div><div class="cn">NPSI.ROCKS</div></div>
+  <div id="cols"></div>
+  <div id="foot"></div>
+  <div id="ticker"><div class="tickwrap"><div class="track" id="track"></div></div><div class="clock" id="clock">00:00:00 UTC</div></div>
+  <div id="msg" style="display:none"></div>
+</div>
+
+<script>
+/* ===== EDIT ME ===== */
+const CONFIG = {
+  // Paste your EVE application Client ID here (from developers.eveonline.com).
+  // You can also add ?client_id=XXXX to the URL once; it is then remembered.
+  clientId: ''
+};
+/* =================== */
+
+const QS=new URLSearchParams(location.search);
+const DEMO=QS.has('demo');
+const esi='https://esi.evetech.net/latest';
+const $=id=>document.getElementById(id);
+const esc=x=>String(x??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* scale 640x700 stage to any source size */
+const stage=$('stage');
+if((new URLSearchParams(location.search).get('style')||'purple')!=='photo')document.documentElement.classList.add('tone');
+/* sits at the far left; add ?align=center to centre it */
+const ALIGN=(new URLSearchParams(location.search).get('align')||'left').toLowerCase();
+function fit(){const s=Math.min(innerWidth/1920,innerHeight/1080);stage.style.transform=`translate(${ALIGN==='center'?(innerWidth-1920*s)/2:0}px,${(innerHeight-1080*s)/2}px) scale(${s})`}
+addEventListener('resize',fit);fit();
+
+/* ---- ESI helpers ---- */
+const types={};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+/* public ESI lookup: retries 5xx / network errors, and a failed answer is never cached */
+async function getJ(url){for(let t=0;t<5;t++){try{const r=await fetch(url);if(r.ok)return await r.json();if(r.status<500&&r.status!==420&&r.status!==429)throw new Error('ESI '+r.status)}catch(e){if(/^ESI /.test(e.message))throw e}await sleep(1200*(t+1))}throw new Error('EVE servers busy')}
+async function getType(id){return types[id]||(types[id]=await getJ(`${esi}/universe/types/${id}/`))}
+const EMPTY=()=>({high:[],mid:[],low:[],rig:[],sub:[],drone:[],cargo:[]});
+const BASE={high:27,mid:19,low:11,rig:92,sub:125};
+const SLOT=f=>f>=27&&f<=34?'high':f>=19&&f<=26?'mid':f>=11&&f<=18?'low':f>=92&&f<=94?'rig':f>=125&&f<=132?'sub':f===87?'drone':f===5?'cargo':null;
+/* real slot counts for a hull (dogma attributes 14/13/12/1137/1367) */
+function slotCounts(shipId){
+  const at={};((types[shipId]||{}).dogma_attributes||[]).forEach(a=>at[a.attribute_id]=a.value);
+  return{high:at[14]|0,mid:at[13]|0,low:at[12]|0,rig:at[1137]|0,sub:at[1367]|0};
+}
+
+/* items [{item_type_id, flag, quantity}] -> slot model (with slot index) */
+async function slotsFromItems(items){
+  await Promise.all([...new Set(items.map(i=>i.item_type_id))].map(getType));
+  const by={};
+  items.forEach(i=>{const s=SLOT(i.flag);if(s)(by[i.flag]??=[]).push(i)});
+  const out=EMPTY();
+  {const dg={};(by[87]||[]).forEach(i=>{dg[i.item_type_id]=(dg[i.item_type_id]||0)+(i.quantity||1)});
+   out.drone=Object.entries(dg).map(([id,q],k)=>({id:+id,name:types[id].name,idx:k,charge:'',qty:q})).sort((a,b)=>b.qty-a.qty);delete by[87]}
+  {const cg={};(by[5]||[]).forEach(i=>{cg[i.item_type_id]=(cg[i.item_type_id]||0)+(i.quantity||1)});
+   out.cargo=Object.entries(cg).map(([id,q])=>({id:+id,name:types[id].name,qty:q})).sort((a,b)=>b.qty-a.qty||a.name.localeCompare(b.name));delete by[5]}
+  Object.keys(by).sort((a,b)=>a-b).forEach(f=>{
+    const list=by[f],slot=SLOT(+f);
+    const mod=list.find(i=>types[i.item_type_id].category_id!==8)||list[0];
+    const ch=list.find(i=>types[i.item_type_id].category_id===8&&i!==mod);
+    out[slot].push({id:mod.item_type_id,name:types[mod.item_type_id].name,idx:slot==='drone'?0:(+f-BASE[slot]),
+      charge:ch?types[ch.item_type_id].name:'',qty:slot==='drone'?(mod.quantity||0):0});
+  });
+  return out;
+}
+
+function message(t,html){const m=$('msg');if(html)m.innerHTML=html;else m.textContent=t;m.style.display='flex';$('pilot').textContent=''}
+
+/* ================= EVE SSO (PKCE, no secret needed) ================= */
+const SCOPES='esi-location.read_ship_type.v1 esi-assets.read_assets.v1';
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const lsDel=k=>{try{localStorage.removeItem(k)}catch(e){}};
+if(QS.get('client_id'))lsSet('npsi_cid',QS.get('client_id'));
+const CLIENT_ID=(CONFIG.clientId||lsGet('npsi_cid')||'').trim();
+/* ONE callback URL for every widget: the ship widget's address (already registered). After login we return to the page you started from. */
+const REDIRECT=location.origin+location.pathname.replace(/[^\/]*$/,'')+'npsi-ship-fit-live.html';
+const b64url=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const rnd=n=>b64url(crypto.getRandomValues(new Uint8Array(n)));
+
+async function login(){
+  if(!CLIENT_ID){showLogin('NO CLIENT ID – add ?client_id=YOUR_ID to the URL');return}
+  if(!(window.crypto&&crypto.subtle)){showLogin(location.protocol==='file:'?'OBS is loading this page as a LOCAL FILE. In the browser source, untick "Local file" and paste the https:// address of the page instead (e.g. https://keacte.github.io/npsi-overlays/'+location.pathname.split('/').pop()+').':'This address ('+location.protocol+'//'+location.host+') is not a secure page. Use an https:// address, or http://localhost.');return}
+  const v=rnd(48),state=rnd(16);
+  const ch=b64url(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));
+  lsSet('npsi_pkce',JSON.stringify({v,s:state}));lsSet('npsi_return',location.href);
+  location.href='https://login.eveonline.com/v2/oauth/authorize/?'+new URLSearchParams({
+    response_type:'code',redirect_uri:REDIRECT,client_id:CLIENT_ID,scope:SCOPES,
+    code_challenge:ch,code_challenge_method:'S256',state});
+}
+async function tokenReq(params){
+  const r=await fetch('https://login.eveonline.com/v2/oauth/token',{method:'POST',
+    headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:CLIENT_ID,...params})});
+  if(!r.ok){let b='';try{b=(await r.text()).slice(0,160)}catch(e){}const er=new Error('token endpoint '+r.status+' '+b);er.status=r.status;throw er}
+  return r.json();
+}
+function saveTokens(t){
+  let old=null;try{old=JSON.parse(lsGet('npsi_auth')||'null')}catch(e){}
+  const pl=JSON.parse(atob(t.access_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));
+  lsSet('npsi_auth',JSON.stringify({access:t.access_token,refresh:t.refresh_token||(old&&old.refresh),
+    exp:Date.now()+(t.expires_in-60)*1000,id:+pl.sub.split(':')[2],name:pl.name}));
+}
+async function handleCallback(){
+  if(QS.get('error')){history.replaceState(null,'',location.pathname);throw new Error('EVE said: '+QS.get('error')+' – '+(QS.get('error_description')||''))}
+  const code=QS.get('code');if(!code)return;
+  const saved=JSON.parse(lsGet('npsi_pkce')||'null');
+  history.replaceState(null,'',location.pathname);
+  if(!saved)throw new Error('login data lost (browser storage unavailable?)');
+  if(saved.s!==QS.get('state'))throw new Error('state mismatch');
+  saveTokens(await tokenReq({grant_type:'authorization_code',code,code_verifier:saved.v}));
+  lsDel('npsi_pkce');
+  {const rt=lsGet('npsi_return');lsDel('npsi_return');if(rt){try{const u=new URL(rt);if(u.origin===location.origin&&u.pathname!==location.pathname){location.replace(rt);return new Promise(()=>{})}}catch(e){}}}
+}
+/* Only the refresh token being definitively rejected stops the widget, and even then the saved login is kept (never deleted) so another widget or a retry can still use it.
+   Several widgets share one saved login: refreshes are serialised (Web Locks) and, if SSO rejects our token, we first check whether another widget already stored a newer one. */
+let refreshing=null,deadRefresh=null;
+const readAuth=()=>{try{return JSON.parse(lsGet('npsi_auth')||'null')}catch(e){return null}};
+function refreshTokens(stale){
+  if(refreshing)return refreshing;
+  const work=async()=>{
+    let a=readAuth();if(!a||!a.refresh)return null;
+    if(a.access!==stale&&Date.now()<a.exp-30000)return a;   /* another widget just refreshed */
+    if(deadRefresh&&deadRefresh===a.refresh)return null;                 /* known-bad token: wait for a new login */
+    for(let tries=0;tries<2;tries++){
+      try{saveTokens(await tokenReq({grant_type:'refresh_token',refresh_token:a.refresh}));deadRefresh=null;return readAuth()}
+      catch(e){
+        if(e.status===400||e.status===401){
+          const b=readAuth();
+          if(b&&b.refresh&&b.refresh!==a.refresh){a=b;if(Date.now()<b.exp-30000)return b;continue}   /* someone else rotated it */
+          deadRefresh=a.refresh;return null;
+        }
+        throw new Error('transient: '+(e&&e.message||e));
+      }
+    }
+    return null;
+  };
+  refreshing=(navigator.locks?navigator.locks.request('npsi_refresh',work):work()).finally(()=>{refreshing=null});
+  return refreshing;
+}
+async function bearer(force){
+  const a=readAuth();if(!a)return null;
+  if(force||Date.now()>a.exp)return refreshTokens(a.access);
+  return a;
+}
+/* authed ESI call: retries 5xx / network errors a few times before giving up */
+async function esiR(path,a){let r=null;for(let t=0;t<4;t++){try{r=await esiAuth(path,a)}catch(e){r=null}
+  if(r&&r.status<500)return r;await sleep(1500*(t+1))}
+  if(r)return r;throw new Error('EVE servers busy')}
+let authFails=0;
+/* on 401 refresh the token once and retry before giving up */
+async function esiAuth(path,a){
+  let r=await fetch(esi+path,{headers:{Authorization:'Bearer '+a.access}});
+  if(r.status===401){const n=await bearer(true);if(n){a.access=n.access;r=await fetch(esi+path,{headers:{Authorization:'Bearer '+n.access}})}}
+  return r;
+}
+
+/* ================= live ship + fit ================= */
+const FLAGMAP=f=>{
+  let m;
+  if(f==='DroneBay')return 87;
+  if(f==='Cargo')return 5;
+  if(m=f.match(/^HiSlot(\d)$/))return 27+ +m[1];
+  if(m=f.match(/^MedSlot(\d)$/))return 19+ +m[1];
+  if(m=f.match(/^LoSlot(\d)$/))return 11+ +m[1];
+  if(m=f.match(/^RigSlot(\d)$/))return 92+ +m[1];
+  if(m=f.match(/^SubSystemSlot(\d)$/))return 125+ +m[1];
+  return null;
+};
+async function slotsFromAssets(a,shipItemId){
+  const first=await esiR(`/characters/${a.id}/assets/?page=1`,a);
+  if(first.status===403)throw new Error('scope');
+  if(!first.ok)throw new Error('assets '+first.status);
+  const pages=+first.headers.get('x-pages')||1;
+  let all=await first.json();
+  /* fetch the remaining pages a few at a time; a failed page is retried, and if it still fails we throw (keep the last fit) instead of silently dropping that page's items */
+  const getPage=async n=>{for(let t=0;t<3;t++){const r=await esiR(`/characters/${a.id}/assets/?page=${n}`,a);if(r.ok){const j=await r.json();if(Array.isArray(j))return j}await new Promise(s=>setTimeout(s,800*(t+1)))}throw new Error('assets page '+n)};
+  const todo=Array.from({length:pages-1},(_,i)=>i+2);
+  for(let k=0;k<todo.length;k+=4){const part=await Promise.all(todo.slice(k,k+4).map(getPage));part.forEach(r=>all=all.concat(r))}
+  const items=all.filter(i=>i.location_id===shipItemId).map(i=>({item_type_id:i.type_id,flag:FLAGMAP(i.location_flag),quantity:i.quantity}))
+    .filter(i=>i.flag!==null);
+  const out=await slotsFromItems(items);
+  fitKnown=all.some(i=>i.item_id===shipItemId);
+  window.__dbg=`ESI ASSETS ${all.length} · SHIP ${fitKnown?'FOUND':'NOT YET LISTED'} · ${all.filter(i=>i.location_id===shipItemId).length} ITEMS IN SHIP`;
+  return out;
+}
+let lastShip=null,lastAssets=0,fitCache=EMPTY(),fitKnown=true;
+async function liveLoad(){
+  const a=await bearer();
+  if(!a){showLogin();return}
+  const r=await esiR(`/characters/${a.id}/ship/`,a);
+  if(r.status===401||r.status===403){if(++authFails>=3){showLogin();return}throw new Error('auth '+r.status)}
+  authFails=0;
+  if(!r.ok)throw new Error('ship '+r.status);
+  const sh=await r.json();
+  const key=sh.ship_item_id+':'+sh.ship_type_id;
+  if(key!==lastShip||Date.now()-lastAssets>(fitKnown?300000:60000)){
+    try{fitCache=await slotsFromAssets(a,sh.ship_item_id);lastShip=key;lastAssets=Date.now()}
+    catch(e){if(e.message==='scope'){showLogin();return}if(lastShip===key){lastAssets=Date.now()-270000;return}fitCache=EMPTY();lastShip=key;lastAssets=Date.now()-270000}
+  }
+  const t=await getType(sh.ship_type_id);let cls='';try{cls=(await (await fetch(`${esi}/universe/groups/${t.group_id}/`)).json()).name}catch(e){}
+  const sig=Object.values(fitCache).flat().map(x=>x.id+(x.charge||'')+x.qty).join(',');
+  render({key:key+'|'+sig+(fitKnown?'':'|p'),pending:!fitKnown,cls,pilot:a.name,ship:sh.ship_type_id,shipName:t.name,counts:slotCounts(sh.ship_type_id),
+    note:'',slots:fitCache});
+}
+
+function demoModel(){
+  const mod=(id,name,idx,charge='',qty=0)=>({id,name,idx,charge,qty});
+  return{key:'demo',pilot:'Demo Pilot',ship:29990,shipName:'Loki',cls:'Strategic Cruiser',note:'',counts:{high:5,mid:5,low:5,rig:3,sub:5},slots:{
+    high:[0,1,2,3].map(i=>mod(2048,'Demo Launcher I',i,'Demo Missile')),
+    mid:[0,1,2,3,4].map(i=>mod(447,'Warp Scrambler II',i)),
+    low:[0,1,2,3].map(i=>mod(519,'Gyrostabilizer II',i)),
+    rig:[0,1].map(i=>mod(2281,'Demo Rig I',i)),
+    sub:[0,1,2,3,4].map(i=>mod(3841,'Demo Subsystem',i)),
+    drone:[mod(2048,'Demo Drone',0,'',5),mod(2048,'Demo Drone',0,'',3)],
+    cargo:[['Scourge Rage Heavy Missile',2400],['Scourge Fury Heavy Missile',1200],['Nanite Repair Paste',100],['Cap Booster 400',20],['Synth Blue Pill Booster',5],['Hornet EC-300',2]].map((x,i)=>({id:2048+i,name:x[0],qty:x[1]}))}};
+}
+
+/* ---- render: the in-game fitting wheel ---- */
+/* ---- render: grouped fitting list ---- */
+if(new URLSearchParams(location.search).get('bg')==='off'){['bgv','bgdim'].forEach(i=>{const e=document.getElementById(i);if(e)e.remove()})}
+else{const v=document.getElementById('bgv');const pl=()=>{const p=v.play();if(p&&p.catch)p.catch(()=>{})};pl();v.addEventListener('pause',pl);v.addEventListener('error',()=>{v.style.display='none'})}
+const TICKER=["FUN inc. (Even Better with Friends [EBWF]) was founded in 2018 as a safe haven for small gang pvpers after the demise of Agony Unleashed.  We are a PVP corp, specialising in nullsec solo, small gang and microgang combat.  We fight almost entirely in nullsec and are not aligned with any corporations or alliances.  FUN inc. [EBWF] is a community based on friendship and having PVP fun with like-minded mature, respectful, and fun people.  We seek well rounded and mature adults who like PVP, and grazing on comms.  Whether you\u2019re a new player or veteran, we\u2019re looking for quality, team players who want to contribute in building a friendly, no drama, supportive community.  We are predominantly EU TZ, and offer scheduled fleets with our own FCs and support other NPSI fleets too."];
+{const one=TICKER.map(t=>`<span>${t}</span>`).join('');$('track').innerHTML=one+one;
+ const clk=$('clock');const tick=()=>{clk.textContent=new Date().toISOString().slice(11,19)+' UTC'};tick();setInterval(tick,1000)}
+const MAXR=8;
+/* cargo hold: more than 8 stacks -> scroll through them at 30px/s (wait, scroll down, hold, scroll back up) */
+const CG_SPEED=30,CG_WAIT=3000;let cgRaf=0;
+function setupCargoScroll(){
+  cancelAnimationFrame(cgRaf);
+  const vp=document.querySelector('.vp.sc');if(!vp)return;
+  const rows=vp.querySelector('.rows'),arr=$('arr');
+  let max=0,ph=0,t0=performance.now();
+  const tick=now=>{
+    max=Math.max(0,rows.offsetHeight-vp.clientHeight);
+    const dt=now-t0;let y=ph===2||ph===3?max:0;
+    if(ph===0||ph===2){if(dt>=CG_WAIT){ph++;t0=now}}
+    else{const d=Math.min(dt/1000*CG_SPEED,max);y=ph===1?d:max-d;if(d>=max){ph=(ph+1)%4;t0=now}}
+    rows.style.transform=`translateY(${-y}px)`;
+    if(arr)arr.textContent=(ph===0||ph===1)?'▼':'▲';
+    cgRaf=requestAnimationFrame(tick);
+  };
+  cgRaf=requestAnimationFrame(tick);
+}
+const fq=q=>q>=1e6?(q/1e6).toFixed(1).replace(/\.0$/,'')+'M':q>=1e4?Math.round(q/1e3)+'K':q.toLocaleString('en-GB');
+let curKey=null;
+function render(m){
+  $('msg').style.display='none';$('pilot').textContent=m.pilot||'';
+  if(m.key===curKey)return;curKey=m.key;
+  const img=$('ship');img.classList.remove('in');void img.offsetWidth;img.src=`https://images.evetech.net/types/${m.ship}/render?size=256`;img.classList.add('in');
+  const sn=$('sname');sn.textContent=m.shipName;sn.style.fontSize='84px';{let f=84;while(sn.scrollWidth>sn.clientWidth&&f>28){f-=2;sn.style.fontSize=f+'px'}}
+  $('scls').textContent=m.cls||'';$('snote').textContent=m.note||'';
+  const cols=$('cols');cols.innerHTML='';let d=0;
+  const row=(x,right)=>`<div class="mod" style="animation-delay:${(d++*.03).toFixed(2)}s"><img alt="" src="https://images.evetech.net/types/${x.id}/icon?size=32" onerror="this.onerror=null;this.style.opacity=0"><div class="t"><b>${esc(x.name)}</b>${x.charge?`<small>${esc(x.charge)}</small>`:''}</div>${right?`<em>${right}</em>`:''}</div>`;
+  const sec=(kind,title,list,count,mk,emptyTxt)=>{
+    const shown=list.slice(0,MAXR),more=list.length-shown.length;
+    return `<div class="sec ${kind}"><h3>${title}<span>${count}</span></h3>`+(shown.length?shown.map(mk).join('')+(more>0?`<div class="none">+ ${more} MORE</div>`:''):`<div class="none">${emptyTxt||'EMPTY'}</div>`)+'</div>';
+  };
+  const cargoSec=cg=>{
+    const rows=cg.map(x=>row(x,fq(x.qty))).join(''),scroll=cg.length>MAXR;
+    return `<div class="sec cargo"><h3>CARGO HOLD<span>${cg.length} ITEM${cg.length===1?'':'S'}</span></h3>`+(cg.length?`<div class="vp${scroll?' sc':''}"><div class="rows">${rows}</div></div>${scroll?'<div class="arr" id="arr">▼</div>':''}`:'<div class="none">EMPTY</div>')+'</div>';
+  };
+  const sl=k=>(m.slots[k]||[]).slice().sort((a,b)=>a.idx-b.idx),cn=m.counts||{};
+  const slotSec=(k,title)=>{const l=sl(k),n=cn[k]||0;return sec(k,title,l,'',x=>row(x))};
+  const cg=m.slots.cargo||[],dr=m.slots.drone||[];
+  const rigs=sl('rig'),subs=sl('sub');
+  const rigCol=sec('rig','RIGS',rigs,'',x=>row(x))+((subs.length||cn.sub)?sec('sub','SUBSYSTEMS',subs,'',x=>row(x)):'');
+  const html=[slotSec('high','HIGH'),slotSec('mid','MEDIUM'),slotSec('low','LOW'),rigCol,
+    sec('drone','DRONES',dr,dr.length+' TYPE'+(dr.length===1?'':'S'),x=>row(x,'×'+fq(x.qty||1)),'NO DRONES'),
+    cargoSec(cg)];
+  html.forEach(h=>{const c=document.createElement('div');c.className='col';c.innerHTML=h;cols.appendChild(c)});
+  setupCargoScroll();
+  /* shrink long names to fit their row */
+  document.querySelectorAll('.mod .t b,.mod .t small').forEach(el=>{let fs=parseFloat(getComputedStyle(el).fontSize);const min=el.tagName==='B'?12:10;while(el.scrollWidth>el.clientWidth&&fs>min){fs-=.5;el.style.fontSize=fs+'px'}});
+  const any=['high','mid','low','rig','sub'].some(k=>(m.slots[k]||[]).length);
+  $('foot').innerHTML=m.pending?'<b>NEW SHIP – EVE UPDATES FITTING DATA WITHIN ~1 HOUR</b>':any?'<b>FIT UPDATES WITHIN A FEW MINUTES OF CHANGES</b>':'<b>NO FIT DATA RETURNED BY EVE'+(window.__dbg?' · '+window.__dbg:'')+'</b>';
+}
+
+function showLogin(err){
+  const m=$('msg');m.classList.add('login');
+  message('',`<div>${err?'<span class="err">'+esc(err)+'</span>':'CONNECT TO EVE ONLINE'}</div>${CLIENT_ID?'':'<input id="cidin" placeholder="paste your EVE Client ID here" style="font:600 20px Rajdhani,sans-serif;padding:10px 14px;width:520px;background:#0a0516;color:#fff;border:1px solid #a65cff;text-align:center"><button id="cidsave" style="font:700 16px Orbitron,sans-serif;letter-spacing:3px;color:#fff;background:#4b2a80;border:1px solid #b98bff;padding:10px 22px;cursor:pointer">SAVE CLIENT ID</button>'}<button id="lb">LOGIN WITH EVE</button>
+    <span class="cb">Callback URL to register:<br>${esc(REDIRECT)}</span>`);
+  $('lb').onclick=login;
+  {const sv=$('cidsave');if(sv)sv.onclick=()=>{const v=($('cidin').value||'').trim();if(v){lsSet('npsi_cid',v);location.reload()}}}
+}
+
+(async()=>{
+  if(DEMO){render(demoModel());return}
+  if(!CLIENT_ID){showLogin('NO CLIENT ID – add ?client_id=YOUR_ID to the URL');return}
+  try{await handleCallback()}catch(e){showLogin('LOGIN FAILED: '+(e&&e.message||e));return}
+  let busy=false,errN=0;const run=async()=>{if(busy)return;busy=true;try{await liveLoad();errN=0}catch(e){errN++;if(curKey)$('foot').innerHTML='<b>EVE SERVERS BUSY – RETRYING</b>';else message(errN<3?'CONNECTING TO EVE…':(e&&e.message||e)+' – RETRYING')}finally{busy=false}};
+  run();setInterval(run,15000);
+})();
+</script>
+</body>
+</html>
