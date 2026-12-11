@@ -14,7 +14,7 @@
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{width:100%;height:100%;background:transparent;overflow:hidden}
-#stage{position:absolute;left:0;top:0;width:860px;height:860px;transform-origin:0 0;font-family:'Rajdhani','Segoe UI',sans-serif;color:var(--white)}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;font-family:'Rajdhani','Segoe UI',sans-serif;color:var(--white)}
 @keyframes blink{50%{opacity:.15}}
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes bob{50%{transform:translateY(-6px)}}
@@ -63,6 +63,35 @@ html,body{width:100%;height:100%;background:transparent;overflow:hidden}
 #msg .cb{font:600 12px/1.4 'Rajdhani';letter-spacing:.05em;color:#7a6a9c;text-transform:none;word-break:break-all;padding:0 20px;animation:none}
 #lb{font:700 16px 'Orbitron';letter-spacing:4px;color:#fff;background:var(--purple);border:1px solid var(--violet);padding:12px 22px;cursor:pointer;box-shadow:0 0 18px rgba(163,92,255,.5)}
 #lb:hover{background:var(--steel)}
+
+/* ===== 1920x1080 layout: ship card left, webcam top right, six columns ===== */
+#top{left:60px;right:60px;top:40px}
+#head{left:60px;right:auto;width:1170px;top:130px;height:316px;gap:44px;padding:0 44px}
+#ship{width:250px;height:250px}
+#sname{font-size:84px}#scls{font-size:24px;letter-spacing:6px;margin-top:8px}#snote{font-size:24px;margin-top:8px}
+#cols{left:60px;right:60px;top:484px;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;align-items:start}
+.col{gap:0}
+.sec h3{height:30px;font-size:15px;margin-bottom:6px}
+.mod{height:44px;margin-top:3px;gap:10px;padding:0 8px}
+.mod img{width:30px;height:30px}
+.mod .t{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:2px}
+.mod .t b{flex:none;font-size:18px}
+.mod .t small{max-width:none;font-size:13px}
+.mod em{font-size:14px}
+.none{height:44px;font-size:14px}
+.sec+.sec{margin-top:14px}
+.drone{--c:#a65cff}
+#foot{left:60px;right:60px;bottom:30px;height:36px}
+#cam{position:absolute;left:1294px;top:130px;width:563px;height:316px;z-index:2;animation:camin .9s cubic-bezier(.2,.8,.2,1) both .2s}
+@keyframes camin{from{opacity:0;transform:translateX(50px) scale(.92);filter:blur(8px)}}
+#cam .fr{position:absolute;inset:0;border:1px solid rgba(138,63,252,.55);box-shadow:0 0 28px rgba(138,63,252,.25),inset 0 0 40px rgba(138,63,252,.12);overflow:hidden}
+#cam .fr:after{content:'';position:absolute;top:0;bottom:0;width:30%;left:0;background:linear-gradient(90deg,transparent,rgba(166,92,255,.16),transparent);animation:sweepx 6s ease-in-out infinite}
+#cam i{position:absolute;width:22px;height:22px;border:2px solid #a65cff;filter:drop-shadow(0 0 8px #8a3ffc)}
+#cam i.a{left:-6px;top:-6px;border-right:0;border-bottom:0}#cam i.b{right:-6px;top:-6px;border-left:0;border-bottom:0}
+#cam i.c{left:-6px;bottom:-6px;border-right:0;border-top:0}#cam i.d{right:-6px;bottom:-6px;border-left:0;border-top:0}
+#cam .tag{position:absolute;left:12px;top:10px;display:flex;align-items:center;gap:8px;font:700 11px 'Orbitron';letter-spacing:3px;color:#cdb4ff;text-shadow:0 0 10px rgba(166,92,255,.8)}
+#cam .tag u{width:10px;height:10px;border-radius:50%;background:#ff2d3d;box-shadow:0 0 10px #ff2d3d;animation:blink 1.4s infinite}
+#cam .cn{position:absolute;right:12px;bottom:8px;font:600 9px 'Orbitron';letter-spacing:3px;color:#7a6a9c}
 </style>
 </head>
 <body>
@@ -79,7 +108,8 @@ html,body{width:100%;height:100%;background:transparent;overflow:hidden}
 <div id="stage">
   <div id="top"><div class="t"><i></i>CURRENT FIT</div><div id="pilot">LOADING…</div></div>
   <div id="head"><img id="ship" alt=""><div id="hi"><div id="sname"></div><div id="scls"></div><div id="snote"></div></div></div>
-  <div id="cols"><div class="col" id="c1"></div><div class="col" id="c2"></div></div>
+  <div id="cam"><div class="fr"></div><i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><div class="tag"><u></u>LIVE CAM</div><div class="cn">NPSI.ROCKS</div></div>
+  <div id="cols"></div>
   <div id="foot"></div>
   <div id="msg" style="display:none"></div>
 </div>
@@ -104,7 +134,7 @@ const stage=$('stage');
 if((new URLSearchParams(location.search).get('style')||'purple')!=='photo')document.documentElement.classList.add('tone');
 /* sits at the far left; add ?align=center to centre it */
 const ALIGN=(new URLSearchParams(location.search).get('align')||'left').toLowerCase();
-function fit(){const s=Math.min(innerWidth/860,innerHeight/860);stage.style.transform=`translate(${ALIGN==='center'?(innerWidth-860*s)/2:0}px,${(innerHeight-860*s)/2}px) scale(${s})`}
+function fit(){const s=Math.min(innerWidth/1920,innerHeight/1080);stage.style.transform=`translate(${ALIGN==='center'?(innerWidth-1920*s)/2:0}px,${(innerHeight-1080*s)/2}px) scale(${s})`}
 addEventListener('resize',fit);fit();
 
 /* ---- ESI helpers ---- */
@@ -128,6 +158,8 @@ async function slotsFromItems(items){
   const by={};
   items.forEach(i=>{const s=SLOT(i.flag);if(s)(by[i.flag]??=[]).push(i)});
   const out=EMPTY();
+  {const dg={};(by[87]||[]).forEach(i=>{dg[i.item_type_id]=(dg[i.item_type_id]||0)+(i.quantity||1)});
+   out.drone=Object.entries(dg).map(([id,q],k)=>({id:+id,name:types[id].name,idx:k,charge:'',qty:q})).sort((a,b)=>b.qty-a.qty);delete by[87]}
   {const cg={};(by[5]||[]).forEach(i=>{cg[i.item_type_id]=(cg[i.item_type_id]||0)+(i.quantity||1)});
    out.cargo=Object.entries(cg).map(([id,q])=>({id:+id,name:types[id].name,qty:q})).sort((a,b)=>b.qty-a.qty||a.name.localeCompare(b.name));delete by[5]}
   Object.keys(by).sort((a,b)=>a-b).forEach(f=>{
@@ -293,32 +325,34 @@ function demoModel(){
 
 /* ---- render: the in-game fitting wheel ---- */
 /* ---- render: grouped fitting list ---- */
-const KIND=[['high','HIGH SLOTS',1],['mid','MID SLOTS',1],['low','LOW SLOTS',1],['rig','RIGS',1],['sub','SUBSYSTEMS',2]];
+const MAXR=8;
+const fq=q=>q>=1e6?(q/1e6).toFixed(1).replace(/\.0$/,'')+'M':q>=1e4?Math.round(q/1e3)+'K':q.toLocaleString('en-GB');
 let curKey=null;
 function render(m){
   $('msg').style.display='none';$('pilot').textContent=m.pilot||'';
   if(m.key===curKey)return;curKey=m.key;
-  const img=$('ship');img.classList.remove('in');void img.offsetWidth;img.src=`https://images.evetech.net/types/${m.ship}/render?size=128`;img.classList.add('in');
-  const sn=$('sname');sn.textContent=m.shipName;sn.style.fontSize='38px';{let f=38;while(sn.scrollWidth>sn.clientWidth&&f>18){f-=2;sn.style.fontSize=f+'px'}}
+  const img=$('ship');img.classList.remove('in');void img.offsetWidth;img.src=`https://images.evetech.net/types/${m.ship}/render?size=256`;img.classList.add('in');
+  const sn=$('sname');sn.textContent=m.shipName;sn.style.fontSize='84px';{let f=84;while(sn.scrollWidth>sn.clientWidth&&f>28){f-=2;sn.style.fontSize=f+'px'}}
   $('scls').textContent=m.cls||'';$('snote').textContent=m.note||'';
-  const c=[$('c1'),$('c2')];c.forEach(x=>x.innerHTML='');
-  let d=0;
-  KIND.forEach(([k,label,col])=>{
-    const list=(m.slots[k]||[]).slice().sort((a,b)=>a.idx-b.idx),n=(m.counts||{})[k]||0;
-    if(k==='sub'&&!list.length&&!n)return;
-    const sec=document.createElement('div');sec.className='sec '+k;
-    sec.innerHTML=`<h3>${label}<span>${list.length}${n?' / '+n:''}</span></h3>`+(list.length?list.map(x=>`<div class="mod" style="animation-delay:${(d++*.035).toFixed(2)}s"><img alt="" src="https://images.evetech.net/types/${x.id}/icon?size=32" onerror="this.onerror=null;this.style.opacity=0"><b>${esc(x.name)}</b>${x.charge?`<small>${esc(x.charge)}</small>`:''}</div>`).join(''):'<div class="none">EMPTY</div>');
-    c[col-1].appendChild(sec);
-  });
-  {const cg=m.slots.cargo||[],MAX=17,shown=cg.slice(0,MAX),more=cg.length-shown.length;
-   const fq=q=>q>=1e6?(q/1e6).toFixed(1).replace(/\.0$/,'')+'M':q>=1e4?Math.round(q/1e3)+'K':q.toLocaleString('en-GB');
-   const sec=document.createElement('div');sec.className='sec cargo';
-   sec.innerHTML=`<h3>CARGO HOLD<span>${cg.length} ITEM${cg.length===1?'':'S'}</span></h3>`+(shown.length?shown.map(x=>`<div class="mod" style="animation-delay:${(d++*.03).toFixed(2)}s"><img alt="" src="https://images.evetech.net/types/${x.id}/icon?size=32" onerror="this.onerror=null;this.style.opacity=0"><b>${esc(x.name)}</b><em>${fq(x.qty)}</em></div>`).join('')+(more>0?`<div class="none">+ ${more} MORE</div>`:''):'<div class="none">EMPTY</div>');
-   c[1].appendChild(sec)}
-  const dr=m.slots.drone||[];
-  $('foot').innerHTML=dr.length?`DRONES <b>${dr.map(x=>(x.qty||1)+'× '+esc(x.name)).join(' · ')}</b>`:'DRONES <b>NO DRONES</b>';
-  const any=Object.entries(m.slots).some(([k,a])=>k!=='drone'&&a.length);
-  if(!any&&!m.pending)$('foot').innerHTML='<b>NO FIT DATA RETURNED BY EVE'+(window.__dbg?' · '+window.__dbg:'')+'</b>';
+  const cols=$('cols');cols.innerHTML='';let d=0;
+  const row=(x,right)=>`<div class="mod" style="animation-delay:${(d++*.03).toFixed(2)}s"><img alt="" src="https://images.evetech.net/types/${x.id}/icon?size=32" onerror="this.onerror=null;this.style.opacity=0"><div class="t"><b>${esc(x.name)}</b>${x.charge?`<small>${esc(x.charge)}</small>`:''}</div>${right?`<em>${right}</em>`:''}</div>`;
+  const sec=(kind,title,list,count,mk,emptyTxt)=>{
+    const shown=list.slice(0,MAXR),more=list.length-shown.length;
+    return `<div class="sec ${kind}"><h3>${title}<span>${count}</span></h3>`+(shown.length?shown.map(mk).join('')+(more>0?`<div class="none">+ ${more} MORE</div>`:''):`<div class="none">${emptyTxt||'EMPTY'}</div>`)+'</div>';
+  };
+  const sl=k=>(m.slots[k]||[]).slice().sort((a,b)=>a.idx-b.idx),cn=m.counts||{};
+  const slotSec=(k,title)=>{const l=sl(k),n=cn[k]||0;return sec(k,title,l,l.length+(n?' / '+n:''),x=>row(x))};
+  const cg=m.slots.cargo||[],dr=m.slots.drone||[];
+  const rigs=sl('rig'),subs=sl('sub');
+  const rigCol=sec('rig','RIGS',rigs,rigs.length+(cn.rig?' / '+cn.rig:''),x=>row(x))+((subs.length||cn.sub)?sec('sub','SUBSYSTEMS',subs,subs.length+(cn.sub?' / '+cn.sub:''),x=>row(x)):'');
+  const html=[slotSec('high','HIGH'),slotSec('mid','MEDIUM'),slotSec('low','LOW'),rigCol,
+    sec('drone','DRONES',dr,dr.length+' TYPE'+(dr.length===1?'':'S'),x=>row(x,'×'+fq(x.qty||1)),'NO DRONES'),
+    sec('cargo','CARGO HOLD',cg,cg.length+' ITEM'+(cg.length===1?'':'S'),x=>row(x,fq(x.qty)))];
+  html.forEach(h=>{const c=document.createElement('div');c.className='col';c.innerHTML=h;cols.appendChild(c)});
+  /* shrink long names to fit their row */
+  document.querySelectorAll('.mod .t b,.mod .t small').forEach(el=>{let fs=parseFloat(getComputedStyle(el).fontSize);const min=el.tagName==='B'?12:10;while(el.scrollWidth>el.clientWidth&&fs>min){fs-=.5;el.style.fontSize=fs+'px'}});
+  const any=['high','mid','low','rig','sub'].some(k=>(m.slots[k]||[]).length);
+  $('foot').innerHTML=m.pending?'<b>NEW SHIP – EVE UPDATES FITTING DATA WITHIN ~1 HOUR</b>':any?'<b>FIT UPDATES WITHIN A FEW MINUTES OF CHANGES</b>':'<b>NO FIT DATA RETURNED BY EVE'+(window.__dbg?' · '+window.__dbg:'')+'</b>';
 }
 
 function showLogin(err){
