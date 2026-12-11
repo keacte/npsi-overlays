@@ -134,6 +134,10 @@ async function esiAuth(path,a){
 }
 
 
+/* ESI sometimes answers 502/503/504 for a few seconds: retry quietly */
+const esiR=async(path,a)=>{let r;for(let t=0;t<4;t++){try{r=await esiAuth(path,a)}catch(e){r=null}
+  if(r&&r.status<500)return r;await new Promise(s=>setTimeout(s,1500*(t+1)))}
+  if(r)return r;throw new Error('network')};
 /* ================= fit + contents ================= */
 const SLOTS=[['High slots',/^HiSlot(\d)$/],['Mid slots',/^MedSlot(\d)$/],['Low slots',/^LoSlot(\d)$/],['Rigs',/^RigSlot(\d)$/],['Subsystems',/^SubSystemSlot(\d)$/]];
 const HOLDS=[['Cargo hold',/^Cargo$/],['Drone bay',/^DroneBay$/],['Fighter bay',/^FighterBay$|^FighterTube\d$/],['Other holds',/^(FleetHangar|ShipHangar|SpecializedAmmoHold|SpecializedFuelBay|SpecializedOreHold|SpecializedMineralHold|SpecializedGasHold|SpecializedMediumShipHold|SpecializedSmallShipHold|SpecializedLargeShipHold|SpecializedIndustrialShipHold|SpecializedCommandCenterHold|SpecializedPlanetaryCommoditiesHold|SpecializedMaterialBay|SpecializedSalvageHold|SpecializedShipHold|SpecializedAmmoHold|QuafeBay|FrigateEscapeBay|InfrastructureHangar|MobileDepotHold|ColonyResourcesHold|CorporateGoalDeliveries|BoosterBay|StructureDeedBay)$/]];
@@ -147,13 +151,13 @@ async function names(ids){
 }
 let allAssets=null,assetsAt=0;
 async function loadAssets(a){
-  const first=await esiAuth(`/characters/${a.id}/assets/?page=1`,a);
+  const first=await esiR(`/characters/${a.id}/assets/?page=1`,a);
   if(first.status===403)throw new Error('scope');
   if(!first.ok)throw new Error('assets '+first.status);
   const pages=+(first.headers.get('x-pages')||1);
   let all=await first.json();
   const rest=await Promise.all(Array.from({length:pages-1},(_,i)=>(async n=>{
-    for(let t=0;t<3;t++){const r=await esiAuth(`/characters/${a.id}/assets/?page=${n}`,a);if(r.ok)return r.json();await new Promise(s=>setTimeout(s,1500))}
+    for(let t=0;t<3;t++){const r=await esiR(`/characters/${a.id}/assets/?page=${n}`,a);if(r.ok)return r.json();await new Promise(s=>setTimeout(s,1500))}
     throw new Error('assets page '+n)})(i+2)));
   rest.forEach(p=>all=all.concat(p));
   return all;
@@ -201,8 +205,9 @@ async function run(){
   if(busy)return;busy=true;
   try{
     const a=await bearer();if(!a){showLogin();return}
-    const r=await esiAuth(`/characters/${a.id}/ship/`,a);
+    const r=await esiR(`/characters/${a.id}/ship/`,a);
     if(r.status===401||r.status===403){if(++authFails>=3)showLogin('Login again (ship scope)');return}
+    if(r.status>=500){$('foot').textContent='EVE SERVER BUSY ('+r.status+') – RETRYING';return}
     authFails=0;if(!r.ok)throw new Error('ship '+r.status);
     const sh=await r.json();
     const key=sh.ship_item_id+':'+sh.ship_type_id;
@@ -217,7 +222,7 @@ async function run(){
     paint(sh.ship_name||t.name,t.name+' · '+g.name,secs,`${mine.length} ITEMS · ${allAssets.length} ASSETS · UPDATED ${new Date(assetsAt).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}`);
   }catch(e){
     if(e.message==='scope'){showLogin('Login again to allow reading your assets');}
-    else $('foot').textContent='ERROR: '+(e&&e.message||e);
+    else $('foot').textContent=(/assets (page )?\d*|ship 5|network/.test(e&&e.message||'')?'EVE SERVER BUSY – RETRYING':'ERROR: '+(e&&e.message||e));
   }finally{busy=false}
 }
 (async()=>{
