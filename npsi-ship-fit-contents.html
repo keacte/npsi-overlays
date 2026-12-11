@@ -58,7 +58,8 @@ const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const lsDel=k=>{try{localStorage.removeItem(k)}catch(e){}};
 if(QS.get('client_id'))lsSet('npsi_cid',QS.get('client_id'));
 const CLIENT_ID=(CONFIG.clientId||lsGet('npsi_cid')||'').trim();
-const REDIRECT=location.origin+location.pathname;
+/* ONE callback URL for every widget: the ship widget's address (already registered). After login we return to the page you started from. */
+const REDIRECT=location.origin+location.pathname.replace(/[^\/]*$/,'')+'npsi-ship-fit-live.html';
 const b64url=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const rnd=n=>b64url(crypto.getRandomValues(new Uint8Array(n)));
 
@@ -67,7 +68,7 @@ async function login(){
   if(!(window.crypto&&crypto.subtle)){showLogin(location.protocol==='file:'?'OBS is loading this page as a LOCAL FILE. In the browser source, untick "Local file" and paste the https:// address of the page instead (e.g. https://keacte.github.io/npsi-overlays/'+location.pathname.split('/').pop()+').':'This address ('+location.protocol+'//'+location.host+') is not a secure page. Use an https:// address, or http://localhost.');return}
   const v=rnd(48),state=rnd(16);
   const ch=b64url(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));
-  lsSet('npsi_pkce',JSON.stringify({v,s:state}));
+  lsSet('npsi_pkce',JSON.stringify({v,s:state}));lsSet('npsi_return',location.href);
   location.href='https://login.eveonline.com/v2/oauth/authorize/?'+new URLSearchParams({
     response_type:'code',redirect_uri:REDIRECT,client_id:CLIENT_ID,scope:SCOPES,
     code_challenge:ch,code_challenge_method:'S256',state});
@@ -93,6 +94,7 @@ async function handleCallback(){
   if(saved.s!==QS.get('state'))throw new Error('state mismatch');
   saveTokens(await tokenReq({grant_type:'authorization_code',code,code_verifier:saved.v}));
   lsDel('npsi_pkce');
+  {const rt=lsGet('npsi_return');lsDel('npsi_return');if(rt){try{const u=new URL(rt);if(u.origin===location.origin&&u.pathname!==location.pathname){location.replace(rt);return new Promise(()=>{})}}catch(e){}}}
 }
 /* Only the refresh token being definitively rejected stops the widget, and even then the saved login is kept (never deleted) so another widget or a retry can still use it.
    Several widgets share one saved login: refreshes are serialised (Web Locks) and, if SSO rejects our token, we first check whether another widget already stored a newer one. */
