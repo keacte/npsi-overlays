@@ -341,10 +341,10 @@ function render(m){
     return `<div class="sec ${kind}"><h3>${title}<span>${count}</span></h3>`+(shown.length?shown.map(mk).join('')+(more>0?`<div class="none">+ ${more} MORE</div>`:''):`<div class="none">${emptyTxt||'EMPTY'}</div>`)+'</div>';
   };
   const sl=k=>(m.slots[k]||[]).slice().sort((a,b)=>a.idx-b.idx),cn=m.counts||{};
-  const slotSec=(k,title)=>{const l=sl(k),n=cn[k]||0;return sec(k,title,l,l.length+(n?' / '+n:''),x=>row(x))};
+  const slotSec=(k,title)=>{const l=sl(k),n=cn[k]||0;return sec(k,title,l,'',x=>row(x))};
   const cg=m.slots.cargo||[],dr=m.slots.drone||[];
   const rigs=sl('rig'),subs=sl('sub');
-  const rigCol=sec('rig','RIGS',rigs,rigs.length+(cn.rig?' / '+cn.rig:''),x=>row(x))+((subs.length||cn.sub)?sec('sub','SUBSYSTEMS',subs,subs.length+(cn.sub?' / '+cn.sub:''),x=>row(x)):'');
+  const rigCol=sec('rig','RIGS',rigs,'',x=>row(x))+((subs.length||cn.sub)?sec('sub','SUBSYSTEMS',subs,'',x=>row(x)):'');
   const html=[slotSec('high','HIGH'),slotSec('mid','MEDIUM'),slotSec('low','LOW'),rigCol,
     sec('drone','DRONES',dr,dr.length+' TYPE'+(dr.length===1?'':'S'),x=>row(x,'×'+fq(x.qty||1)),'NO DRONES'),
     sec('cargo','CARGO HOLD',cg,cg.length+' ITEM'+(cg.length===1?'':'S'),x=>row(x,fq(x.qty)))];
