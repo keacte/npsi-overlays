@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>NPSI.ROCKS – Cockpit</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Oxanium:wght@400;600;800&family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* OBS: Browser Source 1920x1080. Put your webcam source BEHIND this one: your head shows through the window.
+   Window = x620 y150 680x640. ?demo shows a stand-in silhouette. */
+:root{--purple:#8a3ffc;--violet:#b98bff;--glow:#a35cff;--white:#f4efff;--orange:#f58a1f;--green:#4dffb0;--red:#ff4d6a;--dim:#a898c4}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;background:transparent;overflow:hidden}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;font-family:'Rajdhani','Segoe UI',sans-serif;color:var(--white);overflow:hidden}
+/* shell with cam window cut out */
+#shell{position:absolute;inset:0;
+ background:radial-gradient(ellipse at 50% 45%,#1a0d33 0%,#0a0516 55%,#040208 100%);
+ -webkit-mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='1920' height='1080'><path fill-rule='evenodd' d='M0 0H1920V1080H0Z M656 150H1264A36 36 0 0 1 1300 186V754A36 36 0 0 1 1264 790H656A36 36 0 0 1 620 754V186A36 36 0 0 1 656 150Z'/></svg>") 0 0/100% 100% no-repeat;
+         mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='1920' height='1080'><path fill-rule='evenodd' d='M0 0H1920V1080H0Z M656 150H1264A36 36 0 0 1 1300 186V754A36 36 0 0 1 1264 790H656A36 36 0 0 1 620 754V186A36 36 0 0 1 656 150Z'/></svg>") 0 0/100% 100% no-repeat}
+#struts{position:absolute;inset:0;pointer-events:none}
+/* cam window frame */
+#win{position:absolute;left:620px;top:150px;width:680px;height:640px;border-radius:36px;border:3px solid var(--purple);
+ box-shadow:0 0 30px rgba(163,92,255,.55),inset 0 0 60px rgba(138,63,252,.25);pointer-events:none;overflow:hidden}
+#win::before{content:"";position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,.07) 0 18%,transparent 18% 24%,rgba(255,255,255,.04) 24% 28%,transparent 28%)}
+#win::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(163,92,255,.05) 0 1px,transparent 1px 4px)}
+#win .sc{position:absolute;left:0;right:0;height:3px;background:rgba(163,92,255,.5);box-shadow:0 0 14px var(--glow);animation:scan 5s linear infinite;z-index:2}
+@keyframes scan{from{top:0}to{top:100%}}
+.cb{position:absolute;width:46px;height:46px;border:4px solid var(--violet);animation:pulse 2.4s ease-in-out infinite;pointer-events:none}
+.cb.a{left:606px;top:136px;border-right:0;border-bottom:0}.cb.b{left:1268px;top:136px;border-left:0;border-bottom:0}
+.cb.c{left:606px;top:758px;border-right:0;border-top:0}.cb.d{left:1268px;top:758px;border-left:0;border-top:0}
+@keyframes pulse{0%,100%{opacity:.5}50%{opacity:1;filter:drop-shadow(0 0 6px var(--glow))}}
+.tag{position:absolute;font:600 13px 'Orbitron';letter-spacing:5px;color:var(--violet);text-align:center;width:680px;left:620px}
+#demo{position:absolute;left:620px;top:150px;width:680px;height:640px;border-radius:36px;display:none;
+ background:radial-gradient(circle at 50% 38%,#6a4d7a 0 90px,transparent 91px),radial-gradient(ellipse at 50% 100%,#4b3a66 0 250px,transparent 251px),linear-gradient(#2a2238,#17121f)}
+/* panels */
+.p{position:absolute;background:linear-gradient(180deg,rgba(30,15,56,.96),rgba(9,4,18,.97));border:1px solid rgba(138,63,252,.6);
+ box-shadow:inset 0 0 34px rgba(138,63,252,.16);
+ clip-path:polygon(16px 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%,0 16px)}
+.p h3{font:600 12px 'Orbitron';letter-spacing:4px;color:var(--violet);padding:8px 14px;border-bottom:1px solid rgba(138,63,252,.4);background:rgba(138,63,252,.1);display:flex;justify-content:space-between}
+.p h3 u{text-decoration:none;color:var(--orange);animation:blink 1.4s steps(2) infinite}
+@keyframes blink{50%{opacity:.2}}
+.in{position:absolute;left:0;right:0;top:34px;bottom:0;padding:10px 14px}
+canvas{display:block}
+/* bars */
+.row{display:flex;align-items:center;gap:10px;margin:7px 0;font:600 15px 'Rajdhani';letter-spacing:2px;color:var(--dim)}
+.row span{width:104px;font-size:14px;letter-spacing:1px;white-space:nowrap}.row b{width:42px;text-align:right;color:var(--white);font:700 14px 'Orbitron'}
+.bar{flex:1;height:12px;border:1px solid rgba(138,63,252,.6);position:relative;background:repeating-linear-gradient(90deg,transparent 0 9px,rgba(0,0,0,.65) 9px 11px)}
+.bar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#6b2fd0,var(--glow));box-shadow:0 0 10px var(--glow);transition:width 1s}
+.bar i.w{background:linear-gradient(90deg,#c46a10,var(--orange))}
+/* log */
+#log{font:600 15px/1.5 'Rajdhani';letter-spacing:1px;color:#cdbfe8;height:170px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end}
+#log div{white-space:nowrap;animation:li .4s both}#log b{color:var(--violet);margin-right:8px;font-weight:600}
+@keyframes li{from{opacity:0;transform:translateY(10px)}}
+/* switches */
+.sw{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.t{width:42px;text-align:center;font:600 10px 'Orbitron';letter-spacing:1px;color:var(--dim)}
+.t i{display:block;width:26px;height:44px;margin:0 auto 6px;border-radius:5px;background:#0b0615;border:1px solid var(--purple);position:relative}
+.t i::after{content:"";position:absolute;left:3px;right:3px;height:18px;border-radius:3px;background:linear-gradient(#d8c6ff,#7b4fd0);top:3px;transition:top .25s}
+.t.on i::after{top:21px;background:linear-gradient(#fff,#a35cff);box-shadow:0 0 10px var(--glow)}
+.leds{display:flex;gap:9px;margin-top:10px}.leds s{width:14px;height:14px;border-radius:50%;background:#2a1747;border:1px solid #4b2a80;transition:all .2s}
+.leds s.g{background:var(--green);box-shadow:0 0 10px var(--green)}.leds s.o{background:var(--orange);box-shadow:0 0 10px var(--orange)}.leds s.r{background:var(--red);box-shadow:0 0 10px var(--red)}.leds s.v{background:var(--glow);box-shadow:0 0 10px var(--glow)}
+/* status list */
+.st{display:flex;justify-content:space-between;align-items:center;font:600 15px 'Rajdhani';letter-spacing:2px;color:var(--dim);margin:7px 0}
+.st b{font:700 12px 'Orbitron';letter-spacing:2px}.ok{color:var(--green)}.wn{color:var(--orange)}
+/* bottom */
+#plate{position:absolute;left:580px;width:760px;top:50px;text-align:center}
+#plate small{font:600 14px 'Orbitron';letter-spacing:8px;color:var(--violet)}
+#plate h1{font:900 62px/1.1 'Orbitron';letter-spacing:8px;text-shadow:0 0 26px var(--glow),0 0 60px rgba(138,63,252,.7);animation:flick 7s infinite}
+#plate p{font:700 20px 'Rajdhani';letter-spacing:9px;color:var(--violet);margin-top:4px}
+@keyframes flick{0%,95%,100%{opacity:1}96%{opacity:.7}97%{opacity:1}98%{opacity:.85}}
+#clk{font:700 24px 'Orbitron';letter-spacing:4px;color:var(--white);font-variant-numeric:tabular-nums}
+.mini{position:absolute;top:44px}
+.hud{display:flex;gap:34px;font:600 14px 'Orbitron';letter-spacing:3px;color:var(--dim)}.hud b{color:var(--white);font-weight:700;margin-left:8px;font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<div id="stage">
+ <div id="shell"></div>
+ <svg id="struts" viewBox="0 0 1920 1080">
+  <g stroke="#8a3ffc" stroke-width="2" opacity=".55" fill="none">
+   <path d="M0 0L620 150M1920 0L1300 150M0 1080L620 790M1920 1080L1300 790"/>
+   <path d="M0 540L620 470M1920 540L1300 470" stroke-dasharray="6 10" opacity=".6"/>
+  </g>
+  <g stroke="#2a1747" stroke-width="22" opacity=".9" fill="none"><path d="M0 0L620 150M1920 0L1300 150M0 1080L620 790M1920 1080L1300 790"/></g>
+ </svg>
+ <div id="demo"></div>
+ <div id="win"><div class="sc"></div></div>
+ <div class="cb a"></div><div class="cb b"></div><div class="cb c"></div><div class="cb d"></div>
+ <div class="tag" style="top:124px">NEURAL LINK · STABLE</div>
+ <div class="tag" style="top:802px">PILOT <span style="color:var(--orange)">●</span> LIVE</div>
+
+ <!-- TOP -->
+ <div class="p" style="left:40px;top:16px;width:1840px;height:100px">
+  <div class="in" style="top:0;display:flex;align-items:center;justify-content:space-between;padding:0 34px">
+   <div style="font:900 30px 'Orbitron';letter-spacing:6px;text-shadow:0 0 18px var(--glow)">COCKPIT<span style="color:var(--violet)"> // NPSI.ROCKS</span></div>
+   <div class="hud"><span>HDG<b id="hdg">247°</b></span><span>VEL<b id="vel">1,204 m/s</b></span><span>SEC<b>-0.4</b></span></div>
+   <div id="clk">00:00:00 UTC</div>
+   <div class="hud"><span>LINK<b style="color:var(--green)">ACTIVE</b></span><span>CLONE<b>VAT-07</b></span></div>
+  </div>
+ </div>
+
+ <!-- LEFT -->
+ <div class="p" style="left:40px;top:150px;width:250px;height:260px"><h3>RADAR<u>●</u></h3><div class="in" style="padding:4px"><canvas id="radar" width="240" height="220"></canvas></div></div>
+ <div class="p" style="left:300px;top:150px;width:280px;height:260px"><h3>SHIP SYSTEMS</h3><div class="in" id="bars"></div></div>
+ <div class="p" style="left:40px;top:424px;width:540px;height:236px"><h3>NAV LOG<u>REC</u></h3><div class="in"><div id="log"></div></div></div>
+ <div class="p" style="left:40px;top:674px;width:540px;height:146px"><h3>AUX CONTROLS</h3><div class="in" id="aux"></div></div>
+
+ <!-- RIGHT -->
+ <div class="p" style="left:1340px;top:150px;width:540px;height:260px"><h3>FLIGHT INSTRUMENTS</h3><div class="in" style="display:flex;justify-content:space-between;padding:6px 10px"><canvas id="g1" width="165" height="200"></canvas><canvas id="g2" width="165" height="200"></canvas><canvas id="g3" width="165" height="200"></canvas></div></div>
+ <div class="p" style="left:1340px;top:424px;width:540px;height:150px"><h3>SUBSPACE SIGNAL</h3><div class="in" style="padding:6px"><canvas id="wave" width="528" height="108"></canvas></div></div>
+ <div class="p" style="left:1340px;top:588px;width:260px;height:232px"><h3>DIAGNOSTICS</h3><div class="in" id="diag"></div></div>
+ <div class="p" style="left:1610px;top:588px;width:270px;height:232px"><h3>SENSOR SPECTRUM</h3><div class="in" style="padding:6px"><canvas id="spec" width="256" height="188"></canvas></div></div>
+
+ <!-- BOTTOM -->
+ <div class="p" style="left:40px;top:834px;width:1840px;height:214px;clip-path:polygon(40px 0,calc(100% - 40px) 0,100% 40px,100% 100%,0 100%,0 40px)">
+  <div id="plate"><small>CAPSULEER</small><h1>NPSI.ROCKS</h1><p>FLY TOGETHER, WIN TOGETHER</p></div>
+  <canvas class="mini" id="m1" width="110" height="110" style="left:40px"></canvas>
+  <canvas class="mini" id="m2" width="110" height="110" style="left:165px"></canvas>
+  <canvas class="mini" id="m3" width="110" height="110" style="left:290px"></canvas>
+  <canvas class="mini" id="m4" width="110" height="110" style="left:415px"></canvas>
+  <canvas class="mini" id="m5" width="110" height="110" style="left:1295px"></canvas>
+  <canvas class="mini" id="m6" width="110" height="110" style="left:1420px"></canvas>
+  <canvas class="mini" id="m7" width="110" height="110" style="left:1545px"></canvas>
+  <canvas class="mini" id="m8" width="110" height="110" style="left:1670px"></canvas>
+  <div class="leds" id="ledL" style="position:absolute;left:62px;top:176px"></div>
+  <div class="leds" id="ledR" style="position:absolute;left:1317px;top:176px"></div>
+ </div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id), Q=new URLSearchParams(location.search);
+if(Q.has('demo')) $('demo').style.display='block';
+const stage=$('stage');
+function fit(){const s=Math.min(innerWidth/1920,innerHeight/1080);stage.style.transform=`translate(${(innerWidth-1920*s)/2}px,${(innerHeight-1080*s)/2}px) scale(${s})`}
+addEventListener('resize',fit);fit();
+const pad=n=>String(n).padStart(2,'0'),rnd=(a,b)=>a+Math.random()*(b-a);
+setInterval(()=>{$('clk').textContent=new Date().toISOString().substr(11,8)+' UTC'},500);
+
+/* bars */
+const B=[['CAPACITOR',.78],['SHIELD',.92],['ARMOR',1],['HULL',1],['THRUST',.6],['WARP DRV',.85]];
+$('bars').innerHTML=B.map((b,i)=>`<div class="row"><span>${b[0]}</span><div class="bar"><i id="bi${i}"></i></div><b id="bv${i}"></b></div>`).join('');
+const bt=B.map(b=>b[1]),bc=B.map(b=>b[1]);
+function bars(){B.forEach((b,i)=>{ if(i<4&&Math.random()<.01)bt[i]=Math.max(.75,bt[i]-.05); if(i==0)bt[i]=.55+.4*Math.abs(Math.sin(Date.now()/9000)); if(i==4)bt[i]=.45+.3*Math.abs(Math.sin(Date.now()/5000)); if(i==5)bt[i]=.8+.1*Math.sin(Date.now()/3000); if(i<4&&bt[i]<1&&Math.random()<.02)bt[i]=Math.min(1,bt[i]+.03);
+ const e=$('bi'+i);e.style.width=(bt[i]*100)+'%';e.className=bt[i]<.5?'w':'';$('bv'+i).textContent=Math.round(bt[i]*100)+'%'})}
+bars();setInterval(bars,1000);
+
+/* log */
+const msgs=['GATE LOCK ACQUIRED','SCANNING DSCAN RANGE','CAPSULE LINK STABLE','CLONE SYNC COMPLETE','STANDING BY FOR FLEET','AUTOPILOT DISENGAGED','WARP DRIVE CHARGED','HOSTILES: NONE ON GRID','COMMS: DISCORD OPEN','REACTOR NOMINAL','FUEL CELLS OK','INTEL CHANNEL QUIET','AWAITING FC ORDERS','LOCAL: 14 PILOTS'];
+function addLog(){const d=document.createElement('div');d.innerHTML=`<b>${new Date().toISOString().substr(11,8)}</b>${msgs[Math.floor(Math.random()*msgs.length)]}`;const l=$('log');l.appendChild(d);while(l.children.length>8)l.removeChild(l.firstChild)}
+for(let i=0;i<7;i++)addLog();setInterval(addLog,1700);
+
+/* switches + leds */
+$('aux').innerHTML='<div class="sw">'+['SHLD','PWR','WARP','COMM','CAM','HUD','AUTO','LGHT','AUX','NAV'].map(n=>`<div class="t ${Math.random()<.6?'on':''}"><i></i>${n}</div>`).join('')+'</div><div class="leds" id="ledA">'+'<s></s>'.repeat(16)+'</div>';
+const T=[...document.querySelectorAll('.t')];
+setInterval(()=>{const t=T[Math.floor(Math.random()*T.length)];t.classList.toggle('on')},1800);
+const cls=['g','o','v','r',''];
+function leds(id,n){const el=$(id);if(!el.children.length)el.innerHTML='<s></s>'.repeat(n);[...el.children].forEach(s=>{if(Math.random()<.12)s.className=cls[Math.floor(Math.random()*(Math.random()<.7?3:5))]})}
+['ledA','ledL','ledR'].forEach(id=>{leds(id,id=='ledA'?16:8)});setInterval(()=>{leds('ledA');leds('ledL',8);leds('ledR',8)},700);
+
+/* diagnostics */
+const D=[['WEAPONS','ARMED'],['SHIELDS','NOMINAL'],['NAVIGATION','LOCKED'],['COMMS','OPEN'],['LIFE SUPPORT','OK'],['CAMERA','LIVE']];
+$('diag').innerHTML=D.map((d,i)=>`<div class="st"><span>${d[0]}</span><b id="ds${i}" class="ok">${d[1]}</b></div>`).join('');
+setInterval(()=>{const i=Math.floor(Math.random()*6),e=$('ds'+i);if(i==5)return;if(Math.random()<.2){e.className='wn';e.textContent='CHECK';setTimeout(()=>{e.className='ok';e.textContent=D[i][1]},2200)}},3000);
+/* hud drift */
+setInterval(()=>{$('hdg').textContent=Math.round(240+Math.random()*14)+'°';$('vel').textContent=Math.round(1150+Math.random()*120).toLocaleString('en-GB')+' m/s'},900);
+
+/* canvases */
+const V='#b98bff',G='#a35cff';
+function ring(c,cx,cy,r){c.beginPath();c.arc(cx,cy,r,0,7);c.stroke()}
+/* radar */
+const rc=$('radar').getContext('2d'),blips=Array.from({length:9},()=>({a:rnd(0,6.28),r:rnd(.2,.92),c:Math.random()<.2?'#ff4d6a':'#4dffb0'}));
+function radar(t){const W=240,H=220,cx=W/2,cy=H/2,R=102;rc.clearRect(0,0,W,H);rc.strokeStyle='rgba(138,63,252,.6)';rc.lineWidth=1;
+ [1,.66,.33].forEach(k=>ring(rc,cx,cy,R*k));rc.beginPath();rc.moveTo(cx-R,cy);rc.lineTo(cx+R,cy);rc.moveTo(cx,cy-R);rc.lineTo(cx,cy+R);rc.stroke();
+ const sw=(t/1500)%(Math.PI*2);for(let i=0;i<40;i++){rc.strokeStyle=`rgba(163,92,255,${.6*(1-i/40)})`;rc.lineWidth=2;const a=sw-i*.03;rc.beginPath();rc.moveTo(cx,cy);rc.lineTo(cx+Math.cos(a)*R,cy+Math.sin(a)*R);rc.stroke()}
+ blips.forEach(b=>{let d=(sw-b.a)%(Math.PI*2);if(d<0)d+=Math.PI*2;const al=Math.max(0,1-d/4);rc.fillStyle=b.c;rc.globalAlpha=.15+.85*al;rc.beginPath();rc.arc(cx+Math.cos(b.a)*R*b.r,cy+Math.sin(b.a)*R*b.r,3.5,0,7);rc.fill()});rc.globalAlpha=1;
+ rc.fillStyle='#fff';rc.beginPath();rc.arc(cx,cy,3,0,7);rc.fill()}
+/* gauges */
+function gauge(id,label,unit,val,max,big){const c=$(id).getContext('2d'),W=$(id).width,H=$(id).height,cx=W/2,cy=big?H/2-8:H/2-10,R=big?Math.min(W,H)/2-14:W/2-14;
+ c.clearRect(0,0,W,H);c.lineWidth=big?6:4;c.strokeStyle='rgba(138,63,252,.35)';c.beginPath();c.arc(cx,cy,R,Math.PI*.75,Math.PI*2.25);c.stroke();
+ const f=val/max;c.strokeStyle=f>.85?'#f58a1f':G;c.shadowColor=G;c.shadowBlur=10;c.beginPath();c.arc(cx,cy,R,Math.PI*.75,Math.PI*(.75+1.5*f));c.stroke();c.shadowBlur=0;
+ c.strokeStyle='rgba(185,139,255,.7)';c.lineWidth=1.5;for(let i=0;i<=10;i++){const a=Math.PI*(.75+1.5*i/10),r1=R-(big?12:8),r2=R-(big?4:3);c.beginPath();c.moveTo(cx+Math.cos(a)*r1,cy+Math.sin(a)*r1);c.lineTo(cx+Math.cos(a)*r2,cy+Math.sin(a)*r2);c.stroke()}
+ const a=Math.PI*(.75+1.5*f);c.strokeStyle='#fff';c.lineWidth=big?3:2;c.shadowColor='#fff';c.shadowBlur=6;c.beginPath();c.moveTo(cx,cy);c.lineTo(cx+Math.cos(a)*(R-14),cy+Math.sin(a)*(R-14));c.stroke();c.shadowBlur=0;c.fillStyle='#fff';c.beginPath();c.arc(cx,cy,big?6:4,0,7);c.fill();
+ c.fillStyle='#f4efff';c.textAlign='center';if(big){c.font="700 20px Orbitron";c.fillText(Math.round(val),cx,cy+R*.62);c.font="600 11px Orbitron";c.fillStyle=V;c.fillText(label,cx,H-22);c.fillStyle='#a898c4';c.fillText(unit,cx,H-6)}else{c.font="600 9px Orbitron";c.fillStyle=V;c.fillText(label,cx,cy+R+14)}}
+/* wave + spectrum */
+const wc=$('wave').getContext('2d');
+function wave(t){const W=528,H=108;wc.clearRect(0,0,W,H);wc.strokeStyle='rgba(138,63,252,.25)';wc.lineWidth=1;for(let x=0;x<W;x+=44){wc.beginPath();wc.moveTo(x,0);wc.lineTo(x,H);wc.stroke()}for(let y=0;y<H;y+=27){wc.beginPath();wc.moveTo(0,y);wc.lineTo(W,y);wc.stroke()}
+ [['#a35cff',1],['#4dffb0',.5]].forEach(([col,k],j)=>{wc.strokeStyle=col;wc.lineWidth=2;wc.shadowColor=col;wc.shadowBlur=8;wc.globalAlpha=j?.55:1;wc.beginPath();for(let x=0;x<=W;x+=3){const y=H/2+Math.sin(x*.03+t/400*(j?1.4:1))*22*k+Math.sin(x*.11-t/250)*9*k+Math.sin(x*.5+t/90)*3;x?wc.lineTo(x,y):wc.moveTo(x,y)}wc.stroke()});wc.shadowBlur=0;wc.globalAlpha=1}
+const sp=$('spec').getContext('2d'),sv=Array(24).fill(.3);
+function spec(){const W=256,H=188;sp.clearRect(0,0,W,H);const bw=W/24;sv.forEach((v,i)=>{sv[i]=Math.max(.05,Math.min(1,v+rnd(-.12,.12)));const h=sv[i]*(H-10);for(let y=0;y<h;y+=8){sp.fillStyle=y>H*.7?'#f58a1f':(y>H*.45?'#b98bff':'#8a3ffc');sp.fillRect(i*bw+2,H-y-8,bw-5,6)}})}
+/* loop */
+const minis=[['m1','PWR',.7,'%'],['m2','TMP',.4],['m3','FUEL',.8],['m4','O2',.95],['m5','RPM',.5],['m6','GRAV',.6],['m7','COMMS',.85],['m8','SHLD',.9]];
+let last=0;
+function loop(t){requestAnimationFrame(loop);if(t-last<33)return;last=t;
+ radar(t);
+ gauge('g1','VELOCITY','m/s',1100+Math.sin(t/3000)*160+Math.sin(t/700)*30,1600,true);
+ gauge('g2','REACTOR','% OUTPUT',72+Math.sin(t/4000)*14+Math.sin(t/900)*3,100,true);
+ gauge('g3','CAPACITOR','% CHARGE',68+Math.sin(t/5000)*24,100,true);
+ minis.forEach((m,i)=>gauge(m[0],m[1],'',(m[2]+Math.sin(t/(1800+i*400)+i)*.22)*100,100,false));
+ wave(t);spec()}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
