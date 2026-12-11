@@ -174,8 +174,11 @@ setInterval(()=>{$('clock').textContent=new Date().toISOString().substr(11,8)+' 
 
 /* ---- ESI helpers ---- */
 const types={},groups={};
-async function getType(id){if(types[id])return types[id];const r=await fetch(`${esi}/universe/types/${id}/`);return types[id]=await r.json()}
-async function getGroup(id){if(groups[id])return groups[id];const r=await fetch(`${esi}/universe/groups/${id}/`);return groups[id]=await r.json()}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+/* public ESI lookup: retries 5xx / network errors, and a failed answer is never cached */
+async function getJ(url){for(let t=0;t<5;t++){try{const r=await fetch(url);if(r.ok)return await r.json();if(r.status<500&&r.status!==420&&r.status!==429)throw new Error('ESI '+r.status)}catch(e){if(/^ESI /.test(e.message))throw e}await sleep(1200*(t+1))}throw new Error('EVE servers busy')}
+async function getType(id){return types[id]||(types[id]=await getJ(`${esi}/universe/types/${id}/`))}
+async function getGroup(id){return groups[id]||(groups[id]=await getJ(`${esi}/universe/groups/${id}/`))}
 const BASE={high:27,mid:19,low:11,rig:92,sub:125};
 const SLOT=f=>f===5?'cargo':f>=27&&f<=34?'high':f>=19&&f<=26?'mid':f>=11&&f<=18?'low':f>=92&&f<=94?'rig':f>=125&&f<=132?'sub':f===87?'drone':null;
 function slotCounts(shipId){
@@ -278,6 +281,10 @@ async function esiAuth(path,a){
   return r;
 }
 
+/* authed ESI call: retries 5xx / network errors a few times before giving up */
+async function esiR(path,a){let r=null;for(let t=0;t<4;t++){try{r=await esiAuth(path,a)}catch(e){r=null}
+  if(r&&r.status<500)return r;await sleep(1500*(t+1))}
+  if(r)return r;throw new Error('EVE servers busy')}
 /* ================= live ship + fit (ship from /ship/, modules from /assets/) ================= */
 const FLAGMAP=f=>{let m;
   if(f==='DroneBay')return 87;
@@ -289,13 +296,13 @@ const FLAGMAP=f=>{let m;
   if(m=f.match(/^SubSystemSlot(\d)$/))return 125+ +m[1];
   return null};
 async function slotsFromAssets(a,shipItemId){
-  const first=await esiAuth(`/characters/${a.id}/assets/?page=1`,a);
+  const first=await esiR(`/characters/${a.id}/assets/?page=1`,a);
   if(first.status===403)throw new Error('scope');
   if(!first.ok)throw new Error('assets '+first.status);
   const pages=+first.headers.get('x-pages')||1;
   let all=await first.json();
   /* fetch the remaining pages a few at a time; a failed page is retried, and if it still fails we throw (keep the last fit) instead of silently dropping that page's items */
-  const getPage=async n=>{for(let t=0;t<3;t++){const r=await esiAuth(`/characters/${a.id}/assets/?page=${n}`,a);if(r.ok){const j=await r.json();if(Array.isArray(j))return j}await new Promise(s=>setTimeout(s,800*(t+1)))}throw new Error('assets page '+n)};
+  const getPage=async n=>{for(let t=0;t<3;t++){const r=await esiR(`/characters/${a.id}/assets/?page=${n}`,a);if(r.ok){const j=await r.json();if(Array.isArray(j))return j}await new Promise(s=>setTimeout(s,800*(t+1)))}throw new Error('assets page '+n)};
   const todo=Array.from({length:pages-1},(_,i)=>i+2);
   for(let k=0;k<todo.length;k+=4){const part=await Promise.all(todo.slice(k,k+4).map(getPage));part.forEach(r=>all=all.concat(r))}
   const items=all.filter(i=>i.location_id===shipItemId).map(i=>({item_type_id:i.type_id,flag:FLAGMAP(i.location_flag),quantity:i.quantity})).filter(i=>i.flag!==null);
@@ -311,7 +318,7 @@ async function liveLoad(){
   if(!a){showLogin();return}
   try{const pl=JSON.parse(atob(a.access.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))),sc=[].concat(pl.scp||[]);
    if(sc.length&&!sc.includes('esi-assets.read_assets.v1')){showLogin('Login again to allow reading your ship fitting (assets scope)');return}}catch(e){}
-  const r=await esiAuth(`/characters/${a.id}/ship/`,a);
+  const r=await esiR(`/characters/${a.id}/ship/`,a);
   if(r.status===401||r.status===403){if(++authFails>=3){showLogin();return}throw new Error('auth '+r.status)}
   authFails=0;
   if(!r.ok)throw new Error('ship '+r.status);
@@ -319,7 +326,7 @@ async function liveLoad(){
   const key=sh.ship_item_id+':'+sh.ship_type_id;
   if(key!==lastShip||Date.now()-lastAssets>(fitKnown?300000:60000)){
     try{fitCache=await slotsFromAssets(a,sh.ship_item_id);lastShip=key;lastAssets=Date.now()}
-    catch(e){if(e.message==='scope'){lsDel('npsi_auth');showLogin('Login again to allow reading your ship fitting (assets scope)');return}if(lastShip===key){lastAssets=Date.now()-270000;return}fitCache=EMPTY();fitKnown=true;lastShip=key;lastAssets=Date.now()-270000;/* retry in ~30s, not 5 min */}
+    catch(e){if(e.message==='scope'){showLogin('Login again to allow reading your ship fitting (assets scope)');return}if(lastShip===key){lastAssets=Date.now()-270000;return}fitCache=EMPTY();fitKnown=true;lastShip=key;lastAssets=Date.now()-270000;/* retry in ~30s, not 5 min */}
   }
   const t=await getType(sh.ship_type_id);
   const g=await getGroup(t.group_id);
@@ -417,8 +424,8 @@ function showLogin(err){
   if(DEMO){render(demoModel());return}
   if(!CLIENT_ID){showLogin('NO CLIENT ID – add ?client_id=YOUR_ID to the URL');return}
   try{await handleCallback()}catch(e){showLogin('LOGIN FAILED: '+(e&&e.message||e));return}
-  let busy=false;const run=async()=>{if(busy)return;busy=true;try{await liveLoad()}catch(e){if(!curKey)message('AWAITING DATA')}finally{busy=false}};
-  run();setInterval(run,30000);
+  let busy=false,errN=0;const run=async()=>{if(busy)return;busy=true;try{await liveLoad();errN=0}catch(e){errN++;const n=$('note');if(n&&curKey)n.textContent='EVE SERVERS BUSY – SHOWING LAST FIT, RETRYING';else if(!curKey)message('',`<div>${errN<3?'CONNECTING TO EVE…':'<span class="err">'+esc(e&&e.message||e)+' – RETRYING</span>'}</div>`)}finally{busy=false}};
+  run();setInterval(run,15000);
 })();
 </script>
 </body>
