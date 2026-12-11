@@ -1,30 +1,6 @@
 {
- "updated": "2026-12-10T08:05:04.598Z",
+ "updated": "2026-12-11T01:49:52.819Z",
  "fleets": [
-  {
-   "id": 5776,
-   "name": "Slop Fleet, Caldari Faction Warfare",
-   "host": "EVE LinkNet",
-   "fc": "Edmine Codie",
-   "staging": "Oisio",
-   "time": "2026-12-09T02:30:00+00:00",
-   "end": "2026-12-09T04:30:00+00:00",
-   "ended": true,
-   "hostImage": "/providers/2026/10/28/eve-linknet-eff0a25d.webp",
-   "logo": "logos/eve-linknet-eff0a25d.webp"
-  },
-  {
-   "id": 5827,
-   "name": "Wednesday Whaling",
-   "host": "Bombers Bar",
-   "fc": "Pippinthehobbit",
-   "staging": "Thera",
-   "time": "2026-12-09T23:00:00+00:00",
-   "end": "2026-12-10T01:00:00+00:00",
-   "ended": true,
-   "hostImage": "/providers/2026/10/28/bombers-bar-fa2ee367.webp",
-   "logo": "logos/bombers-bar-fa2ee367.webp"
-  },
   {
    "id": 5805,
    "name": "K-FLEET: ShrinkWrapped pew pew!",
@@ -33,7 +9,7 @@
    "staging": "Jita",
    "time": "2026-12-10T19:30:00+00:00",
    "end": "2026-12-10T23:30:00+00:00",
-   "ended": false,
+   "ended": true,
    "hostImage": "/providers/2026/10/28/fun-inc-0c6a80c2.webp",
    "logo": "logos/fun-inc-0c6a80c2.webp"
   },
@@ -204,6 +180,30 @@
    "ended": false,
    "hostImage": "/providers/2026/10/28/fun-inc-0c6a80c2.webp",
    "logo": "logos/fun-inc-0c6a80c2.webp"
+  },
+  {
+   "id": 5793,
+   "name": "Broken Daggers Funtime Faction Warfare - T1/Navy Cruisers and below",
+   "host": "EVE LinkNet",
+   "fc": "Broken Daggers",
+   "staging": "Oisio - LinkNet Central Station",
+   "time": "2026-12-18T02:30:00+00:00",
+   "end": "2026-12-18T04:30:00+00:00",
+   "ended": false,
+   "hostImage": "/providers/2026/10/28/eve-linknet-eff0a25d.webp",
+   "logo": "logos/eve-linknet-eff0a25d.webp"
+  },
+  {
+   "id": 5860,
+   "name": "WEDGE",
+   "host": "EVE LinkNet",
+   "fc": "AlectoCarrow",
+   "staging": "Tuomuta The WEDGENING II",
+   "time": "2026-12-18T19:00:00+00:00",
+   "end": "2026-12-18T21:00:00+00:00",
+   "ended": false,
+   "hostImage": "/providers/2026/10/28/eve-linknet-eff0a25d.webp",
+   "logo": "logos/eve-linknet-eff0a25d.webp"
   }
  ]
 }
