@@ -81,7 +81,15 @@ html,body{width:100%;height:100%;background:transparent;overflow:hidden}
 .none{height:44px;font-size:14px}
 .sec+.sec{margin-top:14px}
 .drone{--c:#a65cff}
-#foot{left:60px;right:60px;bottom:30px;height:36px}
+#foot{left:60px;right:60px;bottom:70px;height:36px}
+/* ---------- TICKER (same footer as the main overlay) ---------- */
+#ticker{position:absolute;left:0;right:0;bottom:0;height:52px;display:flex;align-items:center;background:#000;border-top:1px solid var(--purple);z-index:4}
+#ticker .tickwrap{flex:1;height:100%;overflow:hidden;display:flex;align-items:center}
+#ticker .track{display:flex;white-space:nowrap;animation:marquee 100s linear infinite}
+#ticker .track span{font:600 24px 'Rajdhani';letter-spacing:2px;padding-right:120px;color:var(--white)}
+#ticker .track span::before{content:"//";color:var(--violet);margin-right:18px;font-weight:700}
+#ticker .clock{flex:none;height:100%;display:flex;align-items:center;padding:0 28px;border-left:1px solid var(--purple);font:700 22px 'Orbitron';letter-spacing:3px;color:var(--violet);background:#000;font-variant-numeric:tabular-nums}
+@keyframes marquee{to{transform:translateX(-50%)}}
 #cam{position:absolute;left:1294px;top:130px;width:563px;height:316px;z-index:2;animation:camin .9s cubic-bezier(.2,.8,.2,1) both .2s}
 @keyframes camin{from{opacity:0;transform:translateX(50px) scale(.92);filter:blur(8px)}}
 #cam .fr{position:absolute;inset:0;border:1px solid rgba(138,63,252,.55);box-shadow:0 0 28px rgba(138,63,252,.25),inset 0 0 40px rgba(138,63,252,.12);overflow:hidden}
@@ -111,6 +119,7 @@ html,body{width:100%;height:100%;background:transparent;overflow:hidden}
   <div id="cam"><div class="fr"></div><i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><div class="tag"><u></u>LIVE CAM</div><div class="cn">NPSI.ROCKS</div></div>
   <div id="cols"></div>
   <div id="foot"></div>
+  <div id="ticker"><div class="tickwrap"><div class="track" id="track"></div></div><div class="clock" id="clock">00:00:00 UTC</div></div>
   <div id="msg" style="display:none"></div>
 </div>
 
@@ -325,6 +334,9 @@ function demoModel(){
 
 /* ---- render: the in-game fitting wheel ---- */
 /* ---- render: grouped fitting list ---- */
+const TICKER=["FUN inc. (Even Better with Friends [EBWF]) was founded in 2018 as a safe haven for small gang pvpers after the demise of Agony Unleashed.  We are a PVP corp, specialising in nullsec solo, small gang and microgang combat.  We fight almost entirely in nullsec and are not aligned with any corporations or alliances.  FUN inc. [EBWF] is a community based on friendship and having PVP fun with like-minded mature, respectful, and fun people.  We seek well rounded and mature adults who like PVP, and grazing on comms.  Whether you\u2019re a new player or veteran, we\u2019re looking for quality, team players who want to contribute in building a friendly, no drama, supportive community.  We are predominantly EU TZ, and offer scheduled fleets with our own FCs and support other NPSI fleets too."];
+{const one=TICKER.map(t=>`<span>${t}</span>`).join('');$('track').innerHTML=one+one;
+ const clk=$('clock');const tick=()=>{clk.textContent=new Date().toISOString().slice(11,19)+' UTC'};tick();setInterval(tick,1000)}
 const MAXR=8;
 const fq=q=>q>=1e6?(q/1e6).toFixed(1).replace(/\.0$/,'')+'M':q>=1e4?Math.round(q/1e3)+'K':q.toLocaleString('en-GB');
 let curKey=null;
