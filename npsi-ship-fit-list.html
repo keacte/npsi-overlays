@@ -134,6 +134,16 @@ html,body{width:100%;height:100%;background:transparent;overflow:hidden}
 #cols{grid-template-columns:repeat(6,288px);justify-content:space-between}
 .col{width:288px;min-width:0;overflow:hidden}
 .col .sec{width:288px}
+/* ---------- looping hangar video background (add ?bg=off for a transparent background) ---------- */
+#bgv{position:fixed;left:0;top:0;width:100vw;height:100vh;object-fit:cover;z-index:-2;background:#05030a}
+#bgdim{position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(8,4,16,.35),rgba(8,4,16,.15) 45%,rgba(8,4,16,.45))}
+/* readable panels over the video (webcam window stays clear) */
+.mod,.none{background:rgba(10,6,20,.84)}
+.sec h3{background:rgba(10,6,20,.84);padding-left:12px;padding-right:12px;margin-bottom:3px}
+#head{background:rgba(10,6,20,.78)}
+#top{background:rgba(10,6,20,.84)}
+#foot{background:rgba(10,6,20,.84)}
+#ticker{background:#000}
 </style>
 </head>
 <body>
@@ -147,6 +157,8 @@ html,body{width:100%;height:100%;background:transparent;overflow:hidden}
     </feComponentTransfer>
   </filter>
 </defs></svg>
+<video id="bgv" src="video/eve-hangar-loop.mp4" autoplay muted loop playsinline preload="auto"></video>
+<div id="bgdim"></div>
 <div id="stage">
   <div id="top"><div class="t"><i></i>CURRENT FIT</div><div id="pilot">LOADING…</div></div>
   <div id="head"><div id="rwrap"><div id="rin">
@@ -381,6 +393,8 @@ function demoModel(){
 
 /* ---- render: the in-game fitting wheel ---- */
 /* ---- render: grouped fitting list ---- */
+if(new URLSearchParams(location.search).get('bg')==='off'){['bgv','bgdim'].forEach(i=>{const e=document.getElementById(i);if(e)e.remove()})}
+else{const v=document.getElementById('bgv');const pl=()=>{const p=v.play();if(p&&p.catch)p.catch(()=>{})};pl();v.addEventListener('pause',pl);v.addEventListener('error',()=>{v.style.display='none'})}
 const TICKER=["FUN inc. (Even Better with Friends [EBWF]) was founded in 2018 as a safe haven for small gang pvpers after the demise of Agony Unleashed.  We are a PVP corp, specialising in nullsec solo, small gang and microgang combat.  We fight almost entirely in nullsec and are not aligned with any corporations or alliances.  FUN inc. [EBWF] is a community based on friendship and having PVP fun with like-minded mature, respectful, and fun people.  We seek well rounded and mature adults who like PVP, and grazing on comms.  Whether you\u2019re a new player or veteran, we\u2019re looking for quality, team players who want to contribute in building a friendly, no drama, supportive community.  We are predominantly EU TZ, and offer scheduled fleets with our own FCs and support other NPSI fleets too."];
 {const one=TICKER.map(t=>`<span>${t}</span>`).join('');$('track').innerHTML=one+one;
  const clk=$('clock');const tick=()=>{clk.textContent=new Date().toISOString().slice(11,19)+' UTC'};tick();setInterval(tick,1000)}
