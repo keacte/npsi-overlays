@@ -41,6 +41,8 @@ html,body{width:100%;height:100%;background:transparent;overflow:hidden}
 .r1{transform-origin:320px 355px;animation:spin 60s linear infinite}
 .r2{transform-origin:320px 355px;animation:spin 35s linear infinite reverse}
 #ship{position:absolute;left:180px;top:215px;width:280px;height:280px;filter:drop-shadow(0 0 22px rgba(163,92,255,.75));animation:bob 4s ease-in-out infinite}
+/* same purple tone as the other widgets (add ?style=photo for original colours) */
+.tone #ship{filter:url(#tone) drop-shadow(0 0 22px rgba(163,92,255,.75))}
 #ship.in{animation:shipin 1s cubic-bezier(.2,.8,.2,1) both,bob 4s 1s ease-in-out infinite}
 
 .slot{position:absolute;background:#0a0514;border:1px solid var(--dim);animation:pop .45s cubic-bezier(.2,.8,.2,1) both;
@@ -80,6 +82,16 @@ html,body{width:100%;height:100%;background:transparent;overflow:hidden}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <filter id="tone" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+    <feColorMatrix type="matrix" values="0.45 0.7 0.25 0 0  0.45 0.7 0.25 0 0  0.45 0.7 0.25 0 0  0 0 0 1 0"/>
+    <feComponentTransfer>
+      <feFuncR type="table" tableValues="0.08 0.24 0.54 0.78 0.93"/>
+      <feFuncG type="table" tableValues="0.03 0.09 0.25 0.52 0.82"/>
+      <feFuncB type="table" tableValues="0.20 0.48 0.99 1 1"/>
+    </feComponentTransfer>
+  </filter>
+</defs></svg>
 <div id="stage">
   <div id="top"><div class="t"><i></i>CURRENT SHIP</div><div id="pilot">LOADING…</div></div>
   <div id="title"><div id="sname"></div><div id="snote"></div></div>
@@ -116,6 +128,7 @@ const esc=x=>String(x??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 /* scale 640x700 stage to any source size */
 const stage=$('stage');
 /* sits at the far left of the source; add ?align=center to centre it */
+if((new URLSearchParams(location.search).get('style')||'purple')!=='photo')document.documentElement.classList.add('tone');
 const ALIGN=(new URLSearchParams(location.search).get('align')||'left').toLowerCase();
 function fit(){const s=Math.min(innerWidth/640,innerHeight/720);const x=ALIGN==='center'?(innerWidth-640*s)/2:0;stage.style.transform=`translate(${x}px,${(innerHeight-720*s)/2}px) scale(${s})`}
 addEventListener('resize',fit);fit();
