@@ -35,6 +35,8 @@ html,body{width:100%;height:100%;background:transparent;overflow:hidden}
   clip-path:polygon(0 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%)}
 #head:after{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--steel)}
 #ship{width:112px;height:112px;flex:none;filter:drop-shadow(0 0 18px rgba(163,92,255,.75));animation:bob 4s ease-in-out infinite}
+/* same purple tone as the other widgets (add ?style=photo for original colours) */
+.tone #ship{filter:url(#tone) drop-shadow(0 0 18px rgba(163,92,255,.75))}
 #ship.in{animation:shipin 1s cubic-bezier(.2,.8,.2,1) both,bob 4s 1s ease-in-out infinite}
 #hi{min-width:0;flex:1}
 #sname{font:800 38px/1.05 var(--head);text-shadow:0 0 18px rgba(166,92,255,.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -62,6 +64,16 @@ html,body{width:100%;height:100%;background:transparent;overflow:hidden}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <filter id="tone" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+    <feColorMatrix type="matrix" values="0.45 0.7 0.25 0 0  0.45 0.7 0.25 0 0  0.45 0.7 0.25 0 0  0 0 0 1 0"/>
+    <feComponentTransfer>
+      <feFuncR type="table" tableValues="0.08 0.24 0.54 0.78 0.93"/>
+      <feFuncG type="table" tableValues="0.03 0.09 0.25 0.52 0.82"/>
+      <feFuncB type="table" tableValues="0.20 0.48 0.99 1 1"/>
+    </feComponentTransfer>
+  </filter>
+</defs></svg>
 <div id="stage">
   <div id="top"><div class="t"><i></i>CURRENT FIT</div><div id="pilot">LOADING…</div></div>
   <div id="head"><img id="ship" alt=""><div id="hi"><div id="sname"></div><div id="scls"></div><div id="snote"></div></div></div>
@@ -87,16 +99,18 @@ const esc=x=>String(x??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 
 /* scale 640x700 stage to any source size */
 const stage=$('stage');
-function fit(){const s=Math.min(innerWidth/760,innerHeight/740);stage.style.transform=`translate(${(innerWidth-760*s)/2}px,${(innerHeight-740*s)/2}px) scale(${s})`}
+if((new URLSearchParams(location.search).get('style')||'purple')!=='photo')document.documentElement.classList.add('tone');
+/* sits at the far left; add ?align=center to centre it */
+const ALIGN=(new URLSearchParams(location.search).get('align')||'left').toLowerCase();
+function fit(){const s=Math.min(innerWidth/760,innerHeight/740);stage.style.transform=`translate(${ALIGN==='center'?(innerWidth-760*s)/2:0}px,${(innerHeight-740*s)/2}px) scale(${s})`}
 addEventListener('resize',fit);fit();
 
 /* ---- ESI helpers ---- */
 const types={};
-async function getType(id){
-  if(types[id])return types[id];
-  const r=await fetch(`${esi}/universe/types/${id}/`);
-  return types[id]=await r.json();           // {name, category_id, dogma_attributes...}
-}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+/* public ESI lookup: retries 5xx / network errors, and a failed answer is never cached */
+async function getJ(url){for(let t=0;t<5;t++){try{const r=await fetch(url);if(r.ok)return await r.json();if(r.status<500&&r.status!==420&&r.status!==429)throw new Error('ESI '+r.status)}catch(e){if(/^ESI /.test(e.message))throw e}await sleep(1200*(t+1))}throw new Error('EVE servers busy')}
+async function getType(id){return types[id]||(types[id]=await getJ(`${esi}/universe/types/${id}/`))}
 const EMPTY=()=>({high:[],mid:[],low:[],rig:[],sub:[],drone:[]});
 const BASE={high:27,mid:19,low:11,rig:92,sub:125};
 const SLOT=f=>f>=27&&f<=34?'high':f>=19&&f<=26?'mid':f>=11&&f<=18?'low':f>=92&&f<=94?'rig':f>=125&&f<=132?'sub':f===87?'drone':null;
@@ -200,6 +214,10 @@ async function bearer(force){
   if(force||Date.now()>a.exp)return refreshTokens(a.access);
   return a;
 }
+/* authed ESI call: retries 5xx / network errors a few times before giving up */
+async function esiR(path,a){let r=null;for(let t=0;t<4;t++){try{r=await esiAuth(path,a)}catch(e){r=null}
+  if(r&&r.status<500)return r;await sleep(1500*(t+1))}
+  if(r)return r;throw new Error('EVE servers busy')}
 let authFails=0;
 /* on 401 refresh the token once and retry before giving up */
 async function esiAuth(path,a){
@@ -220,13 +238,13 @@ const FLAGMAP=f=>{
   return null;
 };
 async function slotsFromAssets(a,shipItemId){
-  const first=await esiAuth(`/characters/${a.id}/assets/?page=1`,a);
+  const first=await esiR(`/characters/${a.id}/assets/?page=1`,a);
   if(first.status===403)throw new Error('scope');
   if(!first.ok)throw new Error('assets '+first.status);
   const pages=+first.headers.get('x-pages')||1;
   let all=await first.json();
   /* fetch the remaining pages a few at a time; a failed page is retried, and if it still fails we throw (keep the last fit) instead of silently dropping that page's items */
-  const getPage=async n=>{for(let t=0;t<3;t++){const r=await esiAuth(`/characters/${a.id}/assets/?page=${n}`,a);if(r.ok){const j=await r.json();if(Array.isArray(j))return j}await new Promise(s=>setTimeout(s,800*(t+1)))}throw new Error('assets page '+n)};
+  const getPage=async n=>{for(let t=0;t<3;t++){const r=await esiR(`/characters/${a.id}/assets/?page=${n}`,a);if(r.ok){const j=await r.json();if(Array.isArray(j))return j}await new Promise(s=>setTimeout(s,800*(t+1)))}throw new Error('assets page '+n)};
   const todo=Array.from({length:pages-1},(_,i)=>i+2);
   for(let k=0;k<todo.length;k+=4){const part=await Promise.all(todo.slice(k,k+4).map(getPage));part.forEach(r=>all=all.concat(r))}
   const items=all.filter(i=>i.location_id===shipItemId).map(i=>({item_type_id:i.type_id,flag:FLAGMAP(i.location_flag),quantity:i.quantity}))
@@ -240,7 +258,7 @@ let lastShip=null,lastAssets=0,fitCache=EMPTY(),fitKnown=true;
 async function liveLoad(){
   const a=await bearer();
   if(!a){showLogin();return}
-  const r=await esiAuth(`/characters/${a.id}/ship/`,a);
+  const r=await esiR(`/characters/${a.id}/ship/`,a);
   if(r.status===401||r.status===403){if(++authFails>=3){showLogin();return}throw new Error('auth '+r.status)}
   authFails=0;
   if(!r.ok)throw new Error('ship '+r.status);
@@ -248,7 +266,7 @@ async function liveLoad(){
   const key=sh.ship_item_id+':'+sh.ship_type_id;
   if(key!==lastShip||Date.now()-lastAssets>(fitKnown?300000:60000)){
     try{fitCache=await slotsFromAssets(a,sh.ship_item_id);lastShip=key;lastAssets=Date.now()}
-    catch(e){if(e.message==='scope'){lsDel('npsi_auth');showLogin();return}if(lastShip===key){lastAssets=Date.now()-270000;return}fitCache=EMPTY();lastShip=key;lastAssets=Date.now()-270000}
+    catch(e){if(e.message==='scope'){showLogin();return}if(lastShip===key){lastAssets=Date.now()-270000;return}fitCache=EMPTY();lastShip=key;lastAssets=Date.now()-270000}
   }
   const t=await getType(sh.ship_type_id);let cls='';try{cls=(await (await fetch(`${esi}/universe/groups/${t.group_id}/`)).json()).name}catch(e){}
   const sig=Object.values(fitCache).flat().map(x=>x.id+(x.charge||'')+x.qty).join(',');
@@ -287,7 +305,7 @@ function render(m){
     c[col-1].appendChild(sec);
   });
   const dr=m.slots.drone||[];
-  $('foot').innerHTML=dr.length?`DRONES <b>${dr.map(x=>(x.qty||1)+'× '+esc(x.name)).join(' · ')}</b>`:(m.pending?'<b>NEW SHIP – EVE UPDATES FITTING DATA WITHIN ~1 HOUR</b>':'<b>FIT UPDATES WITHIN A FEW MINUTES OF CHANGES</b>');
+  $('foot').innerHTML=dr.length?`DRONES <b>${dr.map(x=>(x.qty||1)+'× '+esc(x.name)).join(' · ')}</b>`:'DRONES <b>NO DRONES</b>';
   const any=Object.entries(m.slots).some(([k,a])=>k!=='drone'&&a.length);
   if(!any&&!m.pending)$('foot').innerHTML='<b>NO FIT DATA RETURNED BY EVE'+(window.__dbg?' · '+window.__dbg:'')+'</b>';
 }
@@ -304,7 +322,7 @@ function showLogin(err){
   if(DEMO){render(demoModel());return}
   if(!CLIENT_ID){showLogin('NO CLIENT ID – add ?client_id=YOUR_ID to the URL');return}
   try{await handleCallback()}catch(e){showLogin('LOGIN FAILED: '+(e&&e.message||e));return}
-  let busy=false;const run=async()=>{if(busy)return;busy=true;try{await liveLoad()}catch(e){if(!curKey)message('AWAITING DATA')}finally{busy=false}};
+  let busy=false,errN=0;const run=async()=>{if(busy)return;busy=true;try{await liveLoad();errN=0}catch(e){errN++;if(curKey)$('foot').innerHTML='<b>EVE SERVERS BUSY – RETRYING</b>';else message(errN<3?'CONNECTING TO EVE…':(e&&e.message||e)+' – RETRYING')}finally{busy=false}};
   run();setInterval(run,15000);
 })();
 </script>
