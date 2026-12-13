@@ -118,7 +118,7 @@ html,body{width:100%;height:100%;background:transparent;overflow:hidden}
 <body>
 <div id="stage">
   <canvas id="static" width="310" height="145"></canvas>
-  <div id="scan"></div><div id="alertwash"></div><div id="alert"></div>
+  <div id="scan"></div><div id="adbg" style="display:none;position:absolute;left:20px;top:20px;z-index:20;font:700 26px Arial;color:#0f0;background:#000;padding:6px 12px"></div><div id="alertwash"></div><div id="alert"></div>
   
   <div class="center">
     <div class="rings">
@@ -211,21 +211,51 @@ const RaidAudio=(function(){
       const o2=c.createOscillator(),g2=c.createGain();o2.type='triangle';o2.frequency.value=f;env(g2,t,0.01,0.9,0.35);
       o2.connect(g2);g2.connect(out);o2.start(t);o2.stop(t+1);});
   }
-  function go(){
-    if(off||vol<=0)return;
-    if(custom){try{const a=new Audio(custom);a.volume=vol;a.play().catch(()=>{})}catch(e){}return}
+  // The sound is pre-rendered to a WAV file in memory and played through a normal <audio> element,
+  // which OBS captures reliably (plain WebAudio is the fallback).
+  let wavUrl=null,prepP=null;
+  const dbg=m=>{const e=document.getElementById('adbg');if(e&&q.get('audiodebug')==='1'){e.style.display='block';e.textContent='AUDIO: '+m}};
+  function wavFrom(buf){
+    const d=buf.getChannelData(0),n=d.length,out=new DataView(new ArrayBuffer(44+n*2)),w=(o,t)=>{for(let i=0;i<t.length;i++)out.setUint8(o+i,t.charCodeAt(i))};
+    w(0,'RIFF');out.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');out.setUint32(16,16,true);out.setUint16(20,1,true);out.setUint16(22,1,true);
+    out.setUint32(24,buf.sampleRate,true);out.setUint32(28,buf.sampleRate*2,true);out.setUint16(32,2,true);out.setUint16(34,16,true);w(36,'data');out.setUint32(40,n*2,true);
+    for(let i=0;i<n;i++){const v=Math.max(-1,Math.min(1,d[i]));out.setInt16(44+i*2,v<0?v*0x8000:v*0x7fff,true)}
+    return out.buffer;
+  }
+  function prep(){return prepP||(prepP=prep2())}
+  async function prep2(){
+    try{
+      const c=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,44100*3.4,44100);
+      synth(c,c.destination);
+      const buf=await c.startRendering();
+      wavUrl=URL.createObjectURL(new Blob([wavFrom(buf)],{type:'audio/wav'}));
+      dbg('ready');
+    }catch(e){dbg('render failed '+e)}
+  }
+  function viaCtx(){
     try{
       ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();
       const run=()=>synth(ctx,ctx.destination);
-      if(ctx.state==='running'){run();return}
-      ctx.resume().then(()=>{ if(ctx.state==='running')run(); else wait(); }).catch(wait);
-    }catch(e){console.log('audio error',e)}
+      if(ctx.state==='running'){run();dbg('webaudio playing');return}
+      ctx.resume().then(()=>{ if(ctx.state==='running'){run();dbg('webaudio playing')} else wait(); }).catch(wait);
+    }catch(e){dbg('webaudio error '+e)}
+  }
+  function go(){
+    if(off||vol<=0)return;
+    if(custom){try{const a=new Audio(custom);a.volume=vol;a.play().catch(()=>{})}catch(e){}return}
+    const start=()=>{
+      if(!wavUrl){viaCtx();return}
+      const a=new Audio(wavUrl);a.volume=1;
+      a.play().then(()=>dbg('playing')).catch(e=>{dbg('blocked ('+(e&&e.name)+') - click page once');wait();});
+    };
+    if(wavUrl)start();else prep().then(start);
   }
   function wait(){ // normal browsers block sound until you click the page once; OBS does not
     if(pending)return;pending=true;
     const h=()=>{pending=false;removeEventListener('pointerdown',h);removeEventListener('keydown',h);go()};
     addEventListener('pointerdown',h);addEventListener('keydown',h);
   }
+  prep();
   return {play:go,synth,vol};
 })();
 
@@ -270,9 +300,10 @@ if(m>0){
     setRaid(from,v);
     if(q.get('hold')!=='1'){ // preview also stops after ?seconds= (default 15); add &hold=1 to keep it on screen
       stage.classList.add('live-mode');
-      requestAnimationFrame(()=>requestAnimationFrame(()=>{stage.classList.add('on');RaidAudio.play()}));
+      requestAnimationFrame(()=>requestAnimationFrame(()=>stage.classList.add('on')));
       setTimeout(()=>stage.classList.remove('on'),SHOW_SECONDS*1000);
     }
+    RaidAudio.play(); // sound plays in preview too, including with &hold=1
     return;
   }
 
