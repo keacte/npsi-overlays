@@ -190,42 +190,86 @@ const RaidAudio=(function(){
   const vol=Math.min(1,Math.max(0,q.get('volume')!==null&&q.get('volume')!==''?parseFloat(q.get('volume')):0.5)||0);
   const custom=q.get('audio');
   let ctx=null,pending=false;
+  // Warehouse / starship alarm: relay clicks, power-down thunk, metal clank, turbine spool, hydraulic hiss,
+  // gritty industrial horn (4 two-tone blasts) in a big reverberant hall, then a comms confirmation chirp.
   function synth(c,dest){
-    const t0=c.currentTime+0.02,out=c.createGain();out.gain.value=vol;out.connect(dest);
-    const env=(g,t,a,d,peak)=>{g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(0.0001,t+a+d)};
-    // 1. impact thump
-    let o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.setValueAtTime(140,t0);o.frequency.exponentialRampToValueAtTime(38,t0+0.5);
-    env(g,t0,0.005,0.6,1);o.connect(g);g.connect(out);o.start(t0);o.stop(t0+0.7);
-    // 2. noise burst (glitch crack)
-    const nb=c.createBuffer(1,c.sampleRate*0.4,c.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
-    const ns=c.createBufferSource();ns.buffer=nb;const nf=c.createBiquadFilter();nf.type='bandpass';nf.frequency.value=2500;nf.Q.value=0.7;g=c.createGain();
-    env(g,t0,0.003,0.3,0.7);ns.connect(nf);nf.connect(g);g.connect(out);ns.start(t0);
-    // 3. siren: three rising sweeps
-    for(let i=0;i<3;i++){const t=t0+0.15+i*0.62;
-      o=c.createOscillator();g=c.createGain();const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2200;
-      o.type='sawtooth';o.frequency.setValueAtTime(420,t);o.frequency.exponentialRampToValueAtTime(880,t+0.5);
-      g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(0.28,t+0.04);g.gain.setValueAtTime(0.28,t+0.44);g.gain.exponentialRampToValueAtTime(0.0001,t+0.58);
-      o.connect(lp);lp.connect(g);g.connect(out);o.start(t);o.stop(t+0.6);}
-    // 4. welcome chime: rising triad
-    [523.25,659.25,783.99].forEach((f,i)=>{const t=t0+2.05+i*0.14;
-      const o2=c.createOscillator(),g2=c.createGain();o2.type='triangle';o2.frequency.value=f;env(g2,t,0.01,0.9,0.35);
-      o2.connect(g2);g2.connect(out);o2.start(t);o2.stop(t+1);});
+    const sr=c.sampleRate,t0=c.currentTime+0.03;
+    const master=c.createGain();master.gain.value=vol;
+    const comp=c.createDynamicsCompressor();comp.threshold.value=-14;comp.knee.value=12;comp.ratio.value=6;comp.attack.value=0.003;comp.release.value=0.25;
+    master.connect(comp);comp.connect(dest);
+    // hall reverb: generated impulse response (early reflections + dark exponential tail)
+    const irLen=Math.floor(sr*2.8),ir=c.createBuffer(2,irLen,sr);
+    for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);let lp=0;
+      for(let i=0;i<irLen;i++){const t=i/sr,k=0.55+0.4*Math.min(1,t/1.5);lp=lp*k+(Math.random()*2-1)*(1-k);d[i]=lp*Math.exp(-t/0.62)*3.2}
+      [0.011,0.023,0.037,0.053,0.071].forEach((tt,j)=>{d[Math.floor((tt+ch*0.004)*sr)]+=(0.9-j*0.14)*(j%2?-1:1)});}
+    const rev=c.createConvolver();rev.buffer=ir;const wet=c.createGain();wet.gain.value=0.55;rev.connect(wet);wet.connect(master);
+    const dry=c.createGain();dry.gain.value=0.85;dry.connect(master);
+    const bus=(node,send)=>{node.connect(dry);const s=c.createGain();s.gain.value=send;node.connect(s);s.connect(rev)};
+    const shaper=amt=>{const w=c.createWaveShaper(),n=1024,cv=new Float32Array(n);for(let i=0;i<n;i++){const x=i/(n/2)-1;cv[i]=Math.tanh(x*amt)/Math.tanh(amt)}w.curve=cv;w.oversample='2x';return w};
+    const nb=c.createBuffer(1,sr*6,sr),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
+    const noise=(t,dur)=>{const n=c.createBufferSource();n.buffer=nb;n.start(t,Math.random()*2,dur);return n};
+    const env=(g,t,a,hold,r,pk)=>{g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(pk,t+a);g.gain.setValueAtTime(pk,t+a+hold);g.gain.exponentialRampToValueAtTime(0.0001,t+a+hold+r)};
+    // 1. relay / contactor clicks
+    [0,0.085,0.13].forEach((dt,i)=>{const n=noise(t0+dt,0.03),f=c.createBiquadFilter(),g=c.createGain();f.type='highpass';f.frequency.value=2500+i*900;
+      env(g,t0+dt,0.001,0.004,0.02,0.55);n.connect(f);f.connect(g);bus(g,0.25)});
+    // 2. power thunk: sub drop + low thud
+    let o=c.createOscillator(),g=c.createGain(),sh=shaper(2.5);o.frequency.setValueAtTime(95,t0+0.2);o.frequency.exponentialRampToValueAtTime(26,t0+1.1);
+    env(g,t0+0.2,0.004,0.12,0.95,1);o.connect(sh);sh.connect(g);bus(g,0.35);o.start(t0+0.2);o.stop(t0+1.4);
+    let n=noise(t0+0.2,0.7),lf=c.createBiquadFilter();lf.type='lowpass';lf.frequency.setValueAtTime(900,t0+0.2);lf.frequency.exponentialRampToValueAtTime(90,t0+0.8);g=c.createGain();
+    env(g,t0+0.2,0.003,0.05,0.6,0.9);n.connect(lf);lf.connect(g);bus(g,0.4);
+    // 3. metal clank (inharmonic ringing partials + strike transient)
+    [[233,0.9],[391,0.7],[617,0.55],[853,0.4],[1187,0.3],[1649,0.22]].forEach(([f,a],i)=>{
+      o=c.createOscillator();g=c.createGain();o.type='sine';o.frequency.value=f*(1+(Math.random()-.5)*0.01);
+      env(g,t0+0.24,0.002,0.01,0.9-i*0.1,0.12*a);o.connect(g);bus(g,0.7);o.start(t0+0.24);o.stop(t0+1.5)});
+    n=noise(t0+0.24,0.06);lf=c.createBiquadFilter();lf.type='bandpass';lf.frequency.value=3400;lf.Q.value=1.2;g=c.createGain();
+    env(g,t0+0.24,0.001,0.01,0.05,0.7);n.connect(lf);lf.connect(g);bus(g,0.5);
+    // 4. turbine spool-up (rising, gritty) under everything
+    o=c.createOscillator();o.type='sawtooth';o.frequency.setValueAtTime(48,t0+0.5);o.frequency.exponentialRampToValueAtTime(190,t0+3.6);
+    lf=c.createBiquadFilter();lf.type='lowpass';lf.frequency.setValueAtTime(260,t0+0.5);lf.frequency.exponentialRampToValueAtTime(1400,t0+3.6);
+    g=c.createGain();g.gain.setValueAtTime(0.0001,t0+0.5);g.gain.linearRampToValueAtTime(0.2,t0+2.6);g.gain.linearRampToValueAtTime(0.2,t0+3.6);g.gain.exponentialRampToValueAtTime(0.0001,t0+4.8);
+    sh=shaper(1.8);o.connect(sh);sh.connect(lf);lf.connect(g);bus(g,0.3);o.start(t0+0.5);o.stop(t0+4.9);
+    // 5. hydraulic hiss / steam venting
+    n=noise(t0+0.5,4);lf=c.createBiquadFilter();lf.type='bandpass';lf.Q.value=0.8;lf.frequency.setValueAtTime(900,t0+0.5);lf.frequency.exponentialRampToValueAtTime(3200,t0+3);
+    g=c.createGain();g.gain.setValueAtTime(0.0001,t0+0.5);g.gain.linearRampToValueAtTime(0.16,t0+1.2);g.gain.linearRampToValueAtTime(0.16,t0+3);g.gain.exponentialRampToValueAtTime(0.0001,t0+4.5);
+    n.connect(lf);lf.connect(g);bus(g,0.3);
+    // 6. industrial horn: harmonic-rich, detuned pair, slow vibrato, grit, formant body; two-tone blasts
+    const harm=16,re=new Float32Array(harm+1),im=new Float32Array(harm+1);for(let h=1;h<=harm;h++)im[h]=1/Math.pow(h,0.85);
+    const wave=c.createPeriodicWave(re,im);
+    const horn=c.createGain();horn.gain.value=1;
+    const body=c.createBiquadFilter();body.type='peaking';body.frequency.value=950;body.Q.value=1.1;body.gain.value=7;
+    const hp=c.createBiquadFilter();hp.type='highpass';hp.frequency.value=160;
+    const hshape=shaper(2.2);horn.connect(hshape);hshape.connect(body);body.connect(hp);
+    const hout=c.createGain();hout.gain.value=0.5;hp.connect(hout);bus(hout,0.65);
+    const lfo=c.createOscillator(),lg=c.createGain();lfo.frequency.value=5.2;lg.gain.value=3;lfo.connect(lg);lfo.start(t0);lfo.stop(t0+6);
+    const freqs=[440,349,440,349];
+    freqs.forEach((f,i)=>{const t=t0+0.75+i*0.78;
+      [1,1.013].forEach(det=>{const h=c.createOscillator(),hg=c.createGain();h.setPeriodicWave(wave);h.frequency.setValueAtTime(f*det*0.96,t);h.frequency.linearRampToValueAtTime(f*det,t+0.06);lg.connect(h.frequency);
+        hg.gain.setValueAtTime(0.0001,t);hg.gain.linearRampToValueAtTime(0.3,t+0.05);hg.gain.setValueAtTime(0.3,t+0.58);hg.gain.exponentialRampToValueAtTime(0.0001,t+0.72);
+        h.connect(hg);hg.connect(horn);h.start(t);h.stop(t+0.75)})});
+    // 7. comms confirmation: two quick chirps with delay echo, final low boom
+    const echo=c.createDelay(0.5);echo.delayTime.value=0.19;const fb=c.createGain();fb.gain.value=0.35;echo.connect(fb);fb.connect(echo);
+    const cg=c.createGain();cg.gain.value=0.5;cg.connect(echo);echo.connect(dry);cg.connect(dry);cg.connect(rev);
+    [[1568,0],[2093,0.13]].forEach(([f,dt])=>{const t=t0+4.05+dt;o=c.createOscillator();g=c.createGain();o.type='sine';o.frequency.value=f;
+      env(g,t,0.004,0.05,0.06,0.5);o.connect(g);g.connect(cg);o.start(t);o.stop(t+0.2)});
+    o=c.createOscillator();g=c.createGain();sh=shaper(2);o.frequency.setValueAtTime(70,t0+4.0);o.frequency.exponentialRampToValueAtTime(34,t0+4.9);
+    env(g,t0+4.0,0.004,0.08,0.8,0.7);o.connect(sh);sh.connect(g);bus(g,0.4);o.start(t0+4.0);o.stop(t0+5);
   }
   // The sound is pre-rendered to a WAV file in memory and played through a normal <audio> element,
   // which OBS captures reliably (plain WebAudio is the fallback).
   let wavUrl=null,prepP=null;
   const dbg=m=>{const e=document.getElementById('adbg');if(e&&q.get('audiodebug')==='1'){e.style.display='block';e.textContent='AUDIO: '+m}};
   function wavFrom(buf){
-    const d=buf.getChannelData(0),n=d.length,out=new DataView(new ArrayBuffer(44+n*2)),w=(o,t)=>{for(let i=0;i<t.length;i++)out.setUint8(o+i,t.charCodeAt(i))};
-    w(0,'RIFF');out.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');out.setUint32(16,16,true);out.setUint16(20,1,true);out.setUint16(22,1,true);
-    out.setUint32(24,buf.sampleRate,true);out.setUint32(28,buf.sampleRate*2,true);out.setUint16(32,2,true);out.setUint16(34,16,true);w(36,'data');out.setUint32(40,n*2,true);
-    for(let i=0;i<n;i++){const v=Math.max(-1,Math.min(1,d[i]));out.setInt16(44+i*2,v<0?v*0x8000:v*0x7fff,true)}
+    const L=buf.getChannelData(0),R=buf.numberOfChannels>1?buf.getChannelData(1):L,n=L.length,out=new DataView(new ArrayBuffer(44+n*4)),w=(o,t)=>{for(let i=0;i<t.length;i++)out.setUint8(o+i,t.charCodeAt(i))};
+    w(0,'RIFF');out.setUint32(4,36+n*4,true);w(8,'WAVEfmt ');out.setUint32(16,16,true);out.setUint16(20,1,true);out.setUint16(22,2,true);
+    out.setUint32(24,buf.sampleRate,true);out.setUint32(28,buf.sampleRate*4,true);out.setUint16(32,4,true);out.setUint16(34,16,true);w(36,'data');out.setUint32(40,n*4,true);
+    const cv=v=>{v=Math.max(-1,Math.min(1,v));return v<0?v*0x8000:v*0x7fff};
+    for(let i=0;i<n;i++){out.setInt16(44+i*4,cv(L[i]),true);out.setInt16(46+i*4,cv(R[i]),true)}
     return out.buffer;
   }
   function prep(){return prepP||(prepP=prep2())}
   async function prep2(){
     try{
-      const c=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,44100*3.4,44100);
+      const c=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(2,44100*8,44100);
       synth(c,c.destination);
       const buf=await c.startRendering();
       wavUrl=URL.createObjectURL(new Blob([wavFrom(buf)],{type:'audio/wav'}));
@@ -256,7 +300,7 @@ const RaidAudio=(function(){
     addEventListener('pointerdown',h);addEventListener('keydown',h);
   }
   prep();
-  return {play:go,synth,vol};
+  return {play:go,synth,vol,wav:()=>prep().then(()=>fetch(wavUrl).then(r=>r.arrayBuffer()))};
 })();
 
 // optional countdown
