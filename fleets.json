@@ -1,54 +1,6 @@
 {
- "updated": "2026-12-12T09:12:22.594Z",
+ "updated": "2026-12-13T01:25:21.037Z",
  "fleets": [
-  {
-   "id": 5783,
-   "name": "Broken Daggers Funtime Faction Warfare - T1/Navy Cruisers and below",
-   "host": "EVE LinkNet",
-   "fc": "Broken Daggers",
-   "staging": "Oisio - LinkNet Central Station",
-   "time": "2026-12-11T02:30:00+00:00",
-   "end": "2026-12-11T04:30:00+00:00",
-   "ended": true,
-   "hostImage": "/providers/2026/10/28/eve-linknet-eff0a25d.webp",
-   "logo": "logos/eve-linknet-eff0a25d.webp"
-  },
-  {
-   "id": 5856,
-   "name": "Friday Night Roam",
-   "host": "Spectre Fleet",
-   "fc": "Kaeser",
-   "staging": "Jita",
-   "time": "2026-12-11T09:30:00+00:00",
-   "end": "2026-12-11T11:30:00+00:00",
-   "ended": true,
-   "hostImage": "/providers/2026/10/28/spectre-fleet-49100b7f.webp",
-   "logo": "logos/spectre-fleet-49100b7f.webp"
-  },
-  {
-   "id": 5859,
-   "name": "EUTZ WR Fleet",
-   "host": "Nevermore.",
-   "fc": "Gewinner 2170",
-   "staging": "Amarr",
-   "time": "2026-12-11T18:00:00+00:00",
-   "end": "2026-12-11T20:00:00+00:00",
-   "ended": true,
-   "hostImage": "/providers/2026/10/28/nevermore-36c8f75d.webp",
-   "logo": "logos/nevermore-36c8f75d.webp"
-  },
-  {
-   "id": 5858,
-   "name": "Friday Yarrrr!",
-   "host": "Friday Yarrrr!",
-   "fc": "Muon Farstrider",
-   "staging": "Hek",
-   "time": "2026-12-11T23:30:00+00:00",
-   "end": "2026-12-12T02:00:00+00:00",
-   "ended": true,
-   "hostImage": "/providers/2026/10/28/yarrr-036e0a66.webp",
-   "logo": "logos/yarrr-036e0a66.webp"
-  },
   {
    "id": 5862,
    "name": "Midnight Bullshit",
@@ -69,7 +21,7 @@
    "staging": "Jita",
    "time": "2026-12-12T12:00:00+00:00",
    "end": "2026-12-12T14:00:00+00:00",
-   "ended": false,
+   "ended": true,
    "hostImage": "/providers/2026/10/28/tooters-c50d1eb7.webp",
    "logo": "logos/tooters-c50d1eb7.webp"
   },
@@ -81,7 +33,7 @@
    "staging": "Dodixie",
    "time": "2026-12-12T18:00:00+00:00",
    "end": "2026-12-12T20:00:00+00:00",
-   "ended": false,
+   "ended": true,
    "hostImage": "/providers/2026/10/28/spectre-fleet-49100b7f.webp",
    "logo": "logos/spectre-fleet-49100b7f.webp"
   },
@@ -93,7 +45,7 @@
    "staging": "Enaluri Station II State Protectorate",
    "time": "2026-12-12T19:00:00+00:00",
    "end": "2026-12-12T21:30:00+00:00",
-   "ended": false,
+   "ended": true,
    "hostImage": "/providers/2026/10/28/mothership-0fc01faf.webp",
    "logo": "logos/mothership-0fc01faf.webp"
   },
@@ -105,7 +57,7 @@
    "staging": "Jita",
    "time": "2026-12-12T19:30:00+00:00",
    "end": "2026-12-12T23:30:00+00:00",
-   "ended": false,
+   "ended": true,
    "hostImage": "/providers/2026/10/28/fun-inc-0c6a80c2.webp",
    "logo": "logos/fun-inc-0c6a80c2.webp"
   },
@@ -114,15 +66,27 @@
    "name": "Humbug Fleet",
    "host": "EVE LinkNet",
    "fc": "Sloots Mckeenzie",
-   "staging": "Oisio",
+   "staging": "Oisio V Moon 6 - Caldari Navy Assembly Plant",
    "time": "2026-12-12T23:00:00+00:00",
    "end": "2026-12-13T01:00:00+00:00",
-   "ended": false,
+   "ended": true,
    "hostImage": "/providers/2026/10/28/eve-linknet-eff0a25d.webp",
    "logo": "logos/eve-linknet-eff0a25d.webp"
   },
   {
-   "id": 5852,
+   "id": 5869,
+   "name": "SATURDAY NPSI FLEET!",
+   "host": "Lynne Rankin",
+   "fc": "Zythe0",
+   "staging": "Jita",
+   "time": "2026-12-13T02:00:00+00:00",
+   "end": "2026-12-13T06:00:00+00:00",
+   "ended": false,
+   "hostImage": "/providers/2026/11/17/lynne-rankin-2dec55c3.webp",
+   "logo": "logos/lynne-rankin-2dec55c3.webp"
+  },
+  {
+   "id": 5867,
    "name": "zehPando Public Fleet",
    "host": "zehPando",
    "fc": "Pandoralica",
@@ -141,6 +105,18 @@
    "staging": "Jita",
    "time": "2026-12-13T18:00:00+00:00",
    "end": "2026-12-13T20:00:00+00:00",
+   "ended": false,
+   "hostImage": "/providers/2026/10/28/spectre-fleet-49100b7f.webp",
+   "logo": "logos/spectre-fleet-49100b7f.webp"
+  },
+  {
+   "id": 5868,
+   "name": "Lets being back a classic!",
+   "host": "Spectre Fleet",
+   "fc": "Ahmya Hina",
+   "staging": "Dodixie",
+   "time": "2026-12-14T16:00:00+00:00",
+   "end": "2026-12-14T18:00:00+00:00",
    "ended": false,
    "hostImage": "/providers/2026/10/28/spectre-fleet-49100b7f.webp",
    "logo": "logos/spectre-fleet-49100b7f.webp"
@@ -240,6 +216,18 @@
    "ended": false,
    "hostImage": "/providers/2026/10/28/eve-linknet-eff0a25d.webp",
    "logo": "logos/eve-linknet-eff0a25d.webp"
+  },
+  {
+   "id": 5850,
+   "name": "\"Reasonable Fleet Composition\"",
+   "host": "Spectre Fleet",
+   "fc": "Tailor Oksaras",
+   "staging": "Jita",
+   "time": "2026-12-20T18:00:00+00:00",
+   "end": "2026-12-20T20:00:00+00:00",
+   "ended": false,
+   "hostImage": "/providers/2026/10/28/spectre-fleet-49100b7f.webp",
+   "logo": "logos/spectre-fleet-49100b7f.webp"
   }
  ]
 }
