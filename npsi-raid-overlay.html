@@ -79,7 +79,7 @@ html,body{width:100%;height:100%;background:transparent;overflow:hidden}
 #alert{position:absolute;left:0;top:0;width:1920px;height:1080px;box-sizing:border-box;border:18px solid #ff1a1a;pointer-events:none;z-index:9;
   box-shadow:inset 0 0 90px 20px rgba(255,26,26,.75),0 0 40px rgba(255,26,26,.9);animation:alertflash .7s steps(1,end) infinite}
 @keyframes alertflash{0%{opacity:1}50%{opacity:.12}100%{opacity:1}}
-#alertwash{position:absolute;inset:0;pointer-events:none;z-index:8;background:radial-gradient(ellipse at center,rgba(255,26,26,0) 45%,rgba(255,26,26,.22) 100%);animation:alertflash .7s steps(1,end) infinite}
+#alertwash{position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none;z-index:8;background:radial-gradient(ellipse at center,rgba(255,26,26,0) 45%,rgba(255,26,26,.22) 100%);animation:alertflash .7s steps(1,end) infinite}
 .center .title{animation:titleflash .7s steps(1,end) infinite}
 @keyframes titleflash{0%{color:#fff;text-shadow:0 0 30px #ff1a1a,0 0 70px #ff1a1a}50%{color:#ff4040;text-shadow:0 0 12px rgba(255,26,26,.5)}100%{color:#fff;text-shadow:0 0 30px #ff1a1a,0 0 70px #ff1a1a}}
 /* chromatic aberration + glitch */
@@ -105,7 +105,7 @@ html,body{width:100%;height:100%;background:transparent;overflow:hidden}
   73%{transform:translate(-10px,2px) skewX(3deg)}
   76%{transform:translate(5px,-1px) skewX(-2deg);filter:hue-rotate(25deg)}
   79%{transform:translate(-3px,0)}}
-#scan{position:absolute;inset:0;pointer-events:none;z-index:7;background:repeating-linear-gradient(0deg,rgba(0,0,0,0) 0 3px,rgba(130,70,255,.10) 3px 4px);mix-blend-mode:screen}
+#scan{position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none;z-index:7;background:repeating-linear-gradient(0deg,rgba(0,0,0,0) 0 3px,rgba(130,70,255,.10) 3px 4px);mix-blend-mode:screen}
 #scan:after{content:"";position:absolute;left:0;right:0;height:140px;top:-140px;background:linear-gradient(180deg,rgba(163,92,255,0),rgba(190,140,255,.16),rgba(163,92,255,0));animation:scanbar 3.2s linear infinite}
 @keyframes scanbar{to{top:1080px}}
 #stage.live-mode{opacity:0;transition:opacity .7s ease}
@@ -114,7 +114,7 @@ html,body{width:100%;height:100%;background:transparent;overflow:hidden}
 </head>
 <body>
 <div id="stage">
-  <div id="scan"></div><div id="alertwash"></div><div id="alert"></div>
+  <div id="scan"></div><div id="ver" style="display:none;position:absolute;left:20px;top:20px;z-index:20;font:700 28px Arial;color:#0f0;background:#000;padding:6px 12px">VERSION: glitch-v5</div><div id="alertwash"></div><div id="alert"></div>
   
   <div class="center">
     <div class="rings">
@@ -185,6 +185,7 @@ if(m>0){
 // ---------------------------------------------------------------------------
 (function(){
   const q=new URLSearchParams(location.search);
+  if(q.get('debug')==='1')document.getElementById('ver').style.display='block';
   const rn=document.getElementById('rname'),box=document.getElementById('raider'),rv=document.getElementById('rviews');
   const SHOW_SECONDS=Math.max(3,parseFloat(q.get('seconds'))||15);
   let fs=72;
