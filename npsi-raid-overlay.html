@@ -190,7 +190,7 @@ const RaidAudio=(function(){
   const vol=Math.min(1,Math.max(0,q.get('volume')!==null&&q.get('volume')!==''?parseFloat(q.get('volume')):0.5)||0);
   const custom=q.get('audio');
   let ctx=null,pending=false;
-  // Short, clean sci-fi alert (about 2.5 s): soft whoosh, two rising tones, a bright confirm chime, gentle sub swell.
+  // Short, clean sci-fi alert (about 4 s): soft whoosh, two rising tones, a bright confirm chime, gentle sub swell.
   function synth(c,dest){
     const sr=c.sampleRate,t0=c.currentTime+0.03;
     const master=c.createGain();master.gain.value=vol;
@@ -210,17 +210,18 @@ const RaidAudio=(function(){
     // 1. soft whoosh
     const nb=c.createBuffer(1,sr*2,sr),nd=nb.getChannelData(0);let b0=0;for(let i=0;i<nd.length;i++){b0=0.985*b0+0.15*(Math.random()*2-1);nd[i]=b0}
     const n=c.createBufferSource();n.buffer=nb;const bp=c.createBiquadFilter();bp.type='bandpass';bp.Q.value=1.1;
-    bp.frequency.setValueAtTime(250,t0);bp.frequency.exponentialRampToValueAtTime(3200,t0+0.7);
-    const wg=c.createGain();wg.gain.setValueAtTime(0.0001,t0);wg.gain.linearRampToValueAtTime(0.9,t0+0.35);wg.gain.exponentialRampToValueAtTime(0.0001,t0+0.85);
-    n.connect(bp);bp.connect(wg);bus(wg,0.45);n.start(t0);n.stop(t0+1);
+    bp.frequency.setValueAtTime(250,t0);bp.frequency.exponentialRampToValueAtTime(3200,t0+1.0);
+    const wg=c.createGain();wg.gain.setValueAtTime(0.0001,t0);wg.gain.linearRampToValueAtTime(0.9,t0+0.5);wg.gain.exponentialRampToValueAtTime(0.0001,t0+1.2);
+    n.connect(bp);bp.connect(wg);bus(wg,0.45);n.start(t0);n.stop(t0+1.4);
     // 2. gentle sub swell
-    const so=c.createOscillator(),sg=c.createGain();so.frequency.setValueAtTime(48,t0);so.frequency.exponentialRampToValueAtTime(60,t0+0.8);
-    sg.gain.setValueAtTime(0.0001,t0);sg.gain.linearRampToValueAtTime(0.3,t0+0.3);sg.gain.exponentialRampToValueAtTime(0.0001,t0+1.1);so.connect(sg);sg.connect(dry);so.start(t0);so.stop(t0+1.2);
+    const so=c.createOscillator(),sg=c.createGain();so.frequency.setValueAtTime(48,t0);so.frequency.exponentialRampToValueAtTime(60,t0+1.2);
+    sg.gain.setValueAtTime(0.0001,t0);sg.gain.linearRampToValueAtTime(0.3,t0+0.45);sg.gain.exponentialRampToValueAtTime(0.0001,t0+1.6);so.connect(sg);sg.connect(dry);so.start(t0);so.stop(t0+1.7);
     // 3. two rising tones (A4 then E5, each with a soft octave on top)
-    tone(440,t0+0.3,0.55,0.06,0.4);tone(880,t0+0.3,0.14,0.04,0.3);
-    tone(659.25,t0+0.58,0.55,0.06,0.45);tone(1318.5,t0+0.58,0.14,0.04,0.3);
+    tone(440,t0+0.4,0.55,0.1,0.5);tone(880,t0+0.4,0.14,0.06,0.35);
+    tone(659.25,t0+0.75,0.55,0.1,0.55);tone(1318.5,t0+0.75,0.14,0.06,0.35);
+    tone(880,t0+1.1,0.5,0.1,0.6);tone(1760,t0+1.1,0.12,0.06,0.4);
     // 4. bright confirm chime (A5 + E6, ringing out)
-    tone(880,t0+0.92,0.5,0.02,1.1,'sine',0.7);tone(1318.5,t0+0.98,0.38,0.02,1.0,'sine',0.7);tone(1760,t0+1.04,0.16,0.01,0.9,'sine',0.8);
+    tone(1108.7,t0+1.55,0.45,0.02,1.6,'sine',0.7);tone(1318.5,t0+1.63,0.38,0.02,1.5,'sine',0.7);tone(1760,t0+1.71,0.2,0.01,1.4,'sine',0.8);
   }
   // The sound is pre-rendered to a WAV file in memory and played through a normal <audio> element,
   // which OBS captures reliably (plain WebAudio is the fallback).
@@ -237,7 +238,7 @@ const RaidAudio=(function(){
   function prep(){return prepP||(prepP=prep2())}
   async function prep2(){
     try{
-      const c=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(2,44100*4,44100);
+      const c=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(2,44100*5,44100);
       synth(c,c.destination);
       const buf=await c.startRendering();
       wavUrl=URL.createObjectURL(new Blob([wavFrom(buf)],{type:'audio/wav'}));
