@@ -71,7 +71,7 @@ html,body{width:100%;height:100%;background:transparent;overflow:hidden}
 #raider{position:relative;margin-top:26px;max-width:1500px;text-align:center;font:800 72px/1.1 'Oxanium','Segoe UI',sans-serif;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;
   color:#fff;text-shadow:0 0 22px var(--glow),0 0 54px rgba(138,63,252,.7);animation:rin .9s cubic-bezier(.2,.8,.2,1) both .3s}
 #rname{display:inline-block}
-#raider small{display:block;font:700 22px 'Orbitron';letter-spacing:10px;color:var(--orange);text-shadow:0 0 14px rgba(245,138,31,.6);margin-bottom:8px}
+#raider small{display:block;font:700 22px 'Orbitron';letter-spacing:10px;color:#c9a0ff;text-shadow:0 0 14px rgba(163,92,255,.8);margin-bottom:8px}
 @keyframes rin{from{opacity:0;transform:scale(1.25);filter:blur(10px)}}
 .sub{margin-top:18px!important}
 /* live mode: invisible until a raid arrives */
@@ -82,13 +82,39 @@ html,body{width:100%;height:100%;background:transparent;overflow:hidden}
 #alertwash{position:absolute;inset:0;pointer-events:none;z-index:8;background:radial-gradient(ellipse at center,rgba(255,26,26,0) 45%,rgba(255,26,26,.22) 100%);animation:alertflash .7s steps(1,end) infinite}
 .center .title{animation:titleflash .7s steps(1,end) infinite}
 @keyframes titleflash{0%{color:#fff;text-shadow:0 0 30px #ff1a1a,0 0 70px #ff1a1a}50%{color:#ff4040;text-shadow:0 0 12px rgba(255,26,26,.5)}100%{color:#fff;text-shadow:0 0 30px #ff1a1a,0 0 70px #ff1a1a}}
+/* chromatic aberration + glitch */
+.title:before,.title:after,#rname:before,#rname:after{content:attr(data-t);position:absolute;left:0;right:0;top:0;z-index:-1;pointer-events:none;white-space:nowrap;text-align:center;clip-path:inset(0 0 0 0)}
+.title:before{color:#ff2fd0;animation:cab1 2.4s infinite;opacity:.7}
+.title:after{color:#22e0ff;animation:cab2 2.4s infinite;opacity:.7}
+#rname{position:relative}
+#rname:before{color:#ff2fd0;animation:cab1 2.4s infinite .3s;opacity:.7}
+#rname:after{color:#22e0ff;animation:cab2 2.4s infinite .3s;opacity:.7}
+@keyframes cab1{0%,68%,100%{transform:translate(-4px,0);clip-path:inset(0 0 0 0);opacity:.7}
+  70%{transform:translate(-16px,3px);clip-path:inset(10% 0 64% 0);opacity:1}
+  74%{transform:translate(14px,-3px);clip-path:inset(56% 0 12% 0);opacity:1}
+  78%{transform:translate(-9px,1px);clip-path:inset(30% 0 40% 0);opacity:1}
+  82%{transform:translate(-4px,0);clip-path:inset(0 0 0 0);opacity:.7}}
+@keyframes cab2{0%,68%,100%{transform:translate(4px,0);clip-path:inset(0 0 0 0);opacity:.7}
+  71%{transform:translate(16px,-3px);clip-path:inset(60% 0 8% 0);opacity:1}
+  75%{transform:translate(-14px,3px);clip-path:inset(12% 0 60% 0);opacity:1}
+  79%{transform:translate(9px,-1px);clip-path:inset(42% 0 28% 0);opacity:1}
+  83%{transform:translate(4px,0);clip-path:inset(0 0 0 0);opacity:.7}}
+.center{animation:jit 2.4s infinite}
+@keyframes jit{0%,69%,81%,100%{transform:none;filter:none}
+  70%{transform:translate(8px,0) skewX(-4deg);filter:hue-rotate(-20deg) saturate(1.6)}
+  73%{transform:translate(-10px,2px) skewX(3deg)}
+  76%{transform:translate(5px,-1px) skewX(-2deg);filter:hue-rotate(25deg)}
+  79%{transform:translate(-3px,0)}}
+#scan{position:absolute;inset:0;pointer-events:none;z-index:7;background:repeating-linear-gradient(0deg,rgba(0,0,0,0) 0 3px,rgba(130,70,255,.10) 3px 4px);mix-blend-mode:screen}
+#scan:after{content:"";position:absolute;left:0;right:0;height:140px;top:-140px;background:linear-gradient(180deg,rgba(163,92,255,0),rgba(190,140,255,.16),rgba(163,92,255,0));animation:scanbar 3.2s linear infinite}
+@keyframes scanbar{to{top:1080px}}
 #stage.live-mode{opacity:0;transition:opacity .7s ease}
 #stage.live-mode.on{opacity:1}
 </style>
 </head>
 <body>
 <div id="stage">
-  <div id="alertwash"></div><div id="alert"></div>
+  <div id="scan"></div><div id="alertwash"></div><div id="alert"></div>
   
   <div class="center">
     <div class="rings">
@@ -164,7 +190,7 @@ if(m>0){
   let fs=72;
   const fitName=()=>{fs=72;box.style.fontSize=fs+'px';while(rn.offsetWidth>1500&&fs>30){fs-=2;box.style.fontSize=fs+'px'}};
   function setRaid(name,viewers){
-    rn.textContent=(name||'A FRIENDLY CAPSULEER').slice(0,40);
+    rn.textContent=(name||'A FRIENDLY CAPSULEER').slice(0,40);rn.setAttribute('data-t',rn.textContent);
     rv.textContent=viewers>0?viewers.toLocaleString('en-GB')+(viewers===1?' PILOT':' PILOTS'):'INBOUND';
     fitName();
   }
