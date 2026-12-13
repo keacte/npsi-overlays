@@ -155,7 +155,7 @@ if(m>0){
 // RAID DETAILS
 //   LIVE mode   ?channel=yourtwitchname   hidden until someone raids you, then shows their name
 //                                          for ?seconds=15 (default) and fades out again
-//   PREVIEW     ?from=TheirName&viewers=42  (or ?test=TheirName) stays on screen
+//   PREVIEW     ?from=TheirName&viewers=42  (or ?test=TheirName) also fades out after 15s; add &hold=1 to keep it on screen
 // ---------------------------------------------------------------------------
 (function(){
   const q=new URLSearchParams(location.search);
@@ -176,7 +176,15 @@ if(m>0){
   const v=parseInt(q.get('viewers')||q.get('count')||'',10)||0;
 
   // ---- preview / static mode ----
-  if(!channel||from){ setRaid(from,v); return; }
+  if(!channel||from){
+    setRaid(from,v);
+    if(q.get('hold')!=='1'){ // preview also stops after ?seconds= (default 15); add &hold=1 to keep it on screen
+      stage.classList.add('live-mode');
+      requestAnimationFrame(()=>requestAnimationFrame(()=>stage.classList.add('on')));
+      setTimeout(()=>stage.classList.remove('on'),SHOW_SECONDS*1000);
+    }
+    return;
+  }
 
   // ---- live mode ----
   if(!/^[a-z0-9_]{1,25}$/.test(channel)){ setRaid('BAD CHANNEL NAME',0); return; }
