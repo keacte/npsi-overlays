@@ -156,7 +156,7 @@ const CONFIG = {
   ],
   ticker: 'NPSI.ROCKS  //  FLY TOGETHER, WIN TOGETHER  //  WELCOME RAIDERS  //  FOLLOW THE CHANNEL AND JOIN THE DISCORD WITH !discord  //  NULLSEC · SOLO · SMALL GANG PVP  //  ',
 };
-// URL options:  LIVE (default, channel funinc): just open the page; override with ?channel=name  (&seconds=15)    PREVIEW: ?from=TheirName&viewers=42   (&minutes=1 optional countdown)
+// URL options:  LIVE (default, channel funinc): just open the page; override with ?channel=name  (&seconds=7)    PREVIEW: ?from=TheirName&viewers=42   (&minutes=1 optional countdown)
 /* =================== */
 
 
@@ -299,13 +299,13 @@ if(m>0){
 // ---------------------------------------------------------------------------
 // RAID DETAILS
 //   LIVE mode   ?channel=yourtwitchname   hidden until someone raids you, then shows their name
-//                                          for ?seconds=15 (default) and fades out again
-//   PREVIEW     ?from=TheirName&viewers=42  (or ?test=TheirName) also fades out after 15s; add &hold=1 to keep it on screen
+//                                          for ?seconds=7 (default) and fades out again
+//   PREVIEW     ?from=TheirName&viewers=42  (or ?test=TheirName) also fades out after 7s; add &hold=1 to keep it on screen
 // ---------------------------------------------------------------------------
 (function(){
   const q=new URLSearchParams(location.search);
   const rn=document.getElementById('rname'),box=document.getElementById('raider'),rv=document.getElementById('rviews');
-  const SHOW_SECONDS=Math.max(3,parseFloat(q.get('seconds'))||15);
+  const SHOW_SECONDS=Math.max(3,parseFloat(q.get('seconds'))||7);
   let fs=72;
   const fitName=()=>{fs=72;box.style.fontSize=fs+'px';while(rn.offsetWidth>1500&&fs>30){fs-=2;box.style.fontSize=fs+'px'}};
   function setRaid(name,viewers){
@@ -323,7 +323,7 @@ if(m>0){
   // ---- preview / static mode ----
   if(!channel||from){
     setRaid(from,v);
-    if(q.get('hold')!=='1'){ // preview also stops after ?seconds= (default 15); add &hold=1 to keep it on screen
+    if(q.get('hold')!=='1'){ // preview also stops after ?seconds= (default 7); add &hold=1 to keep it on screen
       stage.classList.add('live-mode');
       requestAnimationFrame(()=>requestAnimationFrame(()=>stage.classList.add('on')));
       setTimeout(()=>stage.classList.remove('on'),SHOW_SECONDS*1000);
