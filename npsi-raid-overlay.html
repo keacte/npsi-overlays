@@ -108,12 +108,16 @@ html,body{width:100%;height:100%;background:transparent;overflow:hidden}
 #scan{position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none;z-index:7;background:repeating-linear-gradient(0deg,rgba(0,0,0,0) 0 3px,rgba(130,70,255,.10) 3px 4px);mix-blend-mode:screen}
 #scan:after{content:"";position:absolute;left:0;right:0;height:140px;top:-140px;background:linear-gradient(180deg,rgba(163,92,255,0),rgba(190,140,255,.16),rgba(163,92,255,0));animation:scanbar 3.2s linear infinite}
 @keyframes scanbar{to{top:1080px}}
+/* tv static behind the text */
+#static{position:absolute;left:340px;top:250px;width:1240px;height:580px;opacity:.10;pointer-events:none;image-rendering:pixelated;
+  -webkit-mask-image:radial-gradient(ellipse at center,#000 45%,rgba(0,0,0,0) 72%);mask-image:radial-gradient(ellipse at center,#000 45%,rgba(0,0,0,0) 72%)}
 #stage.live-mode{opacity:0;transition:opacity .7s ease}
 #stage.live-mode.on{opacity:1}
 </style>
 </head>
 <body>
 <div id="stage">
+  <canvas id="static" width="310" height="145"></canvas>
   <div id="scan"></div><div id="alertwash"></div><div id="alert"></div>
   
   <div class="center">
@@ -164,6 +168,16 @@ function fit(){
 }
 addEventListener('resize',fit); fit();
 
+
+// animated tv static behind the text (opacity set in CSS: #static{opacity:.10})
+(function(){
+  const c=document.getElementById('static'),x=c.getContext('2d'),w=c.width,h=c.height,img=x.createImageData(w,h),d=img.data;
+  function frame(){
+    for(let i=0;i<d.length;i+=4){const v=Math.random()*255|0;d[i]=d[i+1]=d[i+2]=v;d[i+3]=255}
+    x.putImageData(img,0,0);
+  }
+  frame();setInterval(frame,60);
+})();
 
 // optional countdown
 const m = parseFloat(new URLSearchParams(location.search).get('minutes'));
