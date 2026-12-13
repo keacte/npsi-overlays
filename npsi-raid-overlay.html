@@ -181,13 +181,16 @@ addEventListener('resize',fit); fit();
 
 // ---------------------------------------------------------------------------
 // AUDIO ALERT (synthesised, no sound file needed)
-//   ?sound=off    mute          ?volume=0.5  (0 to 1)       ?audio=https://.../file.mp3  play your own sound instead
+//   plays audio/raid-alert.mp3      ?sound=off  mute       ?volume=0.8  (0 to 1)      ?audio=https://.../file.mp3  use another file      ?synth=1  use the built-in generated sound
 //   In OBS, tick "Control audio via OBS" on the browser source to get a fader for it in the mixer.
 // ---------------------------------------------------------------------------
 const RaidAudio=(function(){
   const q=new URLSearchParams(location.search);
   const off=(q.get('sound')||'').toLowerCase()==='off';
-  const vol=Math.min(1,Math.max(0,q.get('volume')!==null&&q.get('volume')!==''?parseFloat(q.get('volume')):0.5)||0);
+  const hasVol=q.get('volume')!==null&&q.get('volume')!=='';
+  const vol=Math.min(1,Math.max(0,hasVol?parseFloat(q.get('volume')):0.5)||0);      // synth fallback level
+  const fileVol=Math.min(1,Math.max(0,hasVol?parseFloat(q.get('volume')):0.8)||0);  // recorded alert level
+  const FILE=(q.get('audio')||'audio/raid-alert.mp3');
   const custom=q.get('audio');
   let ctx=null,pending=false;
   // Short, clean sci-fi alert (about 4 s): soft whoosh, two rising tones, a bright confirm chime, gentle sub swell.
@@ -242,7 +245,6 @@ const RaidAudio=(function(){
       synth(c,c.destination);
       const buf=await c.startRendering();
       wavUrl=URL.createObjectURL(new Blob([wavFrom(buf)],{type:'audio/wav'}));
-      dbg('ready');
     }catch(e){dbg('render failed '+e)}
   }
   function viaCtx(){
@@ -253,22 +255,32 @@ const RaidAudio=(function(){
       ctx.resume().then(()=>{ if(ctx.state==='running'){run();dbg('webaudio playing')} else wait(); }).catch(wait);
     }catch(e){dbg('webaudio error '+e)}
   }
-  function go(){
-    if(off||vol<=0)return;
-    if(custom){try{const a=new Audio(custom);a.volume=vol;a.play().catch(()=>{})}catch(e){}return}
+  function viaSynth(){
     const start=()=>{
       if(!wavUrl){viaCtx();return}
       const a=new Audio(wavUrl);a.volume=1;
-      a.play().then(()=>dbg('playing')).catch(e=>{dbg('blocked ('+(e&&e.name)+') - click page once');wait();});
+      a.play().then(()=>dbg('synth playing')).catch(e=>{dbg('blocked ('+(e&&e.name)+') - click page once');wait();});
     };
     if(wavUrl)start();else prep().then(start);
+  }
+  function go(){
+    if(off||fileVol<=0)return;
+    if((q.get('synth')||'')==='1'){viaSynth();return}
+    try{
+      const a=new Audio(FILE);a.volume=fileVol;
+      a.addEventListener('error',()=>{dbg('file failed, using built-in sound');viaSynth()},{once:true});
+      a.play().then(()=>dbg('playing '+FILE)).catch(e=>{
+        if(e&&e.name==='NotAllowedError'){dbg('blocked - click page once');wait()}
+        else{dbg('file failed ('+(e&&e.name)+'), using built-in sound');viaSynth()}
+      });
+    }catch(e){viaSynth()}
   }
   function wait(){ // normal browsers block sound until you click the page once; OBS does not
     if(pending)return;pending=true;
     const h=()=>{pending=false;removeEventListener('pointerdown',h);removeEventListener('keydown',h);go()};
     addEventListener('pointerdown',h);addEventListener('keydown',h);
   }
-  prep();
+  if((q.get('synth')||'')==='1')prep();
   return {play:go,synth,vol,wav:()=>prep().then(()=>fetch(wavUrl).then(r=>r.arrayBuffer()))};
 })();
 
