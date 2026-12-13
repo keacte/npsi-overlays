@@ -75,12 +75,20 @@ html,body{width:100%;height:100%;background:transparent;overflow:hidden}
 @keyframes rin{from{opacity:0;transform:scale(1.25);filter:blur(10px)}}
 .sub{margin-top:18px!important}
 /* live mode: invisible until a raid arrives */
+/* red flashing alert border */
+#alert{position:absolute;left:0;top:0;width:1920px;height:1080px;box-sizing:border-box;border:18px solid #ff1a1a;pointer-events:none;z-index:9;
+  box-shadow:inset 0 0 90px 20px rgba(255,26,26,.75),0 0 40px rgba(255,26,26,.9);animation:alertflash .7s steps(1,end) infinite}
+@keyframes alertflash{0%{opacity:1}50%{opacity:.12}100%{opacity:1}}
+#alertwash{position:absolute;inset:0;pointer-events:none;z-index:8;background:radial-gradient(ellipse at center,rgba(255,26,26,0) 45%,rgba(255,26,26,.22) 100%);animation:alertflash .7s steps(1,end) infinite}
+.center .title{animation:titleflash .7s steps(1,end) infinite}
+@keyframes titleflash{0%{color:#fff;text-shadow:0 0 30px #ff1a1a,0 0 70px #ff1a1a}50%{color:#ff4040;text-shadow:0 0 12px rgba(255,26,26,.5)}100%{color:#fff;text-shadow:0 0 30px #ff1a1a,0 0 70px #ff1a1a}}
 #stage.live-mode{opacity:0;transition:opacity .7s ease}
 #stage.live-mode.on{opacity:1}
 </style>
 </head>
 <body>
 <div id="stage">
+  <div id="alertwash"></div><div id="alert"></div>
   
   <div class="center">
     <div class="rings">
