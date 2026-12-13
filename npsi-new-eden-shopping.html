@@ -4389,7 +4389,15 @@ function show(k){cur=k;const l=LOTS[k];document.documentElement.style.setPropert
  let sold=l.sold;clearInterval(soldTimer);const upd=()=>{const left=Math.max(l.total-sold,0);$('sl').textContent=`SOLD ${fmt(sold)} OF ${fmt(l.total)}`;$('lf').textContent=left<=12?`ONLY ${left} LEFT!`:left<=60?'SELLING FAST':'';$('sb').style.width=(sold/l.total*100)+'%'};upd();
  soldTimer=setInterval(()=>{if(l.total-sold>2&&Math.random()<.7){sold+=Math.ceil(R(1,Math.max(2,l.total*.006)));upd()}},1100);
 }
+if(QS.get('embed')==='1'){ /* embedded in npsi-new-eden-all.html: show the first item, wait for 'go', play every item once, then report 'done' */
+ const N=Math.min(LOTS.length,+QS.get('n')||LOTS.length);let tm=null;
+ show(0);try{parent.postMessage({npsi:'ready'},'*')}catch(e){}
+ addEventListener('message',e=>{if(!e.data||e.data.npsi!=='go')return;let c=0;show(0);clearInterval(tm);
+  if(N<2)setTimeout(()=>{try{parent.postMessage({npsi:'done'},'*')}catch(e){}},SECONDS*1000);
+  else{tm=setInterval(()=>{c++;if(c>=N){clearInterval(tm);try{parent.postMessage({npsi:'done'},'*')}catch(e){}return}show(c);if(c===N-1)try{parent.postMessage({npsi:'last'},'*')}catch(e){}},SECONDS*1000)}});
+}else{
 let ki=locked>=0?locked:0;show(ki);if(locked<0)setInterval(()=>{ki=(ki+1)%LOTS.length;show(ki)},SECONDS*1000);
+}
 /* "just ordered" pop-ups */
 if(QS.get('sold')!=='0'){const N=['Zorbak','Mira Valen','Captain Hex','Dunkel','Ashe Korrin','Vexa','Tamsin','Orlo','Pilot 7741','Sable'];let tt=null;
  const pop=()=>{const l=LOTS[cur<0?0:cur],t=$('toast');t.innerHTML=`🛒 <b>${N[Math.floor(Math.random()*N.length)]}</b> just ordered ${l.name.toLowerCase().replace(/\b\w/g,c=>c.toUpperCase())}`;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),4200)};

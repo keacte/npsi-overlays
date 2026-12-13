@@ -4543,7 +4543,15 @@ function loop(now){const dt=Math.min(.1,(now-last)/1000);last=now;g.clearRect(0,
     else{const a=p.a*(1-p.t/p.life);g.fillStyle=fxMode==='rust'?`rgba(255,138,61,${a})`:fxMode==='sun'?`rgba(255,214,90,${a})`:hexA(col,a);g.beginPath();g.arc(p.x,p.y,p.r,0,6.28);g.fill()}}
   requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
+if(QS.get('embed')==='1'){ /* embedded in npsi-new-eden-all.html: show the first item, wait for 'go', play every item once, then report 'done' */
+ const N=Math.min(LOCS.length,+QS.get('n')||LOCS.length);let tm=null;
+ show(0);try{parent.postMessage({npsi:'ready'},'*')}catch(e){}
+ addEventListener('message',e=>{if(!e.data||e.data.npsi!=='go')return;let c=0;show(0);clearInterval(tm);
+  if(N<2)setTimeout(()=>{try{parent.postMessage({npsi:'done'},'*')}catch(e){}},SECONDS*1000);
+  else{tm=setInterval(()=>{c++;if(c>=N){clearInterval(tm);try{parent.postMessage({npsi:'done'},'*')}catch(e){}return}show(c);if(c===N-1)try{parent.postMessage({npsi:'last'},'*')}catch(e){}},SECONDS*1000)}});
+}else{
 show(L0>=0?L0:0);if(L0<0)setInterval(()=>show((i+1)%LOCS.length),SECONDS*1000);
+}
 /* bokeh: soft out-of-focus light discs drifting slowly behind the whole scene */
 {const bc=$('bokeh'),bx=bc.getContext('2d'),BW=960,BH=540,cols=['166,92,255','255,90,160','90,170,255','255,200,90','120,255,230'];
  const B=[];for(let n=0;n<26;n++)B.push({x:Math.random()*BW,y:Math.random()*BH,r:14+Math.random()*46,vx:(Math.random()-.5)*7,vy:-2-Math.random()*7,c:cols[Math.random()*cols.length|0],a:.02+Math.random()*.045,p:Math.random()*6.28,s:.15+Math.random()*.35});

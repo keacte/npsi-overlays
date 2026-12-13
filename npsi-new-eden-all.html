@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>NPSI.ROCKS – New Eden Broadcast (News, Weather, Traffic, Shopping)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- One widget that plays the four New Eden screens in turn. Each screen plays EVERY one of its items once, then the next screen takes over, and the cycle repeats.
+     Order: News (6) > Weather (9) > Traffic (9) > Shopping (6).
+     Options:  ?seconds=10    time per item on every screen (otherwise each screen uses its own default: news 15, weather 10, traffic 10, shopping 14)
+               ?order=weather,traffic,news,shopping   change the order or leave screens out (names: news weather traffic shopping)
+               ?fade=0.8      crossfade length in seconds        ?bg=0   transparent background (screens that support it)
+               ?n=2           only play the first N items of each screen (for testing)  -->
+<style>
+html,body{margin:0;height:100%;background:transparent;overflow:hidden}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;background:transparent;overflow:hidden}
+iframe{position:absolute;left:0;top:0;width:1920px;height:1080px;border:0;background:transparent;opacity:0;transition:opacity var(--fade,.8s) ease;pointer-events:none}
+iframe.on{opacity:1}
+</style></head><body>
+<div id="stage"><iframe id="fa" title="a"></iframe><iframe id="fb" title="b"></iframe></div>
+<script>
+const q=new URLSearchParams(location.search);
+const PAGES={news:'npsi-new-eden-news.html',weather:'npsi-new-eden-weather.html',traffic:'npsi-new-eden-traffic.html',shopping:'npsi-new-eden-shopping.html'};
+let order=(q.get('order')||'news,weather,traffic,shopping').split(',').map(s=>s.trim().toLowerCase()).filter(k=>PAGES[k]);
+if(!order.length)order=['news','weather','traffic','shopping'];
+const fade=Math.max(0,parseFloat(q.get('fade')));document.documentElement.style.setProperty('--fade',(isNaN(fade)?0.8:fade)+'s');
+const FADE_MS=(isNaN(fade)?0.8:fade)*1000;
+
+// scale the 1920x1080 stage to the OBS source / window size
+const stage=document.getElementById('stage');
+function fit(){const s=Math.min(innerWidth/1920,innerHeight/1080);stage.style.transform=`translate(${(innerWidth-1920*s)/2}px,${(innerHeight-1080*s)/2}px) scale(${s})`}
+addEventListener('resize',fit);fit();
+
+const slots=[document.getElementById('fa'),document.getElementById('fb')];
+const st=[{k:-1,ready:false},{k:-1,ready:false}];   // what each slot holds
+let cur=-1,pos=0;                                    // cur = slot on screen, pos = index in order
+function url(name){
+  const u=new URLSearchParams();u.set('embed','1');
+  ['seconds','bg','n','fx','space','frame'].forEach(k=>{if(q.get(k)!==null)u.set(k,q.get(k))});
+  return PAGES[name]+'?'+u+'&_='+Date.now();
+}
+function load(slot,idx){st[slot]={k:idx,ready:false};slots[slot].src=url(order[idx])}
+function unload(slot){st[slot]={k:-1,ready:false};slots[slot].src='about:blank'}
+
+let preloadStarted=false,waiting=false;
+function showNext(){                                  // called when the current screen has played all its items
+  const nxt=1-cur;
+  if(!st[nxt].ready){waiting=true;return}             // next screen still loading: keep the current one up until it is ready
+  waiting=false;
+  const old=cur;cur=nxt;pos=st[cur].k;
+  slots[cur].classList.add('on');slots[old].classList.remove('on');
+  slots[cur].contentWindow.postMessage({npsi:'go'},'*');
+  preloadStarted=false;
+  setTimeout(()=>unload(old),FADE_MS+300);
+}
+function startPreload(){
+  if(preloadStarted)return;preloadStarted=true;
+  const nxt=1-cur,idx=(pos+1)%order.length;
+  if(order.length===1){/* only one screen: it will restart itself */}
+  setTimeout(()=>load(nxt,idx),FADE_MS+600);          // wait until the old page has been unloaded
+}
+addEventListener('message',e=>{
+  const d=e.data;if(!d||!d.npsi)return;
+  const slot=slots.findIndex(f=>f.contentWindow===e.source);if(slot<0)return;
+  if(d.npsi==='ready'){
+    st[slot].ready=true;
+    if(cur<0){cur=slot;pos=st[slot].k;slots[slot].classList.add('on');slots[slot].contentWindow.postMessage({npsi:'go'},'*')}
+    else if(waiting&&slot===1-cur)showNext();
+  }else if(d.npsi==='last'&&slot===cur){
+    startPreload();
+  }else if(d.npsi==='done'&&slot===cur){
+    if(order.length===1){slots[cur].contentWindow.postMessage({npsi:'go'},'*');return}
+    startPreload();showNext();
+  }
+});
+load(0,0);
+</script>
+</body></html>
