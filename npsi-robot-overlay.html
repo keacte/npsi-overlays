@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>NPSI.ROCKS – NPSI-BOT 9000</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+<!--
+  NPSI-BOT 9000: a clumsy little robot rolls in, says something daft, tries a high five, loses his head, runs out of battery,
+  gets zapped back to life, dances, and rolls off. Then it repeats. Transparent background, 1920x1080 OBS browser source.
+  Options:  ?pos=bl|bc|br (where he stops, default br)   ?scale=1 (size, 1 = normal)   ?pause=6 (seconds off screen between loops)
+            ?loop=0 (play once)   ?sound=1 (little beeps, off by default)
+-->
+<style>
+:root{--steel:#a65cff;--purple:#8a3ffc;--violet:#b98bff;--glow:#a35cff;--white:#f4efff;--ink:#1c0d36}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;background:transparent;overflow:hidden}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;background:transparent;font-family:'Rajdhani','Segoe UI',sans-serif;overflow:hidden}
+#mover{position:absolute;left:0;bottom:30px;width:520px;height:620px;transform:translateX(-700px)}
+#bub{position:absolute;left:10px;top:-8px;width:500px;min-height:92px;padding:16px 22px;border:2px solid var(--steel);border-radius:14px;
+  background:rgba(14,6,30,.92);box-shadow:0 0 22px rgba(163,92,255,.55);color:#fff;font:700 24px/1.25 'Orbitron';letter-spacing:1px;text-align:center;
+  opacity:0;transform:translateY(10px) scale(.92);transition:opacity .25s,transform .25s;display:block}
+#bub:after{content:"";position:absolute;left:50%;bottom:-16px;margin-left:-14px;border:14px solid transparent;border-top-color:var(--steel);border-bottom:0}
+#bub.on{opacity:1;transform:none}
+#bub b{color:#4fe3ff}
+svg#bot{position:absolute;left:60px;top:120px;width:400px;height:460px;overflow:visible;filter:drop-shadow(0 12px 18px rgba(0,0,0,.45))}
+
+/* shared bits */
+.ol{stroke:var(--ink);stroke-width:5;stroke-linejoin:round;stroke-linecap:round}
+#head{transform-origin:200px 190px}
+#armL{transform-origin:122px 262px}#armR{transform-origin:278px 262px}
+#antenna{transform-origin:200px 100px}
+#body{transform-origin:200px 400px}
+.bulb{animation:bulb 1s steps(2) infinite}@keyframes bulb{50%{opacity:.25}}
+#eyes .e{animation:blink 4.2s infinite;transform-box:fill-box;transform-origin:center}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.08)}}
+.eyeset{display:none}
+svg[data-eyes=normal] #eyesN,svg[data-eyes=x] #eyesX,svg[data-eyes=spiral] #eyesS,svg[data-eyes=big] #eyesB,svg[data-eyes=heart] #eyesH{display:block}
+.mouth{display:none}
+svg[data-mouth=smile] #mSmile,svg[data-mouth=o] #mO,svg[data-mouth=wob] #mWob,svg[data-mouth=grin] #mGrin,svg[data-mouth=flat] #mFlat{display:block}
+#sparks{opacity:0}
+.lights circle:nth-child(1){animation:lt 1.2s steps(1) infinite}.lights circle:nth-child(2){animation:lt 1.2s steps(1) .4s infinite}.lights circle:nth-child(3){animation:lt 1.2s steps(1) .8s infinite}
+@keyframes lt{0%{fill:#ff4fd8}33%{fill:#4fe3ff}66%{fill:#ffd23d}100%{fill:#ff4fd8}}
+#batt{display:none}#note{opacity:0}
+
+/* motion states (set on svg[data-s]) */
+svg[data-s=roll] #wheels g{animation:spin .5s linear infinite reverse}
+svg[data-s=roll] #body{animation:bump .5s ease-in-out infinite}
+svg[data-s=roll] #antenna{animation:wob .5s ease-in-out infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes bump{50%{transform:translateY(-6px) rotate(1.2deg)}}
+@keyframes wob{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg)}}
+
+svg[data-s=wave] #armR{animation:wave .45s ease-in-out infinite;transform-origin:278px 262px}
+@keyframes wave{0%,100%{transform:rotate(-125deg)}50%{transform:rotate(-155deg)}}
+svg[data-s=wave] #armL{transform:rotate(8deg)}
+
+svg[data-s=five] #armL{animation:five 3.6s ease-in-out both}
+svg[data-s=five] #armL .fore{animation:ext 3.6s ease-in-out both;transform-box:fill-box;transform-origin:50% 0}
+@keyframes five{0%{transform:rotate(0)}12%{transform:rotate(130deg)}60%{transform:rotate(130deg)}78%{transform:rotate(60deg)}100%{transform:rotate(10deg)}}
+@keyframes ext{0%,10%{transform:scaleY(1)}25%{transform:scaleY(3.2)}32%{transform:scaleY(2.7)}40%{transform:scaleY(3.1)}58%{transform:scaleY(3)}75%{transform:scaleY(1.1)}100%{transform:scaleY(1)}}
+
+svg[data-s=sproing] #head{animation:sproing 3.2s both}
+svg[data-s=sproing] #neck{animation:neck 3.2s both;transform-box:fill-box;transform-origin:50% 100%}
+svg[data-s=sproing] #antenna{animation:wob .25s linear infinite}
+@keyframes sproing{0%{transform:translateY(0)}10%{transform:translateY(-190px) rotate(-14deg)}22%{transform:translateY(-20px) rotate(8deg)}34%{transform:translateY(-120px) rotate(-8deg)}48%{transform:translateY(0) rotate(4deg)}58%{transform:translateY(-50px) rotate(-3deg)}70%,100%{transform:translateY(0) rotate(0)}}
+@keyframes neck{0%{transform:scaleY(1)}10%{transform:scaleY(5.2)}22%{transform:scaleY(1.2)}34%{transform:scaleY(3.8)}48%{transform:scaleY(.8)}58%{transform:scaleY(1.9)}70%,100%{transform:scaleY(1)}}
+
+svg[data-s=low] #body{transform:rotate(-5deg)}
+svg[data-s=low] #head{animation:droop 2s ease-in-out both}
+svg[data-s=low] #armL{transform:rotate(14deg)}svg[data-s=low] #armR{transform:rotate(-14deg)}
+svg[data-s=low] #batt{display:block}
+svg[data-s=low] #batt .bl{animation:bulb .6s steps(2) infinite}
+@keyframes droop{to{transform:translate(8px,16px) rotate(16deg)}}
+
+svg[data-s=zap] #body{animation:shake .08s linear infinite}
+svg[data-s=zap] #head{animation:shake .06s linear infinite}
+svg[data-s=zap] #armL{animation:shake .07s linear infinite}svg[data-s=zap] #armR{animation:shake .07s linear infinite reverse}
+svg[data-s=zap] #sparks{animation:sparks .12s steps(2) infinite}
+svg[data-s=zap] #antenna{transform:rotate(0)}svg[data-s=zap] #antenna line{stroke:#fff}
+@keyframes shake{0%{transform:translate(-4px,2px)}25%{transform:translate(4px,-3px)}50%{transform:translate(-3px,-2px)}75%{transform:translate(3px,3px)}100%{transform:translate(-4px,2px)}}
+@keyframes sparks{50%{opacity:1}0%,100%{opacity:.15}}
+svg[data-s=zap] #flash{animation:fl .16s steps(1) infinite}
+@keyframes fl{0%{opacity:.55}50%{opacity:0}}
+
+svg[data-s=dance] #body{animation:dbody .5s ease-in-out infinite}
+svg[data-s=dance] #head{animation:dhead .5s ease-in-out infinite}
+svg[data-s=dance] #armL{animation:dl .5s ease-in-out infinite}svg[data-s=dance] #armR{animation:dr .5s ease-in-out infinite}
+svg[data-s=dance] #antenna{animation:wob .5s ease-in-out infinite}
+svg[data-s=dance] #wheels g{animation:spin .6s linear infinite}
+svg[data-s=dance] #note{opacity:1}
+@keyframes dbody{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-14px) rotate(4deg)}}
+@keyframes dhead{0%,100%{transform:rotate(-12deg)}50%{transform:rotate(12deg) translateY(-4px)}}
+@keyframes dl{0%,100%{transform:rotate(150deg)}50%{transform:rotate(60deg)}}
+@keyframes dr{0%,100%{transform:rotate(-60deg)}50%{transform:rotate(-150deg)}}
+
+svg[data-s=sneak] #body{transform:rotate(3deg)}
+svg[data-s=sneak] #armR{transform:rotate(-40deg)}
+
+.nt{font:900 34px 'Orbitron';fill:#4fe3ff;opacity:0}
+svg[data-s=dance] .nt{animation:nt 1.6s ease-out infinite}
+svg[data-s=dance] .nt:nth-child(2){animation-delay:.5s;fill:#ff4fd8}svg[data-s=dance] .nt:nth-child(3){animation-delay:1s;fill:#ffd23d}
+@keyframes nt{0%{opacity:0;transform:translateY(30px)}20%{opacity:1}100%{opacity:0;transform:translateY(-110px) rotate(14deg)}}
+</style>
+</head>
+<body>
+<div id="stage">
+ <div id="mover">
+  <div id="bub"></div>
+  <svg id="bot" viewBox="0 0 400 460" data-s="idle" data-eyes="normal" data-mouth="smile">
+   <defs>
+    <linearGradient id="gBody" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b98bff"/><stop offset=".55" stop-color="#8a3ffc"/><stop offset="1" stop-color="#4b2a80"/></linearGradient>
+    <linearGradient id="gHead" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9a0ff"/><stop offset="1" stop-color="#7a35e0"/></linearGradient>
+    <linearGradient id="gMetal" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e4d8ff"/><stop offset=".5" stop-color="#9a86c4"/><stop offset="1" stop-color="#5a4a80"/></linearGradient>
+   </defs>
+   <ellipse cx="200" cy="448" rx="120" ry="10" fill="rgba(0,0,0,.35)"/>
+   <!-- wheels -->
+   <g id="wheels">
+    <g style="transform-origin:140px 418px"><circle class="ol" cx="140" cy="418" r="26" fill="#2a1747"/><circle cx="140" cy="418" r="11" fill="url(#gMetal)"/><path d="M140 394v48M116 418h48" stroke="#9a86c4" stroke-width="4"/></g>
+    <g style="transform-origin:260px 418px"><circle class="ol" cx="260" cy="418" r="26" fill="#2a1747"/><circle cx="260" cy="418" r="11" fill="url(#gMetal)"/><path d="M260 394v48M236 418h48" stroke="#9a86c4" stroke-width="4"/></g>
+   </g>
+   <rect class="ol" x="104" y="384" width="192" height="26" rx="13" fill="url(#gMetal)"/>
+   <!-- arms (behind body) -->
+   <g id="armL"><rect class="ol" x="104" y="248" width="34" height="34" rx="17" fill="#4b2a80"/>
+     <g class="fore"><rect class="ol" x="107" y="262" width="28" height="70" rx="14" fill="url(#gMetal)"/><circle class="ol" cx="121" cy="340" r="19" fill="#ffd23d"/><path d="M110 346l11-12 11 12" fill="none" stroke="#1c0d36" stroke-width="4"/></g></g>
+   <g id="armR"><rect class="ol" x="262" y="248" width="34" height="34" rx="17" fill="#4b2a80"/>
+     <g class="fore"><rect class="ol" x="265" y="262" width="28" height="70" rx="14" fill="url(#gMetal)"/><circle class="ol" cx="279" cy="340" r="19" fill="#ffd23d"/><path d="M268 346l11-12 11 12" fill="none" stroke="#1c0d36" stroke-width="4"/></g></g>
+   <!-- body -->
+   <g id="body">
+    <rect class="ol" x="120" y="228" width="160" height="162" rx="24" fill="url(#gBody)"/>
+    <rect x="136" y="246" width="128" height="58" rx="10" fill="#0e0620" stroke="#1c0d36" stroke-width="3"/>
+    <g class="lights"><circle cx="166" cy="275" r="11" fill="#ff4fd8"/><circle cx="200" cy="275" r="11" fill="#4fe3ff"/><circle cx="234" cy="275" r="11" fill="#ffd23d"/></g>
+    <g id="batt"><rect x="136" y="246" width="128" height="58" rx="10" fill="#0e0620"/><rect class="ol" x="154" y="258" width="82" height="34" rx="6" fill="none" stroke="#ff2a3a"/><rect x="236" y="268" width="10" height="14" fill="#ff2a3a"/><rect class="bl" x="158" y="262" width="10" height="26" fill="#ff2a3a"/><text x="200" y="283" fill="#ff2a3a" font-family="Orbitron" font-weight="900" font-size="14" text-anchor="middle" opacity="0">1%</text></g>
+    <text x="200" y="346" font-family="Orbitron" font-weight="900" font-size="22" fill="#fff" text-anchor="middle" letter-spacing="2">NPSI</text>
+    <text x="200" y="370" font-family="Orbitron" font-weight="700" font-size="14" fill="#1c0d36" text-anchor="middle" letter-spacing="3">BOT 9000</text>
+    <rect id="flash" x="120" y="228" width="160" height="162" rx="24" fill="#fff" opacity="0"/>
+   </g>
+   <!-- neck + head -->
+   <path id="neck" d="M200 232l-16-7 32-7-32-7 32-7-16-5" fill="none" stroke="#9a86c4" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+   <g id="head">
+    <g id="antenna"><line x1="200" y1="104" x2="200" y2="62" stroke="#1c0d36" stroke-width="7" stroke-linecap="round"/><line x1="200" y1="104" x2="200" y2="62" stroke="#cfc3ee" stroke-width="3" stroke-linecap="round"/><circle class="ol bulb" cx="200" cy="52" r="11" fill="#ff4fd8"/></g>
+    <rect class="ol" x="134" y="100" width="132" height="96" rx="26" fill="url(#gHead)"/>
+    <rect class="ol" x="120" y="128" width="14" height="36" rx="7" fill="#9a86c4"/><rect class="ol" x="266" y="128" width="14" height="36" rx="7" fill="#9a86c4"/>
+    <rect x="148" y="116" width="104" height="66" rx="18" fill="#0e0620" stroke="#1c0d36" stroke-width="3"/>
+    <g id="eyes">
+     <g class="eyeset" id="eyesN"><ellipse class="e" cx="177" cy="141" rx="14" ry="16" fill="#4fe3ff"/><ellipse class="e" cx="223" cy="141" rx="14" ry="16" fill="#4fe3ff"/><circle cx="181" cy="136" r="4" fill="#fff"/><circle cx="227" cy="136" r="4" fill="#fff"/></g>
+     <g class="eyeset" id="eyesB"><circle cx="177" cy="141" r="19" fill="#4fe3ff"/><circle cx="223" cy="141" r="19" fill="#4fe3ff"/><circle cx="180" cy="138" r="6" fill="#0e0620"/><circle cx="226" cy="138" r="6" fill="#0e0620"/></g>
+     <g class="eyeset" id="eyesX" stroke="#ff4f6a" stroke-width="6" stroke-linecap="round"><path d="M166 130l22 22M188 130l-22 22M212 130l22 22M234 130l-22 22"/></g>
+     <g class="eyeset" id="eyesS" fill="none" stroke="#4fe3ff" stroke-width="4" stroke-linecap="round"><path d="M177 141m-3 0a3 3 0 1 1 6 0a7 7 0 1 1 -14 0a11 11 0 1 1 22 0"><animateTransform attributeName="transform" type="rotate" from="0 177 141" to="360 177 141" dur=".5s" repeatCount="indefinite"/></path><path d="M223 141m-3 0a3 3 0 1 1 6 0a7 7 0 1 1 -14 0a11 11 0 1 1 22 0"><animateTransform attributeName="transform" type="rotate" from="0 223 141" to="-360 223 141" dur=".5s" repeatCount="indefinite"/></path></g>
+     <g class="eyeset" id="eyesH" fill="#ff4fd8"><path d="M177 156c-24-16-22-30-10-30 6 0 10 4 10 8 0-4 4-8 10-8 12 0 14 14-10 30z"/><path d="M223 156c-24-16-22-30-10-30 6 0 10 4 10 8 0-4 4-8 10-8 12 0 14 14-10 30z"/></g>
+    </g>
+    <g id="mouths" fill="none" stroke="#4fe3ff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+     <path class="mouth" id="mSmile" d="M182 166q18 12 36 0"/>
+     <ellipse class="mouth" id="mO" cx="200" cy="168" rx="8" ry="9"/>
+     <path class="mouth" id="mWob" d="M180 168l8-6 8 6 8-6 8 6 8-6"/>
+     <path class="mouth" id="mGrin" d="M176 162q24 26 48 0z" fill="#4fe3ff"/>
+     <path class="mouth" id="mFlat" d="M184 168h32"/>
+    </g>
+    <g id="sparks" fill="#ffe14d" stroke="#fff" stroke-width="1.5"><path d="M200 38l-8 22 12-4-6 20 16-26-12 4z" transform="translate(-6 -22)"/><path d="M246 96l-4 18 9-3-3 14 12-19-9 3z"/><path d="M146 92l4 18-9-3 3 14-12-19 9 3z"/><path d="M126 300l-6 20 9-3-4 15 13-20-9 3z"/><path d="M290 310l6 20-9-3 4 15-13-20 9 3z"/></g>
+   </g>
+   <!-- floating notes -->
+   <g id="note"><text class="nt" x="90" y="120">♪</text><text class="nt" x="270" y="100">♫</text><text class="nt" x="190" y="40">♪</text></g>
+  </svg>
+ </div>
+</div>
+<script>
+const q=new URLSearchParams(location.search);
+const stage=document.getElementById('stage');
+function fit(){const s=Math.min(innerWidth/1920,innerHeight/1080);stage.style.transform=`translate(${(innerWidth-1920*s)/2}px,${(innerHeight-1080*s)/2}px) scale(${s})`}
+addEventListener('resize',fit);fit();
+
+const mover=document.getElementById('mover'),bot=document.getElementById('bot'),bub=document.getElementById('bub');
+const SC=Math.min(2,Math.max(.4,parseFloat(q.get('scale'))||1));
+mover.style.transformOrigin='50% 100%';
+const pos=(q.get('pos')||'br').toLowerCase();
+const STOP={bl:60,bc:700,br:1340}[pos]??1340;
+const PAUSE=Math.max(0,q.get('pause')!==null?parseFloat(q.get('pause')):6)*1000;
+const LOOP=q.get('loop')!=='0';
+const place=x=>`translateX(${x}px) scale(${SC})`;
+mover.style.transform=place(-800);
+
+// little beeps (opt-in)
+let ac=null;
+function beep(f,d){ if(q.get('sound')!=='1')return; try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.05,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d)}catch(e){} }
+function chatter(n){for(let i=0;i<n;i++)setTimeout(()=>beep(300+Math.random()*500,.07),i*90)}
+
+let typer=null;
+function say(html,plain){
+  clearInterval(typer);
+  if(!html){bub.classList.remove('on');return}
+  bub.innerHTML='';bub.classList.add('on');
+  let i=0;const txt=html;
+  // type the plain characters one by one, keep any <b> tags intact
+  const tokens=txt.match(/<[^>]+>|[^<]/g)||[];let out='';
+  typer=setInterval(()=>{ if(i>=tokens.length){clearInterval(typer);return} out+=tokens[i++];bub.innerHTML=out; if(i%3===0)beep(420+Math.random()*300,.04)},34);
+}
+const set=(s,eyes,mouth)=>{bot.dataset.s=s;if(eyes)bot.dataset.eyes=eyes;if(mouth)bot.dataset.mouth=mouth};
+const move=(from,to,ms,ease)=>mover.animate([{transform:place(from)},{transform:place(to)}],{duration:ms,easing:ease||'ease-out',fill:'forwards'});
+
+// the show: [start time ms, action]
+const SHOW=[
+ [0,   ()=>{set('roll','normal','grin');say('');move(-800,STOP,2800,'cubic-bezier(.2,.9,.3,1)')}],
+ [2900,()=>{set('wave','normal','grin');say('GREETINGS, HUMAN. I AM A <b>NORMAL</b>, TRUSTWORTHY ROBOT.');chatter(8)}],
+ [7600,()=>{set('five','big','o');say('HIGH FIVE? ...<b>HIGH FIVE?</b>')}],
+ [10400,()=>{bot.dataset.mouth='flat';bot.dataset.eyes='normal';say("...I'LL TAKE THAT AS A <b>NO</b>.")}],
+ [13600,()=>{set('sproing','spiral','wob');say('OOPS. WRONG BOLT. <b>BOING!</b>')}],
+ [17000,()=>{set('low','x','flat');say('BATTERY AT <b>1%</b>. SEND SNACKS. ELECTRIC ONES.')}],
+ [21400,()=>{set('zap','big','o');say('')}],
+ [22600,()=>{set('zap','big','grin');say('<b>FULLY CHARGED!!</b> I CAN SEE COLOURS!')}],
+ [26000,()=>{set('dance','heart','grin');say('BEEP BOOP BEEP. <b>DANCE PROTOCOL</b> ENGAGED.');chatter(10)}],
+ [31000,()=>{set('sneak','normal','flat');say('I WAS NEVER HERE.')}],
+ [33000,()=>{set('roll','normal','smile');say('');move(STOP,2300,2600,'cubic-bezier(.6,0,.9,.4)')}],
+];
+const TOTAL=36000;
+function run(){
+  mover.getAnimations().forEach(a=>a.cancel());mover.style.transform=place(-800);
+  set('idle','normal','smile');say('');
+  SHOW.forEach(([t,fn])=>setTimeout(fn,t));
+  setTimeout(()=>{ if(LOOP)setTimeout(run,PAUSE) },TOTAL);
+}
+setTimeout(run,600);
+</script>
+</body>
+</html>
