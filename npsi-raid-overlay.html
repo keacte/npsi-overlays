@@ -190,69 +190,37 @@ const RaidAudio=(function(){
   const vol=Math.min(1,Math.max(0,q.get('volume')!==null&&q.get('volume')!==''?parseFloat(q.get('volume')):0.5)||0);
   const custom=q.get('audio');
   let ctx=null,pending=false;
-  // Warehouse / starship alarm: relay clicks, power-down thunk, metal clank, turbine spool, hydraulic hiss,
-  // gritty industrial horn (4 two-tone blasts) in a big reverberant hall, then a comms confirmation chirp.
+  // Short, clean sci-fi alert (about 2.5 s): soft whoosh, two rising tones, a bright confirm chime, gentle sub swell.
   function synth(c,dest){
     const sr=c.sampleRate,t0=c.currentTime+0.03;
     const master=c.createGain();master.gain.value=vol;
-    const comp=c.createDynamicsCompressor();comp.threshold.value=-14;comp.knee.value=12;comp.ratio.value=6;comp.attack.value=0.003;comp.release.value=0.25;
+    const comp=c.createDynamicsCompressor();comp.threshold.value=-16;comp.knee.value=14;comp.ratio.value=3;comp.attack.value=0.005;comp.release.value=0.2;
     master.connect(comp);comp.connect(dest);
-    // hall reverb: generated impulse response (early reflections + dark exponential tail)
-    const irLen=Math.floor(sr*2.8),ir=c.createBuffer(2,irLen,sr);
+    // small smooth plate reverb
+    const irLen=Math.floor(sr*1.7),ir=c.createBuffer(2,irLen,sr);
     for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);let lp=0;
-      for(let i=0;i<irLen;i++){const t=i/sr,k=0.55+0.4*Math.min(1,t/1.5);lp=lp*k+(Math.random()*2-1)*(1-k);d[i]=lp*Math.exp(-t/0.62)*3.2}
-      [0.011,0.023,0.037,0.053,0.071].forEach((tt,j)=>{d[Math.floor((tt+ch*0.004)*sr)]+=(0.9-j*0.14)*(j%2?-1:1)});}
-    const rev=c.createConvolver();rev.buffer=ir;const wet=c.createGain();wet.gain.value=0.55;rev.connect(wet);wet.connect(master);
-    const dry=c.createGain();dry.gain.value=0.85;dry.connect(master);
-    const bus=(node,send)=>{node.connect(dry);const s=c.createGain();s.gain.value=send;node.connect(s);s.connect(rev)};
-    const shaper=amt=>{const w=c.createWaveShaper(),n=1024,cv=new Float32Array(n);for(let i=0;i<n;i++){const x=i/(n/2)-1;cv[i]=Math.tanh(x*amt)/Math.tanh(amt)}w.curve=cv;w.oversample='2x';return w};
-    const nb=c.createBuffer(1,sr*6,sr),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
-    const noise=(t,dur)=>{const n=c.createBufferSource();n.buffer=nb;n.start(t,Math.random()*2,dur);return n};
+      for(let i=0;i<irLen;i++){const t=i/sr,k=0.6+0.35*Math.min(1,t/1.0);lp=lp*k+(Math.random()*2-1)*(1-k);d[i]=lp*Math.exp(-t/0.38)*2.6}}
+    const rev=c.createConvolver();rev.buffer=ir;const wet=c.createGain();wet.gain.value=0.4;rev.connect(wet);wet.connect(master);
+    const dry=c.createGain();dry.gain.value=0.9;dry.connect(master);
+    const bus=(node,send)=>{node.connect(dry);const sg=c.createGain();sg.gain.value=send;node.connect(sg);sg.connect(rev)};
     const env=(g,t,a,hold,r,pk)=>{g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(pk,t+a);g.gain.setValueAtTime(pk,t+a+hold);g.gain.exponentialRampToValueAtTime(0.0001,t+a+hold+r)};
-    // 1. relay / contactor clicks
-    [0,0.085,0.13].forEach((dt,i)=>{const n=noise(t0+dt,0.03),f=c.createBiquadFilter(),g=c.createGain();f.type='highpass';f.frequency.value=2500+i*900;
-      env(g,t0+dt,0.001,0.004,0.02,0.55);n.connect(f);f.connect(g);bus(g,0.25)});
-    // 2. power thunk: sub drop + low thud
-    let o=c.createOscillator(),g=c.createGain(),sh=shaper(2.5);o.frequency.setValueAtTime(95,t0+0.2);o.frequency.exponentialRampToValueAtTime(26,t0+1.1);
-    env(g,t0+0.2,0.004,0.12,0.95,1);o.connect(sh);sh.connect(g);bus(g,0.35);o.start(t0+0.2);o.stop(t0+1.4);
-    let n=noise(t0+0.2,0.7),lf=c.createBiquadFilter();lf.type='lowpass';lf.frequency.setValueAtTime(900,t0+0.2);lf.frequency.exponentialRampToValueAtTime(90,t0+0.8);g=c.createGain();
-    env(g,t0+0.2,0.003,0.05,0.6,0.9);n.connect(lf);lf.connect(g);bus(g,0.4);
-    // 3. metal clank (inharmonic ringing partials + strike transient)
-    [[233,0.9],[391,0.7],[617,0.55],[853,0.4],[1187,0.3],[1649,0.22]].forEach(([f,a],i)=>{
-      o=c.createOscillator();g=c.createGain();o.type='sine';o.frequency.value=f*(1+(Math.random()-.5)*0.01);
-      env(g,t0+0.24,0.002,0.01,0.9-i*0.1,0.12*a);o.connect(g);bus(g,0.7);o.start(t0+0.24);o.stop(t0+1.5)});
-    n=noise(t0+0.24,0.06);lf=c.createBiquadFilter();lf.type='bandpass';lf.frequency.value=3400;lf.Q.value=1.2;g=c.createGain();
-    env(g,t0+0.24,0.001,0.01,0.05,0.7);n.connect(lf);lf.connect(g);bus(g,0.5);
-    // 4. turbine spool-up (rising, gritty) under everything
-    o=c.createOscillator();o.type='sawtooth';o.frequency.setValueAtTime(48,t0+0.5);o.frequency.exponentialRampToValueAtTime(190,t0+3.6);
-    lf=c.createBiquadFilter();lf.type='lowpass';lf.frequency.setValueAtTime(260,t0+0.5);lf.frequency.exponentialRampToValueAtTime(1400,t0+3.6);
-    g=c.createGain();g.gain.setValueAtTime(0.0001,t0+0.5);g.gain.linearRampToValueAtTime(0.2,t0+2.6);g.gain.linearRampToValueAtTime(0.2,t0+3.6);g.gain.exponentialRampToValueAtTime(0.0001,t0+4.8);
-    sh=shaper(1.8);o.connect(sh);sh.connect(lf);lf.connect(g);bus(g,0.3);o.start(t0+0.5);o.stop(t0+4.9);
-    // 5. hydraulic hiss / steam venting
-    n=noise(t0+0.5,4);lf=c.createBiquadFilter();lf.type='bandpass';lf.Q.value=0.8;lf.frequency.setValueAtTime(900,t0+0.5);lf.frequency.exponentialRampToValueAtTime(3200,t0+3);
-    g=c.createGain();g.gain.setValueAtTime(0.0001,t0+0.5);g.gain.linearRampToValueAtTime(0.16,t0+1.2);g.gain.linearRampToValueAtTime(0.16,t0+3);g.gain.exponentialRampToValueAtTime(0.0001,t0+4.5);
-    n.connect(lf);lf.connect(g);bus(g,0.3);
-    // 6. industrial horn: harmonic-rich, detuned pair, slow vibrato, grit, formant body; two-tone blasts
-    const harm=16,re=new Float32Array(harm+1),im=new Float32Array(harm+1);for(let h=1;h<=harm;h++)im[h]=1/Math.pow(h,0.85);
-    const wave=c.createPeriodicWave(re,im);
-    const horn=c.createGain();horn.gain.value=1;
-    const body=c.createBiquadFilter();body.type='peaking';body.frequency.value=950;body.Q.value=1.1;body.gain.value=7;
-    const hp=c.createBiquadFilter();hp.type='highpass';hp.frequency.value=160;
-    const hshape=shaper(2.2);horn.connect(hshape);hshape.connect(body);body.connect(hp);
-    const hout=c.createGain();hout.gain.value=0.5;hp.connect(hout);bus(hout,0.65);
-    const lfo=c.createOscillator(),lg=c.createGain();lfo.frequency.value=5.2;lg.gain.value=3;lfo.connect(lg);lfo.start(t0);lfo.stop(t0+6);
-    const freqs=[440,349,440,349];
-    freqs.forEach((f,i)=>{const t=t0+0.75+i*0.78;
-      [1,1.013].forEach(det=>{const h=c.createOscillator(),hg=c.createGain();h.setPeriodicWave(wave);h.frequency.setValueAtTime(f*det*0.96,t);h.frequency.linearRampToValueAtTime(f*det,t+0.06);lg.connect(h.frequency);
-        hg.gain.setValueAtTime(0.0001,t);hg.gain.linearRampToValueAtTime(0.3,t+0.05);hg.gain.setValueAtTime(0.3,t+0.58);hg.gain.exponentialRampToValueAtTime(0.0001,t+0.72);
-        h.connect(hg);hg.connect(horn);h.start(t);h.stop(t+0.75)})});
-    // 7. comms confirmation: two quick chirps with delay echo, final low boom
-    const echo=c.createDelay(0.5);echo.delayTime.value=0.19;const fb=c.createGain();fb.gain.value=0.35;echo.connect(fb);fb.connect(echo);
-    const cg=c.createGain();cg.gain.value=0.5;cg.connect(echo);echo.connect(dry);cg.connect(dry);cg.connect(rev);
-    [[1568,0],[2093,0.13]].forEach(([f,dt])=>{const t=t0+4.05+dt;o=c.createOscillator();g=c.createGain();o.type='sine';o.frequency.value=f;
-      env(g,t,0.004,0.05,0.06,0.5);o.connect(g);g.connect(cg);o.start(t);o.stop(t+0.2)});
-    o=c.createOscillator();g=c.createGain();sh=shaper(2);o.frequency.setValueAtTime(70,t0+4.0);o.frequency.exponentialRampToValueAtTime(34,t0+4.9);
-    env(g,t0+4.0,0.004,0.08,0.8,0.7);o.connect(sh);sh.connect(g);bus(g,0.4);o.start(t0+4.0);o.stop(t0+5);
+    const tone=(f,t,pk,hold,rel,type,send)=>{ // pair of slightly detuned oscillators = warm, not thin
+      [-3,3].forEach(ct=>{const o=c.createOscillator(),g=c.createGain();o.type=type||'sine';o.frequency.value=f;o.detune.value=ct;
+        env(g,t,0.012,hold,rel,pk/2);o.connect(g);bus(g,send==null?0.5:send);o.start(t);o.stop(t+hold+rel+0.1)})};
+    // 1. soft whoosh
+    const nb=c.createBuffer(1,sr*2,sr),nd=nb.getChannelData(0);let b0=0;for(let i=0;i<nd.length;i++){b0=0.985*b0+0.15*(Math.random()*2-1);nd[i]=b0}
+    const n=c.createBufferSource();n.buffer=nb;const bp=c.createBiquadFilter();bp.type='bandpass';bp.Q.value=1.1;
+    bp.frequency.setValueAtTime(250,t0);bp.frequency.exponentialRampToValueAtTime(3200,t0+0.7);
+    const wg=c.createGain();wg.gain.setValueAtTime(0.0001,t0);wg.gain.linearRampToValueAtTime(0.9,t0+0.35);wg.gain.exponentialRampToValueAtTime(0.0001,t0+0.85);
+    n.connect(bp);bp.connect(wg);bus(wg,0.45);n.start(t0);n.stop(t0+1);
+    // 2. gentle sub swell
+    const so=c.createOscillator(),sg=c.createGain();so.frequency.setValueAtTime(48,t0);so.frequency.exponentialRampToValueAtTime(60,t0+0.8);
+    sg.gain.setValueAtTime(0.0001,t0);sg.gain.linearRampToValueAtTime(0.3,t0+0.3);sg.gain.exponentialRampToValueAtTime(0.0001,t0+1.1);so.connect(sg);sg.connect(dry);so.start(t0);so.stop(t0+1.2);
+    // 3. two rising tones (A4 then E5, each with a soft octave on top)
+    tone(440,t0+0.3,0.55,0.06,0.4);tone(880,t0+0.3,0.14,0.04,0.3);
+    tone(659.25,t0+0.58,0.55,0.06,0.45);tone(1318.5,t0+0.58,0.14,0.04,0.3);
+    // 4. bright confirm chime (A5 + E6, ringing out)
+    tone(880,t0+0.92,0.5,0.02,1.1,'sine',0.7);tone(1318.5,t0+0.98,0.38,0.02,1.0,'sine',0.7);tone(1760,t0+1.04,0.16,0.01,0.9,'sine',0.8);
   }
   // The sound is pre-rendered to a WAV file in memory and played through a normal <audio> element,
   // which OBS captures reliably (plain WebAudio is the fallback).
@@ -269,7 +237,7 @@ const RaidAudio=(function(){
   function prep(){return prepP||(prepP=prep2())}
   async function prep2(){
     try{
-      const c=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(2,44100*8,44100);
+      const c=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(2,44100*4,44100);
       synth(c,c.destination);
       const buf=await c.startRendering();
       wavUrl=URL.createObjectURL(new Blob([wavFrom(buf)],{type:'audio/wav'}));
