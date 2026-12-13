@@ -427,7 +427,9 @@ let curKey=null;
 function render(m){
   $('msg').style.display='none';$('pilot').textContent=m.pilot||'';
   if(m.key===curKey)return;curKey=m.key;
-  const img=$('ship');img.classList.remove('in');void img.offsetWidth;img.src=`https://images.evetech.net/types/${m.ship}/render?size=256`;img.classList.add('in');
+  const img=$('ship');img.classList.remove('in');void img.offsetWidth;/* skinned ship picture: put a transparent PNG at img/skins/<shipTypeID>.png (Loki = 29990); any hull without one uses EVE's normal render */
+  const eveImg=`https://images.evetech.net/types/${m.ship}/render?size=256`;
+  img.onerror=()=>{img.onerror=()=>{img.style.visibility='hidden'};img.src=eveImg};img.src=`img/skins/${m.ship}.png`;img.classList.add('in');
   const sn=$('sname');sn.textContent=m.shipName;sn.style.fontSize='84px';{let f=84;while(sn.scrollWidth>sn.clientWidth&&f>28){f-=2;sn.style.fontSize=f+'px'}}
   $('scls').textContent=m.cls||'';$('snote').textContent=m.note||'';
   const cols=$('cols');cols.innerHTML='';let d=0;
