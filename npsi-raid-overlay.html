@@ -87,6 +87,9 @@ html,body{width:100%;height:100%;background:transparent;overflow:hidden}
 #raider small{display:block;font:700 22px 'Orbitron';letter-spacing:10px;color:var(--orange);text-shadow:0 0 14px rgba(245,138,31,.6);margin-bottom:8px}
 @keyframes rin{from{opacity:0;transform:scale(1.25);filter:blur(10px)}}
 .sub{margin-top:18px!important}
+/* live mode: invisible until a raid arrives */
+#stage.live-mode{opacity:0;transition:opacity .7s ease}
+#stage.live-mode.on{opacity:1}
 </style>
 </head>
 <body>
@@ -133,7 +136,7 @@ const CONFIG = {
   ],
   ticker: 'NPSI.ROCKS  //  FLY TOGETHER, WIN TOGETHER  //  WELCOME RAIDERS  //  FOLLOW THE CHANNEL AND JOIN THE DISCORD WITH !discord  //  NULLSEC · SOLO · SMALL GANG PVP  //  ',
 };
-// URL options:  ?from=TheirName  &viewers=42  &minutes=1 (optional countdown)
+// URL options:  LIVE (default, channel funinc): just open the page; override with ?channel=name  (&seconds=15)    PREVIEW: ?from=TheirName&viewers=42   (&minutes=1 optional countdown)
 /* =================== */
 
 const bar=document.getElementById('cmdbar');
@@ -166,17 +169,72 @@ if(m>0){
 }
 
 
-// raid details from the URL
+// ---------------------------------------------------------------------------
+// RAID DETAILS
+//   LIVE mode   ?channel=yourtwitchname   hidden until someone raids you, then shows their name
+//                                          for ?seconds=15 (default) and fades out again
+//   PREVIEW     ?from=TheirName&viewers=42  (or ?test=TheirName) stays on screen
+// ---------------------------------------------------------------------------
 (function(){
   const q=new URLSearchParams(location.search);
-  const from=(q.get('from')||q.get('name')||'').trim().slice(0,40);
-  const v=parseInt(q.get('viewers')||q.get('count')||'',10);
-  const rn=document.getElementById('rname');
-  if(from)rn.textContent=from;
-  // shrink very long names so they stay on one line
-  let fs=72;const box=document.getElementById('raider');
-  const fitName=()=>{fs=72;box.style.fontSize=fs+'px';while(rn.offsetWidth>1500&&fs>30){fs-=2;box.style.fontSize=fs+'px'}};fitName();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitName);
-  if(v>0)document.getElementById('rviews').textContent=v.toLocaleString('en-GB')+(v===1?' PILOT':' PILOTS');
+  const rn=document.getElementById('rname'),box=document.getElementById('raider'),rv=document.getElementById('rviews');
+  const SHOW_SECONDS=Math.max(3,parseFloat(q.get('seconds'))||15);
+  let fs=72;
+  const fitName=()=>{fs=72;box.style.fontSize=fs+'px';while(rn.offsetWidth>1500&&fs>30){fs-=2;box.style.fontSize=fs+'px'}};
+  function setRaid(name,viewers){
+    rn.textContent=(name||'A FRIENDLY CAPSULEER').slice(0,40);
+    rv.textContent=viewers>0?viewers.toLocaleString('en-GB')+(viewers===1?' PILOT':' PILOTS'):'INBOUND';
+    fitName();
+  }
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitName);
+
+  const DEFAULT_CHANNEL='funinc';   // your Twitch channel (override with ?channel=name)
+  const channel=(q.get('channel')||DEFAULT_CHANNEL).trim().replace(/^#/,'').toLowerCase();
+  const from=(q.get('from')||q.get('test')||q.get('name')||'').trim();
+  const v=parseInt(q.get('viewers')||q.get('count')||'',10)||0;
+
+  // ---- preview / static mode ----
+  if(!channel||from){ setRaid(from,v); return; }
+
+  // ---- live mode ----
+  if(!/^[a-z0-9_]{1,25}$/.test(channel)){ setRaid('BAD CHANNEL NAME',0); return; }
+  stage.classList.add('live-mode');
+  const queue=[];let showing=false;
+  function replay(){ // restart the entrance animations
+    document.querySelectorAll('.center .title,#raider,.center .sub,.center .status').forEach(e=>{e.style.animation='none';void e.offsetWidth;e.style.animation=''});
+  }
+  function next(){
+    if(showing||!queue.length)return;
+    showing=true;const r=queue.shift();setRaid(r.name,r.viewers);replay();
+    stage.classList.add('on');
+    setTimeout(()=>{stage.classList.remove('on');setTimeout(()=>{showing=false;next()},900)},SHOW_SECONDS*1000);
+  }
+  const seen=new Set();
+  function onLine(line){
+    if(line.startsWith('PING')){ws.send('PONG :tmi.twitch.tv');return}
+    if(line[0]!=='@'||line.indexOf(' USERNOTICE ')<0)return;
+    const tags={};line.slice(1,line.indexOf(' ')).split(';').forEach(t=>{const k=t.indexOf('=');tags[t.slice(0,k)]=t.slice(k+1)});
+    if(tags['msg-id']!=='raid')return;
+    if(tags.id){if(seen.has(tags.id))return;seen.add(tags.id)}
+    const name=(tags['msg-param-displayName']||tags['msg-param-login']||'').replace(/\\s/g,' ');
+    queue.push({name,viewers:parseInt(tags['msg-param-viewerCount'],10)||0});
+    console.log('RAID',name,tags['msg-param-viewerCount']);
+    next();
+  }
+  let ws,retry=0;
+  function connect(){
+    ws=new WebSocket('wss://irc-ws.chat.twitch.tv:443');
+    ws.onopen=()=>{retry=0;
+      ws.send('CAP REQ :twitch.tv/tags twitch.tv/commands');
+      ws.send('PASS SCHMOOPIIE');                       // placeholder password Twitch accepts for read-only guests
+      ws.send('NICK justinfan'+Math.floor(10000+Math.random()*89999));
+      ws.send('JOIN #'+channel);
+    };
+    ws.onmessage=e=>String(e.data).split('\r\n').forEach(l=>l&&onLine(l));
+    ws.onclose=()=>{setTimeout(connect,Math.min(30000,2000*(++retry)))};
+    ws.onerror=()=>{try{ws.close()}catch(e){}};
+  }
+  connect();
 })();
 </script>
 </body>
