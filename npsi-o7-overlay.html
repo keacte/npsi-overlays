@@ -9,7 +9,7 @@
   Someone types "o7" in your Twitch chat and BOLT, the NPSI robot, arrives and waves. Each time he arrives a different way (picked at random):
      walk  = walks on and waves                         jump = walks on, jumps for joy, then waves        run  = runs on and waves
      roll  = rolls on and waves                         fly  = flies on, lands and waves                  beam = beams in and waves
-  Then he shows the viewer's name, waves for a few seconds and carries on off the right-hand side. He always enters from the left.
+  Then he shows the viewer's name, waves for a few seconds and leaves back off the left-hand side. He always enters and leaves on the left.
   1920x1080 OBS browser source, transparent.
   Options:  ?channel=funinc   ?seconds=5 (how long he waves)   ?max=4 (most robots on screen at once)   ?cooldown=8 (seconds before the same person can summon another)
             ?style=walk|jump|run|roll|fly|beam (always use one style)    ?sound=1 (tiny pop + beep, off by default)
@@ -159,12 +159,12 @@ async function visit(slot,name,style){
   el.querySelector('.nm').innerHTML=esc((name||'').slice(0,22));
   const x=slot*slotW+(slotW-200)/2+(Math.random()*40-20);
   el.style.left=x+'px';
-  const dir=1;                                                               // always enters from the left, travelling right
-  const dx=-(x+260),dxOut=1920-x+60;                                         // start offset (left of screen) and exit offset (right of screen)
+  const dir=1;                                                               // arrives travelling right
+  const dx=-(x+260);                                                         // off-screen spot on the left: he arrives from it and leaves back to it
   stage.appendChild(el);el.style.opacity=1;
   mv.style.transform=`translateX(${dx}px)`;
   const travel=async(kind,from,to)=>{ // from/to are translateX offsets; to=0 arriving, to=dx leaving
-    const dist=Math.abs(to-from);
+    const dist=Math.abs(to-from),dir=to>from?1:-1;
     if(kind==='walk'){setS(svg,'walk','neutral','smile');await anim(mv,[{transform:`translateX(${from}px)`},{transform:`translateX(${to}px)`}],{duration:dist/380*1000,easing:'linear'})}
     if(kind==='run'){setS(svg,'run','neutral','grin');await anim(mv,[{transform:`translateX(${from}px)`},{transform:`translateX(${to}px)`}],{duration:dist/620*1000,easing:'linear'})}
     if(kind==='roll'){setS(svg,'roll','spiral','wob');const turns=Math.max(1,Math.round(dist/650)),deg=dir*(to===0?1:1)*turns*360*(to===0?1:1);
@@ -199,8 +199,8 @@ async function visit(slot,name,style){
   // ---------- leave ----------
   el.classList.remove('name');
   if(style==='beam'){el.classList.remove('beaming');el.classList.add('beamout');pop(250);await sleep(560)}
-  else if(style==='jump'){await travel('walk',0,dxOut)}
-  else {await travel(style,0,dxOut)}
+  else if(style==='jump'){await travel('walk',0,dx)}
+  else {await travel(style,0,dx)}
   el.remove();used.delete(slot);const i=active.indexOf(el);if(i>=0)active.splice(i,1);
 }
 function spawn(name,forceStyle){
