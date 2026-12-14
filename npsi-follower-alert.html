@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>NPSI.ROCKS – New Follower Alert</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+<!--
+  NEW FOLLOWER ALERT – a purple NPSI.ROCKS banner drops in when somebody follows your Twitch channel.
+  1920x1080 OBS browser source, transparent.
+
+  HOW IT LEARNS ABOUT FOLLOWS: Twitch only tells apps about follows through its EventSub service, which needs a one-off login as the
+  channel owner (scope moderator:read:followers). Open this page in a normal browser with no options to run the 2-minute setup, then
+  paste the generated URL into OBS.
+
+  Options:  ?client=<twitch app client id>  ?token=<user access token>  ?channel=funinc  ?seconds=6  ?sound=0 (mute)  ?pos=top|middle|bottom
+  Preview:  ?test=SomeName   (plays one alert; add &loop=1 to repeat every 8 s)
+-->
+<style>
+:root{--p:#a65cff;--p2:#7c3aed;--pink:#ff4fd8;--ink:#12082b}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;background:transparent;overflow:hidden;font-family:Rajdhani,sans-serif}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;background:transparent;overflow:hidden}
+canvas#fx{position:absolute;inset:0;width:1920px;height:1080px;pointer-events:none}
+#card{position:absolute;left:50%;top:70px;width:1000px;height:210px;margin-left:-500px;opacity:0;transform:translateY(-320px) scale(.9);will-change:transform,opacity}
+#card.pos-middle{top:435px}#card.pos-bottom{top:790px}
+#card.in{animation:drop .7s cubic-bezier(.2,1.25,.35,1) forwards}
+#card.out{animation:lift .6s cubic-bezier(.6,0,.8,.4) forwards}
+@keyframes drop{0%{opacity:0;transform:translateY(-320px) scale(.9)}100%{opacity:1;transform:none}}
+@keyframes lift{0%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-320px) scale(.95)}}
+#card.pos-middle.in,#card.pos-bottom.in{animation-name:pop}#card.pos-middle.out,#card.pos-bottom.out{animation-name:shrink}
+@keyframes pop{0%{opacity:0;transform:scale(.4)}60%{transform:scale(1.06)}100%{opacity:1;transform:none}}
+@keyframes shrink{0%{opacity:1;transform:none}100%{opacity:0;transform:scale(.6)}}
+.panel{position:absolute;inset:0;clip-path:polygon(34px 0,100% 0,100% calc(100% - 34px),calc(100% - 34px) 100%,0 100%,0 34px);
+  background:linear-gradient(115deg,rgba(40,16,86,.96),rgba(18,8,43,.96) 55%,rgba(52,18,106,.96));}
+.edge{position:absolute;inset:0;clip-path:polygon(34px 0,100% 0,100% calc(100% - 34px),calc(100% - 34px) 100%,0 100%,0 34px);
+  background:linear-gradient(90deg,var(--pink),var(--p),#6ee7ff,var(--p),var(--pink));background-size:300% 100%;animation:edge 3s linear infinite;}
+.edge+.panel{inset:4px;clip-path:polygon(31px 0,100% 0,100% calc(100% - 31px),calc(100% - 31px) 100%,0 100%,0 31px)}
+@keyframes edge{to{background-position:300% 0}}
+.glow{position:absolute;inset:-10px;filter:blur(24px);background:var(--p2);opacity:.55;clip-path:polygon(34px 0,100% 0,100% calc(100% - 34px),calc(100% - 34px) 100%,0 100%,0 34px)}
+.scan{position:absolute;inset:4px;overflow:hidden;clip-path:polygon(31px 0,100% 0,100% calc(100% - 31px),calc(100% - 31px) 100%,0 100%,0 31px);pointer-events:none}
+.scan:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 2px,transparent 2px 5px)}
+.scan:after{content:"";position:absolute;top:0;bottom:0;width:180px;left:-200px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.22),transparent);transform:skewX(-20deg);animation:sweep 1.5s .6s ease-in-out 2}
+@keyframes sweep{to{left:1100px}}
+.heart{position:absolute;left:44px;top:34px;width:142px;height:142px;filter:drop-shadow(0 0 16px rgba(255,79,216,.9))}
+.heart svg{width:100%;height:100%;animation:beat .8s ease-in-out infinite;transform-origin:50% 55%}
+@keyframes beat{0%,100%{transform:scale(1)}15%{transform:scale(1.18)}30%{transform:scale(1)}45%{transform:scale(1.1)}}
+.txt{position:absolute;left:230px;right:50px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center}
+.lab{font:700 30px Orbitron,sans-serif;letter-spacing:.34em;color:#6ee7ff;text-shadow:0 0 14px rgba(110,231,255,.7)}
+.name{font:900 82px Orbitron,sans-serif;color:#fff;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:clip;margin-top:4px;
+  text-shadow:0 0 22px rgba(166,92,255,.95),0 3px 0 #3b1a7a}
+.sub{font:600 27px Rajdhani,sans-serif;letter-spacing:.2em;color:#d9bcff;margin-top:2px}
+.glitch{animation:gl .22s steps(2) 3}
+@keyframes gl{0%{transform:translate(-6px,0);text-shadow:6px 0 #ff4fd8,-6px 0 #6ee7ff}50%{transform:translate(5px,1px);text-shadow:-6px 0 #ff4fd8,6px 0 #6ee7ff}100%{transform:none}}
+#setup{position:absolute;inset:0;display:none;background:#0d0620;color:#eadfff;padding:60px 120px;overflow:auto;font-size:30px;line-height:1.4}
+#setup h1{font:900 54px Orbitron,sans-serif;color:#c9a0ff;margin-bottom:20px}
+#setup h2{font:700 30px Orbitron,sans-serif;color:#6ee7ff;margin:28px 0 8px}
+#setup code,#setup input,#setup textarea{font:600 26px Consolas,monospace;background:#1c0d3d;border:2px solid #5b2fb0;border-radius:8px;color:#fff;padding:4px 10px}
+#setup input{width:760px}#setup textarea{width:100%;height:130px;margin-top:8px}
+#setup button{font:700 28px Orbitron,sans-serif;background:#7c3aed;color:#fff;border:0;border-radius:10px;padding:12px 28px;cursor:pointer;margin-left:10px}
+#setup .warn{color:#ffb4e9}#setup li{margin:6px 0 6px 34px}
+#status{position:absolute;left:14px;bottom:10px;font:600 20px Rajdhani,sans-serif;color:#d9bcff;opacity:.0}
+body.debug #status{opacity:.85}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="fx" width="1920" height="1080"></canvas>
+  <div id="card">
+    <div class="glow"></div><div class="edge"></div><div class="panel"></div><div class="scan"></div>
+    <div class="heart"><svg viewBox="0 0 128 128"><defs><linearGradient id="hg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb4f0"/><stop offset="1" stop-color="#9333ea"/></linearGradient></defs>
+      <path d="M64 114C8 74 10 18 40 18c14 0 22 10 24 20 2-10 10-20 24-20 30 0 32 56-24 96z" fill="url(#hg)" stroke="#fff" stroke-width="5" stroke-linejoin="round"/></svg></div>
+    <div class="txt"><div class="lab">NEW FOLLOWER</div><div class="name" id="name">&nbsp;</div><div class="sub">WELCOME ABOARD, PILOT</div></div>
+  </div>
+  <div id="status"></div>
+</div>
+<div id="setup"></div>
+<script>
+const q=new URLSearchParams(location.search);
+const stage=document.getElementById('stage');
+function fit(){const s=Math.min(innerWidth/1920,innerHeight/1080);stage.style.transform=`translate(${(innerWidth-1920*s)/2}px,${(innerHeight-1080*s)/2}px) scale(${s})`}
+addEventListener('resize',fit);fit();
+if(q.get('debug')==='1')document.body.classList.add('debug');
+const channel=(q.get('channel')||'funinc').toLowerCase().replace(/^#/,'');
+const SECONDS=Math.max(3,parseFloat(q.get('seconds'))||6), SOUND=q.get('sound')!=='0';
+const POS=['middle','bottom'].includes(q.get('pos'))?q.get('pos'):'top';
+const card=document.getElementById('card'),nameEl=document.getElementById('name');
+card.classList.add('pos-'+POS);
+const status=t=>{document.getElementById('status').textContent=t;console.log('FOLLOW '+t)};
+
+// ---------- effects ----------
+const cv=document.getElementById('fx'),cx=cv.getContext('2d');let parts=[];
+function burst(){
+  const top=POS==='top'?175:POS==='middle'?540:895;
+  for(let i=0;i<70;i++){const a=Math.random()*Math.PI*2,v=250+Math.random()*650;
+    parts.push({x:960+(Math.random()-.5)*700,y:top,vx:Math.cos(a)*v,vy:Math.sin(a)*v-200,life:0,max:1.2+Math.random()*1.1,
+      h:Math.random()<.55,s:10+Math.random()*22,c:['#ff4fd8','#a65cff','#6ee7ff','#ffffff','#c084fc'][i%5],r:Math.random()*6})}
+}
+function heartPath(x,y,s,rot){cx.save();cx.translate(x,y);cx.rotate(rot);cx.scale(s/64,s/64);cx.beginPath();cx.moveTo(0,50);
+  cx.bezierCurveTo(-56,10,-54,-46,-24,-46);cx.bezierCurveTo(-10,-46,-2,-36,0,-26);cx.bezierCurveTo(2,-36,10,-46,24,-46);cx.bezierCurveTo(54,-46,56,10,0,50);cx.closePath();cx.fill();cx.restore()}
+let last=performance.now();
+(function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;cx.clearRect(0,0,1920,1080);
+  parts=parts.filter(p=>p.life<p.max);
+  for(const p of parts){p.life+=dt;p.vy+=520*dt;p.vx*=.992;p.x+=p.vx*dt;p.y+=p.vy*dt;p.r+=dt*2;
+    const a=Math.max(0,1-p.life/p.max);cx.globalAlpha=a;cx.fillStyle=p.c;cx.shadowColor=p.c;cx.shadowBlur=14;
+    if(p.h)heartPath(p.x,p.y,p.s,Math.sin(p.r)*.5);else{cx.fillRect(p.x-p.s/6,p.y-p.s/2,p.s/3,p.s)}}
+  cx.globalAlpha=1;cx.shadowBlur=0;requestAnimationFrame(loop)})(performance.now());
+
+// ---------- sound (tiny synth chime; no files needed) ----------
+let ac=null;
+function chime(){if(!SOUND)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();
+  const notes=[523.25,659.25,783.99,1046.5,1318.5],t0=ac.currentTime+.02;
+  notes.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.type=i%2?'triangle':'sine';o.frequency.value=f;
+    g.gain.setValueAtTime(0,t0+i*.09);g.gain.linearRampToValueAtTime(.16,t0+i*.09+.02);g.gain.exponentialRampToValueAtTime(.0008,t0+i*.09+.7);
+    o.connect(g);g.connect(ac.destination);o.start(t0+i*.09);o.stop(t0+i*.09+.75)})}catch(e){}}
+
+// ---------- queue ----------
+const queue=[];let busy=false;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function enqueue(n){queue.push(String(n||'Someone'));if(!busy)run()}
+async function run(){busy=true;
+  while(queue.length){const n=queue.shift();
+    nameEl.textContent=n.toUpperCase();nameEl.style.fontSize='82px';{let fs=82;while(nameEl.scrollWidth>nameEl.clientWidth+1&&fs>30){fs-=2;nameEl.style.fontSize=fs+'px'}}
+    card.className='pos-'+POS;void card.offsetWidth;card.classList.add('in');chime();
+    await sleep(500);burst();nameEl.classList.add('glitch');await sleep(700);nameEl.classList.remove('glitch');
+    await sleep(Math.max(500,SECONDS*1000-1200));
+    card.classList.remove('in');card.classList.add('out');await sleep(650);card.className='pos-'+POS;
+    await sleep(queue.length?350:0)}
+  busy=false}
+window.__follow=enqueue;
+
+// ---------- Twitch EventSub ----------
+let CLIENT=q.get('client')||'',TOKEN=q.get('token')||'';
+async function helix(path,opt={}){const r=await fetch('https://api.twitch.tv/helix/'+path,{...opt,headers:{'Authorization':'Bearer '+TOKEN,'Client-Id':CLIENT,'Content-Type':'application/json'}});
+  if(!r.ok)throw new Error(path.split('?')[0]+' → '+r.status+' '+(await r.text()).slice(0,160));return r.json()}
+const seen=new Set();let ws,ka,kaMs=30000,retry=0,ids=null;
+async function setupIds(){
+  const v=await (await fetch('https://id.twitch.tv/oauth2/validate',{headers:{Authorization:'OAuth '+TOKEN}})).json();
+  if(!v.user_id)throw new Error('token invalid or expired – run the setup again');
+  if(!(v.scopes||[]).includes('moderator:read:followers'))throw new Error('token is missing the moderator:read:followers scope');
+  const u=await helix('users?login='+encodeURIComponent(channel));if(!u.data.length)throw new Error('channel not found: '+channel);
+  ids={b:u.data[0].id,m:v.user_id}}
+function connect(url){
+  clearTimeout(ka);ws=new WebSocket(url||'wss://eventsub.wss.twitch.tv/ws');
+  const arm=()=>{clearTimeout(ka);ka=setTimeout(()=>{status('keepalive lost, reconnecting');try{ws.close()}catch(e){}},kaMs+8000)};
+  ws.onmessage=async ev=>{const m=JSON.parse(ev.data),t=m.metadata.message_type;arm();
+    if(t==='session_welcome'){kaMs=(m.payload.session.keepalive_timeout_seconds||10)*1000;retry=0;
+      if(!url){try{await helix('eventsub/subscriptions',{method:'POST',body:JSON.stringify({type:'channel.follow',version:'2',
+        condition:{broadcaster_user_id:ids.b,moderator_user_id:ids.m},transport:{method:'websocket',session_id:m.payload.session.id}})});status('listening for follows on #'+channel)}
+        catch(e){status('subscribe failed: '+e.message)}}else status('listening for follows on #'+channel)}
+    else if(t==='session_reconnect'){const old=ws;connect(m.payload.session.reconnect_url);old.onclose=null;try{old.close()}catch(e){}}
+    else if(t==='notification'&&m.metadata.subscription_type==='channel.follow'){
+      if(seen.has(m.metadata.message_id))return;seen.add(m.metadata.message_id);enqueue(m.payload.event.user_name||m.payload.event.user_login)}
+    else if(t==='revocation'){status('subscription revoked – token expired? run setup again')}};
+  ws.onclose=()=>{clearTimeout(ka);retry=Math.min(retry+1,6);setTimeout(()=>connect(),1000*2**retry)};
+  ws.onerror=()=>{};
+}
+async function live(){try{await setupIds();connect()}catch(e){status(e.message);setTimeout(live,30000)}}
+
+// ---------- setup screen ----------
+function setup(){
+  const box=document.getElementById('setup');box.style.display='block';card.style.display='none';
+  const page=location.origin+location.pathname;
+  const hash=new URLSearchParams(location.hash.slice(1));
+  if(hash.get('access_token')){
+    const c=localStorage.getItem('npsi_follow_client')||'';const url=page+'?client='+c+'&token='+hash.get('access_token')+'&channel='+channel;
+    history.replaceState(null,'',page);
+    box.innerHTML=`<h1>CONNECTED ✔</h1><p>Copy this into your OBS browser source URL (1920×1080):</p><textarea readonly onclick="this.select()">${url}</textarea>
+      <p class="warn">⚠ That URL contains your access token – don't show it on stream or share it. It lasts roughly 60 days; if the alert stops working, run the setup again.</p>
+      <p>Preview it any time with <code>${page}?test=SomeName</code></p>`;return}
+  box.innerHTML=`<h1>NEW FOLLOWER ALERT – SETUP</h1>
+    <h2>1. Register a (free) Twitch app – once</h2>
+    <ol><li>Go to <code>dev.twitch.tv/console/apps</code> → <b>Register Your Application</b>.</li>
+    <li>Name: anything. OAuth Redirect URL: <code>${page}</code> (exactly).</li>
+    <li>Category: Broadcaster Suite · Client Type: <b>Public</b>. Save, then copy the <b>Client ID</b>.</li></ol>
+    <h2>2. Connect your channel</h2>
+    <p>Client ID: <input id="cid" value="${localStorage.getItem('npsi_follow_client')||''}" placeholder="paste Client ID"> <button id="go">CONNECT TWITCH</button></p>
+    <p>Log in as the channel owner. The only permission asked for is <code>moderator:read:followers</code> (read who follows).</p>
+    <p>You'll get back a ready-made URL for OBS.</p>`;
+  document.getElementById('go').onclick=()=>{const c=document.getElementById('cid').value.trim();if(!/^[a-z0-9]{20,40}$/i.test(c)){alert('That does not look like a Client ID');return}
+    localStorage.setItem('npsi_follow_client',c);
+    location.href='https://id.twitch.tv/oauth2/authorize?'+new URLSearchParams({client_id:c,redirect_uri:page,response_type:'token',scope:'moderator:read:followers'})}}
+
+// ---------- start ----------
+if(q.get('test')!==null){
+  const n=q.get('test')||'NewPilot';const go=()=>enqueue(n);
+  setTimeout(go,q.get('freeze')?0:600);if(q.get('loop')==='1')setInterval(go,(SECONDS+3)*1000);
+}else if(TOKEN&&CLIENT){live()}
+else setup();
+</script>
+</body>
+</html>
