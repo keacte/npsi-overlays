@@ -9,7 +9,7 @@
   scrapes along it, cooks off and blows apart into real hull fragments. Fully transparent 1920x1080 OBS browser source (WebGL, three.js).
   Needs models/raptor.glb. Runs ~12 s per crash.
 
-  Trigger:  in your Twitch chat the broadcaster / a mod types  !crash   (no login needed; ?who=all lets anyone, with a 30 s cooldown)
+  Trigger:  in your Twitch chat the broadcaster / a mod types  !RIP   (any capitalisation; change the word with ?cmd=crash; no login needed; ?who=all lets anyone, with a 30 s cooldown)
             or the control page / any page can postMessage({npsiCrash:1}) / BroadcastChannel 'npsi-alerts' {cmd:'crash'}.
   Options:  ?channel=funinc  ?x=1100 (where it hits, 500-1500; default random)  ?scale=240 (ship size, px per unit)  ?sound=0  ?volume=0.8
             ?audio=url (play an mp3 instead of the built-in synthesised sound)  ?shake=1 (screen shake 0..2)  ?cooldown=30
@@ -41,6 +41,7 @@ if(q.get('debug')==='1')document.body.classList.add('debug');
 if(/^[0-9a-f]{6}$/i.test(q.get('bg')||''))document.documentElement.style.background='#'+q.get('bg');
 const status=t=>{document.getElementById('status').textContent=t;console.log('CRASH '+t)};
 const channel=(q.get('channel')||'funinc').toLowerCase().replace(/^#/,'');
+const CMD=('!'+(q.get('cmd')||'rip').replace(/^!/,'')).toLowerCase();
 const S0=Math.max(60,+(q.get('scale')||240)),SOUND=q.get('sound')!=='0',VOL=Math.min(1,Math.max(0,q.get('volume')!==null?+q.get('volume'):.8));
 const SHAKE=q.get('shake')!==null?+q.get('shake'):1,COOL=Math.max(0,+(q.get('cooldown')||30))*1000;
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),lerp=(a,b,t)=>a+(b-a)*t,sm=(a,b,x)=>{x=clamp((x-a)/(b-a));return x*x*(3-2*x)};
@@ -318,7 +319,7 @@ const _step=step;
 
 // ---------- triggers ----------
 function trigger(who){const now=performance.now();if(running||now-lastEnd<(who==='test'?0:COOL))return;begin()}
-window.__crash={begin:()=>begin(),trigger,simTo(tt,x){freezing=true;if(x)IX=x;begin(tt);IX=+q.get('x')||IX;let n=0;const N=Math.round(tt*60);for(let i=0;i<N;i++){step(1/60);if(!running)break}
+window.__crash={begin:()=>begin(),trigger,get running(){return running},simTo(tt,x){freezing=true;if(x)IX=x;begin(tt);IX=+q.get('x')||IX;let n=0;const N=Math.round(tt*60);for(let i=0;i<N;i++){step(1/60);if(!running)break}
   fl.material.opacity=clamp(flash*1.1,0,.3);renderer.render(scene,cam);return n}};
 const _s=step;
 function boot(){
@@ -330,14 +331,14 @@ function boot(){
 const baseRender=renderer.render.bind(renderer);renderer.render=function(s,c){fl.material.opacity=clamp(flash*1.1,0,.3);baseRender(s,c)};
 if(ready)boot();
 
-// ---------- chat command: !crash ----------
+// ---------- chat command: !RIP (see ?cmd=) ----------
 function chat(){
   const ws=new WebSocket('wss://irc-ws.chat.twitch.tv:443');
   ws.onopen=()=>{ws.send('CAP REQ :twitch.tv/tags twitch.tv/commands');ws.send('PASS SCHMOOPIIE');ws.send('NICK justinfan'+Math.floor(10000+Math.random()*80000));ws.send('JOIN #'+channel)};
   ws.onmessage=ev=>String(ev.data).split('\r\n').forEach(line=>{if(!line)return;if(line.startsWith('PING')){ws.send('PONG :tmi.twitch.tv');return}
     const m=line.match(/^@(\S+) :[^ ]+ PRIVMSG #\S+ :(.*)$/);if(!m)return;
     const tags=Object.fromEntries(m[1].split(';').map(x=>x.split('='))),b=tags.badges||'',cmd=m[2].trim().split(/\s+/)[0].toLowerCase();
-    if(cmd!=='!crash')return;
+    if(cmd!==CMD)return;
     if(q.get('who')==='all'||/(^|,)(broadcaster|moderator)\//.test(b))trigger(/(^|,)(broadcaster|moderator)\//.test(b)?'test':'viewer')});
   ws.onclose=()=>setTimeout(chat,3000+Math.random()*3000);ws.onerror=()=>{}}
 if(q.get('test')===null&&q.get('freeze')===null){chat();window.__ready2=true}
