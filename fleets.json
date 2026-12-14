@@ -1,78 +1,6 @@
 {
- "updated": "2026-12-13T14:49:19.377Z",
+ "updated": "2026-12-14T05:27:28.679Z",
  "fleets": [
-  {
-   "id": 5862,
-   "name": "Midnight Bullshit",
-   "host": "Spectre Fleet",
-   "fc": "Tailor Oksaras",
-   "staging": "Jita",
-   "time": "2026-12-12T02:00:00+00:00",
-   "end": "2026-12-12T04:00:00+00:00",
-   "ended": true,
-   "hostImage": "/providers/2026/10/28/spectre-fleet-49100b7f.webp",
-   "logo": "logos/spectre-fleet-49100b7f.webp"
-  },
-  {
-   "id": 5784,
-   "name": "Tooters",
-   "host": "Tooters",
-   "fc": "--",
-   "staging": "Jita",
-   "time": "2026-12-12T12:00:00+00:00",
-   "end": "2026-12-12T14:00:00+00:00",
-   "ended": true,
-   "hostImage": "/providers/2026/10/28/tooters-c50d1eb7.webp",
-   "logo": "logos/tooters-c50d1eb7.webp"
-  },
-  {
-   "id": 5855,
-   "name": "Assault and Battery",
-   "host": "Spectre Fleet",
-   "fc": "Ahmya Hina",
-   "staging": "Dodixie",
-   "time": "2026-12-12T18:00:00+00:00",
-   "end": "2026-12-12T20:00:00+00:00",
-   "ended": true,
-   "hostImage": "/providers/2026/10/28/spectre-fleet-49100b7f.webp",
-   "logo": "logos/spectre-fleet-49100b7f.webp"
-  },
-  {
-   "id": 5857,
-   "name": "Black Phoenix' Punishers",
-   "host": "Mothership PVP",
-   "fc": "Tian Zaharin",
-   "staging": "Enaluri Station II State Protectorate",
-   "time": "2026-12-12T19:00:00+00:00",
-   "end": "2026-12-12T21:30:00+00:00",
-   "ended": true,
-   "hostImage": "/providers/2026/10/28/mothership-0fc01faf.webp",
-   "logo": "logos/mothership-0fc01faf.webp"
-  },
-  {
-   "id": 5806,
-   "name": "K-FLEET: ShrinkWrapped pew pew!",
-   "host": "F.U.N. Inc.",
-   "fc": "keacte",
-   "staging": "Jita",
-   "time": "2026-12-12T19:30:00+00:00",
-   "end": "2026-12-12T23:30:00+00:00",
-   "ended": true,
-   "hostImage": "/providers/2026/10/28/fun-inc-0c6a80c2.webp",
-   "logo": "logos/fun-inc-0c6a80c2.webp"
-  },
-  {
-   "id": 5842,
-   "name": "Humbug Fleet",
-   "host": "EVE LinkNet",
-   "fc": "Sloots Mckeenzie",
-   "staging": "Oisio V Moon 6 - Caldari Navy Assembly Plant",
-   "time": "2026-12-12T23:00:00+00:00",
-   "end": "2026-12-13T01:00:00+00:00",
-   "ended": true,
-   "hostImage": "/providers/2026/10/28/eve-linknet-eff0a25d.webp",
-   "logo": "logos/eve-linknet-eff0a25d.webp"
-  },
   {
    "id": 5869,
    "name": "SATURDAY NPSI FLEET!",
@@ -93,7 +21,7 @@
    "staging": "Jita",
    "time": "2026-12-13T15:00:00+00:00",
    "end": "2026-12-13T17:00:00+00:00",
-   "ended": false,
+   "ended": true,
    "hostImage": "/providers/2026/10/28/zehpando-4bd0230b.webp",
    "logo": "logos/zehpando-4bd0230b.webp"
   },
@@ -105,7 +33,7 @@
    "staging": "Jita",
    "time": "2026-12-13T18:00:00+00:00",
    "end": "2026-12-13T20:00:00+00:00",
-   "ended": false,
+   "ended": true,
    "hostImage": "/providers/2026/10/28/spectre-fleet-49100b7f.webp",
    "logo": "logos/spectre-fleet-49100b7f.webp"
   },
@@ -132,6 +60,18 @@
    "ended": false,
    "hostImage": "/providers/2026/10/28/deutsche-public-fleet-6f7b2484.webp",
    "logo": "logos/deutsche-public-fleet-6f7b2484.webp"
+  },
+  {
+   "id": 5870,
+   "name": "Cruising for a Bruising",
+   "host": "Unaligned",
+   "fc": "Vex Drake",
+   "staging": "Jita",
+   "time": "2026-12-14T19:00:00+00:00",
+   "end": "2026-12-14T21:00:00+00:00",
+   "ended": false,
+   "hostImage": "/providers/2026/10/28/unaligned-b9fb97d2.webp",
+   "logo": "logos/unaligned-b9fb97d2.webp"
   },
   {
    "id": 5824,
