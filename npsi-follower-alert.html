@@ -6,14 +6,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
 <!--
-  NEW FOLLOWER ALERT – a purple NPSI.ROCKS banner drops in when somebody follows your Twitch channel.
+  NEW FOLLOWER ALERT – a full-screen purple NPSI.ROCKS alert (same size and style as the raid overlay; ?style=banner for a small banner) appears when somebody follows your Twitch channel.
   1920x1080 OBS browser source, transparent.
 
   HOW IT LEARNS ABOUT FOLLOWS: Twitch only tells apps about follows through its EventSub service, which needs a one-off login as the
   channel owner (scope moderator:read:followers). Open this page in a normal browser with no options to run the 2-minute setup, then
   paste the generated URL into OBS.
 
-  Options:  ?client=<twitch app client id>  ?token=<user access token>  ?channel=funinc  ?seconds=6  ?sound=0 (mute)  ?pos=top|middle|bottom
+  Options:  ?client=<twitch app client id>  ?token=<user access token>  ?channel=funinc  ?seconds=6  ?sound=0 (mute)  ?style=banner (small banner instead of full screen) ?pos=top|middle|bottom (banner only)
   Preview:  ?test=SomeName   (plays one alert; add &loop=1 to repeat every 8 s)
 -->
 <style>
@@ -61,6 +61,38 @@ canvas#fx{position:absolute;inset:0;width:1920px;height:1080px;pointer-events:no
 #setup .warn{color:#ffb4e9}#setup li{margin:6px 0 6px 34px}
 #status{position:absolute;left:14px;bottom:10px;font:600 20px Rajdhani,sans-serif;color:#d9bcff;opacity:.0}
 body.debug #status{opacity:.85}
+/* ---- full-screen version (default, same footprint as the raid overlay) ---- */
+#big{position:absolute;inset:0;opacity:0;display:none}
+#big.on{display:block}
+#big.in{animation:bigin .6s ease-out forwards}#big.out{animation:bigout .6s ease-in forwards}
+@keyframes bigin{0%{opacity:0;transform:scale(1.08)}30%{opacity:1}45%{opacity:.4}60%{opacity:1}100%{opacity:1;transform:none}}
+@keyframes bigout{0%{opacity:1}100%{opacity:0;transform:scale(.96)}}
+#big .veil{position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(5,3,8,.55),rgba(5,3,8,0) 70%)}
+#big .lines{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,0) 0 3px,rgba(130,70,255,.10) 3px 4px);mix-blend-mode:screen}
+#big .lines:after{content:"";position:absolute;left:0;right:0;height:140px;top:-140px;background:linear-gradient(180deg,rgba(163,92,255,0),rgba(190,140,255,.16),rgba(163,92,255,0));animation:scanbar 3.2s linear infinite}
+@keyframes scanbar{to{top:1080px}}
+#big .center{position:absolute;left:0;right:0;top:80px;bottom:80px;display:flex;align-items:center;justify-content:center;flex-direction:column}
+#big .rings{position:absolute;width:760px;height:760px;opacity:.9}#big .rings svg{width:100%;height:100%;overflow:visible}
+.r1{transform-origin:380px 380px;animation:spin 40s linear infinite}.r2{transform-origin:380px 380px;animation:spin 25s linear infinite reverse}.r3{transform-origin:380px 380px;animation:spin 14s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.pulsering{transform-origin:380px 380px;animation:ping 3.5s ease-out infinite}@keyframes ping{from{transform:scale(.6);opacity:.8}to{transform:scale(1.25);opacity:0}}
+#big .hrt{position:relative;width:130px;height:130px;filter:drop-shadow(0 0 18px rgba(255,79,216,.9));margin-bottom:6px}
+#big .hrt svg{width:100%;height:100%;animation:beat .8s ease-in-out infinite}
+#big .title{position:relative;font:900 112px/1 Orbitron,sans-serif;letter-spacing:8px;text-align:center;color:#fff;white-space:nowrap;text-shadow:0 0 30px #a35cff,0 0 70px rgba(138,63,252,.7);animation:flick 7s infinite}
+#big .title:before,#big .title:after{content:attr(data-t);position:absolute;left:0;right:0;top:0;opacity:0}
+#big .title:before{color:#ff4fd8;animation:gl1 5s infinite}#big .title:after{color:#4fd8ff;animation:gl2 5s infinite}
+@keyframes gl1{0%,92%,100%{opacity:0}93%{opacity:.8;transform:translate(-6px,2px);clip-path:inset(10% 0 60% 0)}96%{opacity:.8;transform:translate(5px,-2px);clip-path:inset(55% 0 15% 0)}}
+@keyframes gl2{0%,92%,100%{opacity:0}94%{opacity:.8;transform:translate(6px,-2px);clip-path:inset(60% 0 10% 0)}97%{opacity:.8;transform:translate(-5px,2px);clip-path:inset(15% 0 55% 0)}}
+@keyframes flick{0%,95%,100%{opacity:1}96%{opacity:.7}97%{opacity:1}98%{opacity:.8}}
+#big .fname{position:relative;margin-top:22px;font:900 96px/1.1 Orbitron,sans-serif;color:#ffd9fb;white-space:nowrap;max-width:1500px;overflow:hidden;text-align:center;text-shadow:0 0 26px #ff4fd8,0 0 60px rgba(255,79,216,.5)}
+#big .fsub{margin-top:20px;font:700 32px Rajdhani,sans-serif;letter-spacing:14px;color:#b98bff;position:relative}
+#big .fsub i{font-style:normal;animation:blink 1.2s steps(2) infinite}@keyframes blink{50%{opacity:.15}}
+#big .fbar{position:relative;margin-top:30px;width:560px;height:10px;border:1px solid #8a3ffc;overflow:hidden}
+#big .fbar:after{content:"";position:absolute;top:0;bottom:0;width:140px;background:linear-gradient(90deg,transparent,#a35cff,transparent);animation:sweep2 2.2s ease-in-out infinite}
+@keyframes sweep2{from{left:-140px}to{left:560px}}
+#big .br{position:absolute;width:60px;height:60px;border:2px solid #8a3ffc;animation:blink 3s infinite}
+#big .br.tl{left:30px;top:30px;border-right:0;border-bottom:0}#big .br.bl{left:30px;bottom:30px;border-right:0;border-top:0}
+#big .br.tr{right:30px;top:30px;border-left:0;border-bottom:0}#big .br.brr{right:30px;bottom:30px;border-left:0;border-top:0}
 </style>
 </head>
 <body>
@@ -72,6 +104,22 @@ body.debug #status{opacity:.85}
       <path d="M64 114C8 74 10 18 40 18c14 0 22 10 24 20 2-10 10-20 24-20 30 0 32 56-24 96z" fill="url(#hg)" stroke="#fff" stroke-width="5" stroke-linejoin="round"/></svg></div>
     <div class="txt"><div class="lab">NEW FOLLOWER</div><div class="name" id="name">&nbsp;</div><div class="sub">WELCOME ABOARD, PILOT</div></div>
   </div>
+  <div id="big">
+    <div class="veil"></div><div class="lines"></div>
+    <div class="br tl"></div><div class="br tr"></div><div class="br bl"></div><div class="br brr"></div>
+    <div class="center">
+      <div class="rings"><svg viewBox="0 0 760 760"><g fill="none" stroke="#8a3ffc">
+        <circle class="pulsering" cx="380" cy="380" r="200" stroke-width="2"/>
+        <g class="r1"><circle cx="380" cy="380" r="370" stroke-width="1.5" stroke-dasharray="4 14" opacity=".7"/><circle cx="380" cy="380" r="355" stroke-width="5" stroke-dasharray="120 300" stroke="#b98bff"/></g>
+        <g class="r2"><circle cx="380" cy="380" r="310" stroke-width="2" stroke-dasharray="40 20 4 20" opacity=".8"/><circle cx="380" cy="380" r="295" stroke-width="8" stroke-dasharray="80 500" stroke="#a35cff"/></g>
+        <g class="r3"><circle cx="380" cy="380" r="250" stroke-width="1" stroke-dasharray="2 8"/><path d="M380 120 L400 150 L360 150 Z M380 640 L400 610 L360 610 Z" fill="#b98bff" stroke="none"/></g></g></svg></div>
+      <div class="hrt"><svg viewBox="0 0 128 128"><defs><linearGradient id="hg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb4f0"/><stop offset="1" stop-color="#9333ea"/></linearGradient></defs><path d="M64 114C8 74 10 18 40 18c14 0 22 10 24 20 2-10 10-20 24-20 30 0 32 56-24 96z" fill="url(#hg2)" stroke="#fff" stroke-width="5" stroke-linejoin="round"/></svg></div>
+      <div class="title" data-t="NEW FOLLOWER">NEW FOLLOWER</div>
+      <div class="fname" id="fname">&nbsp;</div>
+      <div class="fsub">WELCOME ABOARD, PILOT<i>_</i></div>
+      <div class="fbar"></div>
+    </div>
+  </div>
   <div id="status"></div>
 </div>
 <div id="setup"></div>
@@ -81,19 +129,22 @@ const stage=document.getElementById('stage');
 function fit(){const s=Math.min(innerWidth/1920,innerHeight/1080);stage.style.transform=`translate(${(innerWidth-1920*s)/2}px,${(innerHeight-1080*s)/2}px) scale(${s})`}
 addEventListener('resize',fit);fit();
 if(q.get('debug')==='1')document.body.classList.add('debug');
+if(/^[0-9a-f]{6}$/i.test(q.get('bg')||''))document.documentElement.style.background='#'+q.get('bg');
 const channel=(q.get('channel')||'funinc').toLowerCase().replace(/^#/,'');
 const SECONDS=Math.max(3,parseFloat(q.get('seconds'))||6), SOUND=q.get('sound')!=='0';
 const POS=['middle','bottom'].includes(q.get('pos'))?q.get('pos'):'top';
-const card=document.getElementById('card'),nameEl=document.getElementById('name');
-card.classList.add('pos-'+POS);
+const BANNER=q.get('style')==='banner';
+const big=document.getElementById('big'),card=document.getElementById('card'),nameEl=document.getElementById(BANNER?'name':'fname');
+if(BANNER)card.classList.add('pos-'+POS);else{card.style.display='none';big.classList.add('on')}
+const el=BANNER?card:big,CLS=BANNER?'pos-'+POS:'on';
 const status=t=>{document.getElementById('status').textContent=t;console.log('FOLLOW '+t)};
 
 // ---------- effects ----------
 const cv=document.getElementById('fx'),cx=cv.getContext('2d');let parts=[];
 function burst(){
-  const top=POS==='top'?175:POS==='middle'?540:895;
+  const top=!BANNER?540:POS==='top'?175:POS==='middle'?540:895;
   for(let i=0;i<70;i++){const a=Math.random()*Math.PI*2,v=250+Math.random()*650;
-    parts.push({x:960+(Math.random()-.5)*700,y:top,vx:Math.cos(a)*v,vy:Math.sin(a)*v-200,life:0,max:1.2+Math.random()*1.1,
+    parts.push({x:960+(Math.random()-.5)*(BANNER?700:300),y:top,vx:Math.cos(a)*v,vy:Math.sin(a)*v-200,life:0,max:1.2+Math.random()*1.1,
       h:Math.random()<.55,s:10+Math.random()*22,c:['#ff4fd8','#a65cff','#6ee7ff','#ffffff','#c084fc'][i%5],r:Math.random()*6})}
 }
 function heartPath(x,y,s,rot){cx.save();cx.translate(x,y);cx.rotate(rot);cx.scale(s/64,s/64);cx.beginPath();cx.moveTo(0,50);
@@ -120,11 +171,11 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function enqueue(n){queue.push(String(n||'Someone'));if(!busy)run()}
 async function run(){busy=true;
   while(queue.length){const n=queue.shift();
-    nameEl.textContent=n.toUpperCase();nameEl.style.fontSize='82px';{let fs=82;while(nameEl.scrollWidth>nameEl.clientWidth+1&&fs>30){fs-=2;nameEl.style.fontSize=fs+'px'}}
-    card.className='pos-'+POS;void card.offsetWidth;card.classList.add('in');chime();
+    nameEl.textContent=n.toUpperCase();const FS=BANNER?82:96;nameEl.style.fontSize=FS+'px';{let fs=FS;while(nameEl.scrollWidth>nameEl.clientWidth+1&&fs>30){fs-=2;nameEl.style.fontSize=fs+'px'}}
+    el.className=CLS;void el.offsetWidth;el.classList.add('in');chime();
     await sleep(500);burst();nameEl.classList.add('glitch');await sleep(700);nameEl.classList.remove('glitch');
     await sleep(Math.max(500,SECONDS*1000-1200));
-    card.classList.remove('in');card.classList.add('out');await sleep(650);card.className='pos-'+POS;
+    el.classList.remove('in');el.classList.add('out');await sleep(650);el.className=CLS;
     await sleep(queue.length?350:0)}
   busy=false}
 window.__follow=enqueue;
@@ -159,7 +210,7 @@ async function live(){try{await setupIds();connect()}catch(e){status(e.message);
 
 // ---------- setup screen ----------
 function setup(){
-  const box=document.getElementById('setup');box.style.display='block';card.style.display='none';
+  const box=document.getElementById('setup');box.style.display='block';card.style.display='none';big.style.display='none';
   const page=location.origin+location.pathname;
   const hash=new URLSearchParams(location.hash.slice(1));
   if(hash.get('access_token')){
