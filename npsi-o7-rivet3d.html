@@ -6,12 +6,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
 <!--
-  Someone types "o7" in your Twitch chat and RIVET (the 3D robot) arrives from the LEFT, waves, and leaves. Each visit uses one of seven styles:
+  Someone types "o7" in your Twitch chat and RIVET (the 3D robot) arrives from the LEFT, waves, and leaves. Each visit uses one of eight styles (the last, ship, flies in on a Nyx supercarrier – model loads in the background):
      walk = walks in and waves, then runs out                          jump = hops, steps and jumps in, waves, then runs out
      run  = dashes in, skids to a stop, waves, then runs out           fly  = jet flames from his feet, flies in, waves, flies out
      dance = struts in, does a dance with a spin finish, runs out      salute = marches in, snaps a salute, runs out          slide = runs in and knee-slides to a stop, waves, runs out
   1920x1080 OBS browser source, transparent. Keep "Shutdown source when not visible" UNticked so it stays connected to chat.
-  Options:  ?channel=funinc  ?seconds=5 (wave time)  ?max=3  ?cooldown=8 (per user)  ?gap=10 (at most one robot every N seconds)  ?style=walk|jump|run|fly|dance|salute|slide (lock one)
+  Options:  ?channel=funinc  ?seconds=5 (wave time)  ?max=3  ?cooldown=8 (per user)  ?gap=10 (at most one robot every N seconds)  ?style=walk|jump|run|fly|dance|salute|slide|ship (lock one)  ?ship=9333ea (ship tint colour)  ?shipscale=210
             ?exit=left|right (which way he leaves, default left)  ?body=ffffff (body colour)  ?visor=9333ea (visor colour)  ?scale=96 (size)
   Preview:  ?demo=1 (cycles all the styles)    ?test=SomeViewer&style=fly (one robot, repeating)
 -->
@@ -48,7 +48,9 @@ const STAY=Math.max(2,parseFloat(q.get('seconds'))||5), MAX=Math.max(1,parseInt(
       COOL=Math.max(0,q.get('cooldown')!==null?parseFloat(q.get('cooldown')):8),
       GAP=Math.max(0,q.get('gap')!==null?parseFloat(q.get('gap')):10);
 const EXIT_RIGHT=(q.get('exit')||'').toLowerCase()==='right';
-const STYLES=['walk','jump','run','fly','dance','salute','slide'];
+const STYLES=['walk','jump','run','fly','dance','salute','slide','ship'];
+const SHIPS=Math.max(60,+(q.get('shipscale')||210)),SHIP_COL=/^[0-9a-f]{6}$/i.test(q.get('ship')||'')?q.get('ship'):'9333ea',DECK=30;
+let SHIP=null;
 const LOCK=STYLES.includes((q.get('style')||'').toLowerCase())?q.get('style').toLowerCase():null;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 if(q.get('bg'))document.documentElement.style.background=document.body.style.background='#'+q.get('bg');
@@ -203,6 +205,16 @@ const TL={
     segs.push({d:.35,f:(u,lt,s,P)=>{s.x=tx;s.yaw=lerp(YR*.55,0,ease(u));s.drop=KN.drop*(1-ease(u));P.hpL=P.hpR=lerp(KN.hp,0,ease(u));P.knL=P.knR=lerp(KN.kn,0,ease(u));P.ftL=P.ftR=lerp(KN.ft,0,ease(u));P.spine=lerp(-.3,0,ease(u));P.abL=P.abR=lerp(1.5,.12,ease(u));P.elL=P.elR=.3*(1-u)}});
     waveSegs(segs,tx);exitSeg(segs,tx);return segs;
   },
+  ship(tx,x0){
+    const segs=[],HOV=190,xs=-480,dist=tx-xs;
+    const common=(P,lt)=>wave(P,lt);
+    segs.push({d:dist/520+1.1,f:(u,lt,s,P)=>{const e=ease(u);s.x=lerp(xs,tx,e);s.y=lerp(330,HOV,e)+8*Math.sin(lt*2.4);s.yaw=0;s.ship=1;s.syaw=0;s.thr=lerp(1,.45,e);s.bank=.1*(1-e);common(P,lt)}});
+    segs.push({d:STAY,tag:true,f:(u,lt,s,P)=>{s.x=tx;s.y=HOV+8*Math.sin(lt*2.4+1);s.yaw=0;s.ship=1;s.syaw=0;s.thr=.35+.08*Math.sin(lt*8);s.bank=0;common(P,lt+1.2)}});
+    const xe=EXIT_RIGHT?W+480:-480;
+    if(!EXIT_RIGHT)segs.push({d:1.0,f:(u,lt,s,P)=>{s.x=tx;s.y=HOV+8*Math.sin(lt*2.4+3);s.yaw=0;s.ship=1;s.syaw=Math.PI*ease(u);s.thr=.35;s.bank=0;common(P,lt+8)}});
+    segs.push({d:Math.abs(xe-tx)/640+.9,f:(u,lt,s,P)=>{const e=ein(u,1.9);s.x=lerp(tx,xe,e);s.y=lerp(HOV,300,e);s.yaw=0;s.ship=1;s.syaw=EXIT_RIGHT?0:Math.PI;s.thr=lerp(.6,1,ease(u));s.bank=.1*e;common(P,lt+9)}});
+    return segs;
+  },
   fly(tx,x0){
     const segs=[],HOV=150,LEAN=1.1,x00=Math.min(x0,-300),dist=tx-x00;
     const flyPose=(P,t,amt)=>{P.hpL=P.hpR=-.25*amt;P.knL=P.knR=.2*amt;P.ftL=P.ftR=.0;P.swL=P.swR=-.9*amt;P.abL=P.abR=.25*amt;P.elL=P.elR=.2*amt;P.headPitch=-.3*amt;P.spine=.0};
@@ -241,6 +253,13 @@ function makeBot(name,style,tx){
       if(reparent){setB('hip'+s,[[X,-(P['hp'+s]||0)-sp]]);setB('knee'+s,[[X,P['kn'+s]||0]]);setB('foot'+s,[[X,P['ft'+s]||0]])}
     }
   }
+  // ship (only for the 'ship' style)
+  let shipG=null,shipYaw=null,shipM=null,eng=[];
+  if(style==='ship'&&SHIP){
+    shipM=SU.clone(SHIP.scene);shipM.traverse(o=>{if(o.isMesh)o.frustumCulled=false});
+    shipYaw=new THREE.Group();shipYaw.add(shipM);shipG=new THREE.Group();shipG.add(shipYaw);shipG.scale.setScalar(SHIPS);scene.add(shipG);
+    for(const ex of [-.62,-.47,-.08,.08,.47,.62]){const f=spr(TEX.flame,64,250,true,40),g=spr(TEX.glow,150,150,true,41);f.geometry.translate(0,-125,0);f.visible=g.visible=true;scene.add(f);scene.add(g);eng.push({ex,f,g,p:new THREE.Vector3(ex,0,-1.74)})}
+  }
   // effects
   const fx={shadow:spr(TEX.shadow,300,56,false,-300),flameL:spr(TEX.flame,64,250,true,40),flameR:spr(TEX.flame,64,250,true,40),glowL:spr(TEX.glow,150,150,true,41),glowR:spr(TEX.glow,150,150,true,41),
     beam:spr(TEX.beam,250,1400,true,-60),ring:spr(TEX.ring,340,90,true,30),scan:spr(TEX.ring,300,70,true,30)};
@@ -260,7 +279,7 @@ function makeBot(name,style,tx){
     seg.f(u,lt,s,P);
     // ---- apply ----
     root.visible=!(style==='beam'&&s.reveal!==null&&s.reveal<=-9);
-    root.position.set(s.x,GROUND+s.y,0);yawG.rotation.y=s.yaw;
+    root.position.set(s.x,GROUND+s.y,style==='ship'?260:0);yawG.rotation.y=s.yaw;
     const pivot=s.ball?BALL.c.y:HIP_Y;
     leanG.position.set(s.ball?BALL.c.x:0,pivot,s.ball?BALL.c.z:0);leanG.rotation.set(s.lean,0,s.spin);model.position.set(s.ball?-BALL.c.x:0,-pivot-s.drop,s.ball?-BALL.c.z:0);
     if(s.clip!==null){mx.setTime(s.clip);rolling=true}else{if(rolling)rolling=false;applyPose(P)}
@@ -278,12 +297,19 @@ function makeBot(name,style,tx){
       fx.ring.visible=s.ring>.01&&s.ring<1.01;fx.ring.position.set(s.x,GROUND+4,30);fx.ring.material.opacity=clamp(s.beamA*1.4+.2);fx.ring.scale.set(1+.25*s.ring,1+.25*s.ring,1);
       const showScan=s.reveal!==null&&s.reveal>0&&s.reveal<FULLH()*1.0&&s.beamA>.05;fx.scan.visible=showScan;fx.scan.position.set(s.x,GROUND+(s.reveal||0),30);
     }
+    if(shipG){
+      shipG.position.set(s.x,GROUND+s.y-DECK,0);shipG.rotation.set(.38+(s.bank||0),0,0);shipYaw.rotation.y=Math.PI/2+(s.syaw||0);shipG.updateMatrixWorld(true);
+      const thr=s.thr||0,cs=Math.cos(s.syaw||0);
+      for(const e of eng){wp.copy(e.p);shipM.localToWorld(wp);
+        e.f.position.set(wp.x,wp.y,wp.z+30);e.f.rotation.z=-cs*Math.PI/2;const k=thr*(.3+.7*Math.abs(cs))*(.85+.3*Math.random());e.f.scale.set(1.0*thr+.15,k*1.5,1);
+        e.g.position.set(wp.x,wp.y,wp.z+31);e.g.scale.setScalar(.3+.4*thr*(.85+.3*Math.random()));e.g.material.opacity=.4}
+    }
     // name tag
     tag.style.left=s.x+'px';tag.style.top=(H-(GROUND+s.y+4.45*S)-70)+'px';tag.classList.toggle('on',!!s.tag);
     st.s=s;return s;
   }
   const FULLH=()=>4.6*S;
-  function dispose(){scene.remove(root);for(const k in fx){scene.remove(fx[k]);fx[k].geometry.dispose();fx[k].material.dispose()}tag.remove();if(style==='beam')mat.dispose()}
+  function dispose(){scene.remove(root);for(const k in fx){scene.remove(fx[k]);fx[k].geometry.dispose();fx[k].material.dispose()}tag.remove();if(shipG){scene.remove(shipG);for(const e of eng){scene.remove(e.f);scene.remove(e.g);e.f.geometry.dispose();e.f.material.dispose();e.g.geometry.dispose();e.g.material.dispose()}}if(style==='beam')mat.dispose()}
   return {evalAt,total,dispose,style,name,tx,segs};
 }
 
@@ -315,8 +341,9 @@ function spawn(name,forceStyle,opts={}){
   const free=[...Array(SLOTS).keys()].filter(i=>!used.has(i)&&!used.has(i-1)&&!used.has(i+1)),pool=free.length?free:[...Array(SLOTS).keys()].filter(i=>!used.has(i));
   if(!pool.length)return false;
   const slot=pool[Math.floor(Math.random()*pool.length)];used.add(slot);
-  let style=STYLES.includes(forceStyle)?forceStyle:LOCK;
-  if(!style){do{style=STYLES[Math.floor(Math.random()*STYLES.length)]}while(style===lastStyle&&STYLES.length>1)}
+  const AV=STYLES.filter(x=>x!=='ship'||SHIP);
+  let style=AV.includes(forceStyle)?forceStyle:(AV.includes(LOCK)?LOCK:null);
+  if(!style){do{style=AV[Math.floor(Math.random()*AV.length)]}while(style===lastStyle&&AV.length>1)}
   lastStyle=style;
   const tx=q.get('tx')?+q.get('tx'):Math.max(260,Math.min(W-260,slot*slotW+slotW/2+(Math.random()*60-30)));
   const b=makeBot(name,style,tx);b.t0=performance.now();b.onDone=()=>used.delete(slot);
@@ -326,9 +353,27 @@ function spawn(name,forceStyle,opts={}){
 const loader=new GLTFLoader();
 loader.load(q.get('model')||'./models/rivet3.glb',g=>{
   GL=g;SHARED=recolour((()=>{let m=null;g.scene.traverse(o=>{if(o.isMesh&&!m)m=o.material});return m})());
+  if(q.get('freeze')!==null&&(q.get('style')||'')==='ship'){loadShip(()=>{window.__ready=true;start()});return}
   window.__ready=true;log('rivet3 loaded');
-  start();
+  start();loadShip();
 },undefined,e=>{log('model failed: '+e)});
+function tintShip(m){
+  const h=new THREE.Color('#'+SHIP_COL).getHSL({}).h;
+  m.onBeforeCompile=sh=>{
+    sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+    {vec4 K=vec4(0.,-1./3.,2./3.,-1.);vec3 c=diffuseColor.rgb;vec4 p=mix(vec4(c.bg,K.wz),vec4(c.gb,K.xy),step(c.b,c.g));vec4 qq=mix(vec4(p.xyw,c.r),vec4(c.r,p.yzx),step(p.x,c.r));float d=qq.x-min(qq.w,qq.y);float hh=abs(qq.z+(qq.w-qq.y)/(6.*d+1e-10)),sa=d/(qq.x+1e-10);
+     float hw=hh>.5?hh-1.:hh;float mk=smoothstep(.18,.38,sa)*smoothstep(-.09,-.04,hw)*(1.-smoothstep(.11,.17,hw));
+     vec3 t=clamp(abs(mod(${h.toFixed(4)}*6.+vec3(0.,4.,2.),6.)-3.)-1.,0.,1.);t=qq.x*mix(vec3(1.),t,min(1.,sa*1.05));
+     diffuseColor.rgb=mix(c,t*.95,mk);}`);
+  };m.needsUpdate=true;
+}
+function loadShip(cb){
+  new GLTFLoader().load('./models/nyx.glb',g=>{
+    const ls=[];g.scene.traverse(o=>{if(o.isLight)ls.push(o);if(o.isMesh){const a=Array.isArray(o.material)?o.material:[o.material];a.forEach(tintShip)}});ls.forEach(l=>l.parent&&l.parent.remove(l));
+    const b=new THREE.Box3().setFromObject(g.scene),c=b.getCenter(new THREE.Vector3());const w=new THREE.Group();g.scene.position.sub(c);w.add(g.scene);g.scene=w;
+    SHIP=g;window.__shipReady=true;log('ship loaded');cb&&cb();
+  },undefined,e=>{log('ship failed: '+e);cb&&cb()});
+}
 requestAnimationFrame(tick);
 
 // ---------------- triggers ----------------
@@ -339,7 +384,7 @@ function summon(name){
   if(COOL>0&&key&&last2[key]&&now-last2[key]<COOL*1000)return;
   if(spawn(name)){last2[key]=now;lastSpawn=now}
 }
-window.__spawn=spawn;window.__bots=bots;
+window.__scene=scene;window.__spawn=spawn;window.__bots=bots;
 function start(){
   if(q.get('freeze')!==null){spawn(q.get('name')||'Viewer',q.get('style')||'walk',{freeze:parseFloat(q.get('freeze'))||0});return}
   if(q.get('demo')==='1'){const names=['Alice','Bob','Carol','Dave','Eve','Frank'];let i=0;const go=()=>{if(bots.length<1){spawn(names[i%names.length],STYLES[i%STYLES.length]);i++}};go();setInterval(go,1500);return}
