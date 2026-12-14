@@ -418,11 +418,11 @@ function mumble(t0,syl,o={}){const a=ac();if(!a)return t0;o=o||{};let t=t0;const
     src.start(t);vb.start(t);src.stop(t+d+.02);vb.stop(t+d+.02);t+=d+.02+Math.random()*.035}
   rm.stop(t+.2);return t}
 function babble(n,vol){ if(Math.random()<.75)r2(n,vol); else{const a=ac();if(a)mumble(a.currentTime+.02,2+Math.floor(Math.random()*3),{vol:.18,dir:Math.random()<.5?'up':'down'})} }
-function hello(){const a=ac();if(!a)return;const t=a.currentTime+.02;                // C-3PO "Hel-lo! Oh my!" then a happy R2 whistle answers
+function hello(when){const a=ac();if(!a)return;const t=Math.max(a.currentTime+.02,when||0);                // C-3PO "Hel-lo! Oh my!" then a happy R2 whistle answers
   const e=mumble(t,3,{dir:'up',vol:.3});mumble(e+.08,4,{dir:'down',vol:.28});whistle(e+.7,900,2200,.28,{vol:.22,vd:.05});whistle(e+1.0,2200,1300,.22,{vol:.2})}
-function bye(){const a=ac();if(!a)return;const t=a.currentTime+.02;                  // "Oh, goodbye!" + R2 sign-off
+function bye(when){const a=ac();if(!a)return;const t=Math.max(a.currentTime+.02,when||0);                  // "Oh, goodbye!" + R2 sign-off
   const e=mumble(t,4,{dir:'down',vol:.3});trill(e+.1,1800,1300,6,.035,.16);whistle(e+.35,1500,500,.3,{vol:.2})}
-function servo(vol){const a=ac();if(!a)return;const t=a.currentTime+.005;                // short motor whirr + click
+function servo(vol,when){const a=ac();if(!a)return;const t=Math.max(a.currentTime+.005,when||0);                // short motor whirr + click
   const n=a.createBufferSource(),bp=a.createBiquadFilter(),g=a.createGain();n.buffer=NOISE;n.playbackRate.value=.6+Math.random()*.5;bp.type='bandpass';bp.Q.value=4;
   const fq=700+Math.random()*900;bp.frequency.setValueAtTime(fq,t);bp.frequency.linearRampToValueAtTime(fq*1.5,t+.14);
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime((vol||.07),t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.16);n.connect(bp);bp.connect(g);g.connect(MASTER);n.start(t);n.stop(t+.2);
@@ -449,7 +449,7 @@ function whump(){const a=ac();if(!a)return;const t=a.currentTime+.005;          
 function splutter(){const a=ac();if(!a)return;let t=a.currentTime+.01;for(let i=0;i<5;i++){const n=a.createBufferSource(),lp=a.createBiquadFilter(),g=a.createGain();n.buffer=NOISE;lp.type='lowpass';lp.frequency.value=600+Math.random()*500;
   g.gain.setValueAtTime(.3-i*.04,t);g.gain.exponentialRampToValueAtTime(.001,t+.07);n.connect(lp);lp.connect(g);g.connect(MASTER);n.start(t);n.stop(t+.09);t+=.06+i*.035+Math.random()*.03}}
 // ---- footfalls: a metal "clunk" + tiny servo whirr, fired exactly when a foot lands (detected from the foot bones' real height) ----
-function footfall(vol,x,heavy){window.__steps&&window.__steps.push([performance.now(),heavy?2:1]);const a=ac();if(!a)return;const t=a.currentTime+.002,pan=a.createStereoPanner?a.createStereoPanner():null;
+function footfall(vol,x,heavy,when){window.__steps&&window.__steps.push([performance.now(),heavy?2:1,when]);const a=ac();if(!a)return;const t=Math.max(a.currentTime+.002,when||0),pan=a.createStereoPanner?a.createStereoPanner():null;
   const out=pan||MASTER;if(pan){pan.pan.value=Math.max(-.7,Math.min(.7,(x/1920-.5)*1.4));pan.connect(MASTER)}
   const o=a.createOscillator(),og=a.createGain();o.type='sine';o.frequency.setValueAtTime(heavy?120:170,t);o.frequency.exponentialRampToValueAtTime(48,t+.09);
   og.gain.setValueAtTime(vol*(heavy?1.3:.9),t);og.gain.exponentialRampToValueAtTime(.001,t+(heavy?.2:.11));o.connect(og);og.connect(out);o.start(t);o.stop(t+.25);
@@ -458,30 +458,45 @@ function footfall(vol,x,heavy){window.__steps&&window.__steps.push([performance.
     g.gain.setValueAtTime(vol*gn*(heavy?1.4:1),t);g.gain.exponentialRampToValueAtTime(.001,t+dc*(heavy?1.8:1));n.connect(bp);bp.connect(g);g.connect(out);n.start(t,Math.random()*.5);n.stop(t+dc*2+.02)}
   const w=a.createBufferSource(),wb=a.createBiquadFilter(),wg=a.createGain();w.buffer=NOISE;wb.type='bandpass';wb.Q.value=5;wb.frequency.setValueAtTime(900,t+.03);wb.frequency.linearRampToValueAtTime(1500,t+.14);   // servo whirr right after the plant
   wg.gain.setValueAtTime(0,t+.03);wg.gain.linearRampToValueAtTime(vol*.28,t+.06);wg.gain.exponentialRampToValueAtTime(.001,t+.16);w.connect(wb);wb.connect(wg);wg.connect(out);w.start(t+.03);w.stop(t+.2)}
-function scrape(x,dur){const a=ac();if(!a)return;const t=a.currentTime+.005,n=a.createBufferSource(),bp=a.createBiquadFilter(),g=a.createGain();n.buffer=NOISE;n.loop=true;
+function scrape(x,dur,when){const a=ac();if(!a)return;const t=Math.max(a.currentTime+.005,when||0),n=a.createBufferSource(),bp=a.createBiquadFilter(),g=a.createGain();n.buffer=NOISE;n.loop=true;
   bp.type='bandpass';bp.Q.value=1.2;bp.frequency.setValueAtTime(3200,t);bp.frequency.exponentialRampToValueAtTime(700,t+dur);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.22,t+.04);g.gain.exponentialRampToValueAtTime(.001,t+dur);
   n.connect(bp);bp.connect(g);g.connect(MASTER);n.start(t);n.stop(t+dur+.05)}
+// ---- sound plan: the whole animation is deterministic, so every footfall is found ahead of time (the exact frame each foot touches the floor)
+// and scheduled on the audio clock – sounds land on the impact regardless of frame rate.  ?sync=ms nudges everything earlier(-)/later(+).
+const SYNC=(+q.get('sync')||0)/1000;
+function planSounds(b){
+  const a=ac();if(!a||b.freeze!==undefined)return;
+  const v=new THREE.Vector3(),DT=1/100,n=Math.ceil(b.total/DT),fy=[[],[]],X=[],SY=[];
+  for(let i=0;i<=n;i++){const s=b.evalAt(i*DT);b.feet().forEach((bn,k)=>{bn.getWorldPosition(v);fy[k].push(v.y)});X.push(s.x);SY.push(s.y)}
+  b.evalAt((performance.now()-b.t0)/1000);
+  const base=a.currentTime-(performance.now()-b.t0)/1000+SYNC;                  // animation t=0 expressed on the audio clock
+  if(b.style!=='fly'){
+    const hits=[];
+    for(let k=0;k<2;k++){const y=fy[k];let up=false;
+      for(let i=1;i<y.length-1;i++){
+        if(y[i]>40)up=true;
+        if(up&&SY[i]<70&&y[i]<=y[i-1]&&y[i]<=y[i+1]&&y[i]<30){        // foot has stopped coming down = it is on the floor …
+          let j=i;while(j>0&&y[j-1]-y[i]<3.5&&y[j-1]>=y[j])j--;         // … walk back to the first frame within 3.5 px of the floor = the touch-down
+          hits.push({t:j*DT,x:X[j]});up=false}}}
+    hits.sort((p,q)=>p.t-q.t);
+    const out=[];for(const h of hits){const l=out[out.length-1];if(l&&h.t-l.t<.07){l.heavy=true;continue}if(l&&h.t-l.t<.13)continue;out.push({t:h.t,x:h.x,heavy:false})}
+    for(const h of out)footfall(b.style==='run'||b.style==='slide'?.27:.21,h.x,h.heavy,base+h.t);
+    b.stepPlan=out;
+  }
+  let T=0,tagOn=null,tagOff=null,skidAt;for(const sg of b.segs){if(sg.tag&&tagOn===null)tagOn=T;if(sg.tag)tagOff=T+sg.d;if(sg.skid&&skidAt===undefined)skidAt=T;T+=sg.d}
+  if(tagOn!==null){servo(.09,base+tagOn);hello(base+tagOn+.12);bye(base+tagOff)}
+  if(skidAt!==undefined&&b.style!=='fly')scrape(X[Math.round(skidAt/DT)]||960,.7,base+skidAt);
+}
 function botSound(b,t,s,seg,dt){
-  const k=b.snd||(b.snd={arr:false,tag:false,bye:false,nextServo:0,nextBabble:3+Math.random()*2,lastX:s.x});
+  const k=b.snd||(b.snd={arr:false,tag:false,bye:false,nextServo:0,nextBabble:3+Math.random()*2+(0),lastX:s.x});
   if(!k.arr){k.arr=true;r2(4,.2)}
+  if(seg.tag&&!k.tagSeen){k.tagSeen=true;k.nextBabble=Math.max(k.nextBabble,t+2.4)}   // leave room for the hello
   if(b.style==='fly'){                      // jetpack sound, not footsteps
     const th=s.flame||0;
     if(th>.05&&!k.jet){k.jet=jetStart();whump()}
     if(k.jet){k.jet.set(th,s.x);if(th<.05&&k.jetOn){k.jet.stop();k.jet=null;k.jetOn=false;splutter()}else if(th>=.05)k.jetOn=true}
   }
-  if(seg.tag&&!k.tag){k.tag=true;hello()}
-  if(k.tag&&!seg.tag&&!k.bye){k.bye=true;bye()}
   k.lastX=s.x;
-  if(b.style!=='fly'){                       // footfalls from the real foot heights (hysteresis: lifted above 38, planted below 25)
-    const v=k.v||(k.v=new THREE.Vector3()),fs=b.feet(),hit=[];
-    fs.forEach((bn,i)=>{bn.getWorldPosition(v);const y=v.y,st=k.f||(k.f=[{up:false},{up:false}]);
-      if(y>38)st[i].up=true;else if(y<25&&st[i].up&&s.y<60){st[i].up=false;hit.push(i)}});
-    if(hit.length&&t-(k.lastStep||-1)<.14)hit.length=0;else if(hit.length)k.lastStep=t;   // never a machine-gun of clunks when he settles
-    if(hit.length===2)footfall(.34,s.x,true);                                   // both feet at once = a landing
-    else if(hit.length===1)footfall(b.style==='run'||b.style==='slide'?.26:.2,s.x,false);
-    if(seg.skid&&!k.skid){k.skid=true;scrape(s.x,.7)}
-  }
-  if(seg.tag&&!k.arm){k.arm=true;servo(.09)}                                    // arm whirr as the wave starts
   if(seg.tag&&t>=k.nextBabble){babble(2+Math.floor(Math.random()*3),.16);k.nextBabble=t+1.6+Math.random()*1.8}   // chatters while waving
   else if(!seg.tag&&t>=k.nextBabble){babble(2,.13);k.nextBabble=t+2.5+Math.random()*2}
 }
@@ -520,7 +535,7 @@ function spawn(name,forceStyle,opts={}){
   const tx=q.get('tx')?+q.get('tx'):Math.max(260,Math.min(W-260,slot*slotW+slotW/2+(Math.random()*60-30)));
   const b=makeBot(name,style,tx);b.t0=performance.now();b.onDone=()=>used.delete(slot);
   if(opts.freeze!==undefined)b.freeze=opts.freeze;
-  bots.push(b);console.log('O7',name,style);return true;
+  bots.push(b);if(opts.freeze===undefined)planSounds(b);console.log('O7',name,style);return true;
 }
 const loader=new GLTFLoader();
 loader.load(q.get('model')||'./models/rivet3.glb',g=>{
