@@ -15,7 +15,7 @@
   Options:  ?client= ?token= ?channel=funinc  ?seconds=6  ?volume=0.8  ?sound=0 (mute all)  ?mute=follow,sub,bits,raid (mute some)
             ?hide=raid (don't show some kinds, e.g. if you still use the separate raid overlay)  ?min=1 (smallest bits cheer to show)
   Test:     ?test=follow|sub|prime|resub|gift|bits|raid|all  &name=Someone &n=500 (bits / gift count / raid viewers / months) &tier=1 &msg=Hello  (&loop=1)
-  Chat:     the broadcaster or a mod can type  !testalert follow|sub|resub|gift|bits|raid [name] [number]  in chat to fire a test (no login needed).
+  Chat:     the broadcaster or a mod can type  !testalert follow|sub|resub|gift|bits|raid|all [name] [number]  in chat to fire a test (!testalert all = every alert, one after another) (no login needed).
 -->
 <style>
 :root{--p:#a65cff;--p2:#7c3aed;--pink:#ff4fd8;--ink:#12082b}
@@ -229,10 +229,12 @@ function sample(kind,o){o=o||{};const n=o.name||'Captain_Fumble',num=parseInt(o.
     case 'bits':return['channel.cheer',{user_name:n,bits:num||500,message:o.msg||'',is_anonymous:!!o.anon}];
     case 'raid':return['channel.raid',{from_broadcaster_user_name:n,viewers:num||47}]}
   return null}
-function fire(kind,o){const s=sample(kind,o);if(s)enqueue(fromEvent(s[0],s[1]))}
+const ALL=[['follow',{}],['sub',{}],['resub',{n:14,msg:'Love the streams'}],['gift',{n:10}],['bits',{n:25}],['bits',{n:500,msg:'great stream o7'}],['bits',{n:2500}],['bits',{n:10000}],['raid',{n:47}]];
+function fire(kind,o){if(kind==='all'){ALL.forEach(([k,x])=>{const s=sample(k,{...x,name:o&&o.name});if(s)enqueue(fromEvent(s[0],s[1]))});return}
+  const s=sample(kind,o);if(s)enqueue(fromEvent(s[0],s[1]))}
 // commands from the control page (iframe preview, same browser, or an OBS dock) 
 const gotIds=new Set();
-function receive(m){if(!m||!m.npsiAlert)return;if(m.id){if(gotIds.has(m.id))return;gotIds.add(m.id)}if(m.cmd==='clear'){queue.length=0;return}if(m.type)enqueue(fromEvent(m.type,m.event))}
+function receive(m){if(!m||!m.npsiAlert)return;if(m.id){if(gotIds.has(m.id))return;gotIds.add(m.id)}if(m.cmd==='clear'){queue.length=0;return}if(m.type==='__all'){fire('all',{});return}if(m.type)enqueue(fromEvent(m.type,m.event))}
 try{const bc=new BroadcastChannel('npsi-alerts');bc.onmessage=e=>receive(e.data)}catch(e){}
 addEventListener('message',e=>receive(e.data));
 addEventListener('storage',e=>{if(e.key==='npsi_alert_cmd'&&e.newValue){try{receive(JSON.parse(e.newValue))}catch(_){}}});
@@ -307,8 +309,8 @@ function setup(){
 const T=q.get('test');
 if(T!==null){
   const o={name:q.get('name')||q.get('test2')||undefined,n:q.get('n'),tier:q.get('tier'),msg:q.get('msg'),anon:q.get('anon')==='1'};
-  const run1=async()=>{if(T==='all'){for(const [k,x] of [['follow',{}],['sub',{}],['resub',{n:14,msg:'Love the streams'}],['gift',{n:10}],['bits',{n:25}],['bits',{n:500,msg:'great stream o7'}],['bits',{n:2500}],['bits',{n:10000}],['raid',{n:47}]])fire(k,{...x,name:o.name})}else fire(T||'follow',o)};
-  setTimeout(run1,q.get('freeze')?0:600);if(q.get('loop')==='1')setInterval(run1,(T==='all'?70:SECONDS+5)*1000);
+  const run1=()=>fire(T||'follow',o);
+  setTimeout(run1,q.get('freeze')?0:600);if(q.get('loop')==='1')setInterval(run1,(T==='all'?90:SECONDS+5)*1000);
   window.__ready=true;
 }else if(TOKEN&&CLIENT){live();chat()}
 else if(q.get('preview')==='1'){chat();window.__ready=true}   // control-page preview: no Twitch login, test commands only

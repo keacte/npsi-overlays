@@ -9,7 +9,7 @@
   CONTROL PAGE for npsi-alerts.html. Open it in a normal browser (or add it to OBS as a Custom Browser Dock).
   - The preview box runs the real alert overlay, so every button shows exactly what viewers would see (and plays the sound).
   - The buttons also broadcast to any alert browser source open in the SAME browser/OBS (BroadcastChannel). If your OBS source doesn't react,
-    type  !testalert follow|sub|resub|gift|bits|raid [name] [number]  in your own Twitch chat instead (broadcaster/mod only) – that always works.
+    type  !testalert all|follow|sub|resub|gift|bits|raid [name] [number]  in your own Twitch chat instead (broadcaster/mod only) – that always works.
   Options: ?alerts=npsi-alerts.html (path of the overlay)
 -->
 <style>
@@ -49,7 +49,7 @@ code{background:#1f1045;border:1px solid #5b2fb0;border-radius:4px;padding:1px 6
     </div>
     <div id="log"></div>
     <p class="note">The preview is the real overlay running in this page. Buttons also reach any alert source open in the same browser or OBS dock.
-      For your live OBS source, type in Twitch chat (broadcaster / mods only): <code>!testalert follow</code> · <code>!testalert sub Name</code> · <code>!testalert resub Name 12</code> · <code>!testalert gift Name 10</code> · <code>!testalert bits Name 1000</code> · <code>!testalert raid Name 50</code></p>
+      For your live OBS source, type in Twitch chat (broadcaster / mods only): <code>!testalert all</code> (everything) · <code>!testalert follow</code> · <code>!testalert sub Name</code> · <code>!testalert resub Name 12</code> · <code>!testalert gift Name 10</code> · <code>!testalert bits Name 1000</code> · <code>!testalert raid Name 50</code></p>
   </div>
   <div>
     <div class="card"><h2>NEW FOLLOWER <button data-k="follow">FIRE</button></h2>
@@ -98,7 +98,7 @@ function fire(k){const b=build(k);send({type:b[0],event:b[1]});log('sent: '+k+' 
 document.querySelectorAll('button[data-k]').forEach(b=>b.onclick=()=>fire(b.dataset.k));
 document.querySelectorAll('button[data-bits]').forEach(b=>b.onclick=()=>{$('b_n').value=b.dataset.bits;fire('bits')});
 $('clr').onclick=()=>{send({cmd:'clear'});log('queue cleared')};
-$('all').onclick=()=>{['follow','sub','resub','gift','bits','raid'].forEach((k,i)=>setTimeout(()=>fire(k),i*40));log('all six queued – they play one after another')};
+$('all').onclick=()=>{send({type:'__all'});log('every alert queued – they play one after another')};
 </script>
 </body>
 </html>
