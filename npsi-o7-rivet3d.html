@@ -359,7 +359,7 @@ function makeBot(name,style,tx){
   }
   const FULLH=()=>4.6*S;
   function dispose(){scene.remove(root);for(const k in fx){scene.remove(fx[k]);fx[k].geometry.dispose();fx[k].material.dispose()}scene.remove(bigH);bigH.geometry.dispose();bigH.material.dispose();hearts.forEach(m=>{scene.remove(m);m.geometry.dispose();m.material.dispose()});tag.remove();if(shipG){scene.remove(shipG);for(const e of eng){scene.remove(e.f);scene.remove(e.g);e.f.geometry.dispose();e.f.material.dispose();e.g.geometry.dispose();e.g.material.dispose()}}if(style==='beam')mat.dispose()}
-  return {evalAt,total,dispose,style,name,tx,segs};
+  return {evalAt,total,dispose,style,name,tx,segs,feet:()=>[B.footL,B.footR]};
 }
 
 // ---------------- dust for the run skid ----------------
@@ -448,6 +448,19 @@ function whump(){const a=ac();if(!a)return;const t=a.currentTime+.005;          
   const o=a.createOscillator(),og=a.createGain();o.type='sine';o.frequency.setValueAtTime(130,t);o.frequency.exponentialRampToValueAtTime(40,t+.35);og.gain.setValueAtTime(.6,t);og.gain.exponentialRampToValueAtTime(.001,t+.4);o.connect(og);og.connect(MASTER);o.start(t);o.stop(t+.45)}
 function splutter(){const a=ac();if(!a)return;let t=a.currentTime+.01;for(let i=0;i<5;i++){const n=a.createBufferSource(),lp=a.createBiquadFilter(),g=a.createGain();n.buffer=NOISE;lp.type='lowpass';lp.frequency.value=600+Math.random()*500;
   g.gain.setValueAtTime(.3-i*.04,t);g.gain.exponentialRampToValueAtTime(.001,t+.07);n.connect(lp);lp.connect(g);g.connect(MASTER);n.start(t);n.stop(t+.09);t+=.06+i*.035+Math.random()*.03}}
+// ---- footfalls: a metal "clunk" + tiny servo whirr, fired exactly when a foot lands (detected from the foot bones' real height) ----
+function footfall(vol,x,heavy){window.__steps&&window.__steps.push([performance.now(),heavy?2:1]);const a=ac();if(!a)return;const t=a.currentTime+.002,pan=a.createStereoPanner?a.createStereoPanner():null;
+  const out=pan||MASTER;if(pan){pan.pan.value=Math.max(-.7,Math.min(.7,(x/1920-.5)*1.4));pan.connect(MASTER)}
+  const o=a.createOscillator(),og=a.createGain();o.type='sine';o.frequency.setValueAtTime(heavy?120:170,t);o.frequency.exponentialRampToValueAtTime(48,t+.09);
+  og.gain.setValueAtTime(vol*(heavy?1.3:.9),t);og.gain.exponentialRampToValueAtTime(.001,t+(heavy?.2:.11));o.connect(og);og.connect(out);o.start(t);o.stop(t+.25);
+  for(const [fq,dc,gn] of [[900+Math.random()*250,.09,.55],[2300+Math.random()*500,.06,.35],[4100,.04,.18]]){            // ringing metal plate
+    const n=a.createBufferSource(),bp=a.createBiquadFilter(),g=a.createGain();n.buffer=NOISE;n.playbackRate.value=1+Math.random()*.3;bp.type='bandpass';bp.frequency.value=fq;bp.Q.value=8;
+    g.gain.setValueAtTime(vol*gn*(heavy?1.4:1),t);g.gain.exponentialRampToValueAtTime(.001,t+dc*(heavy?1.8:1));n.connect(bp);bp.connect(g);g.connect(out);n.start(t,Math.random()*.5);n.stop(t+dc*2+.02)}
+  const w=a.createBufferSource(),wb=a.createBiquadFilter(),wg=a.createGain();w.buffer=NOISE;wb.type='bandpass';wb.Q.value=5;wb.frequency.setValueAtTime(900,t+.03);wb.frequency.linearRampToValueAtTime(1500,t+.14);   // servo whirr right after the plant
+  wg.gain.setValueAtTime(0,t+.03);wg.gain.linearRampToValueAtTime(vol*.28,t+.06);wg.gain.exponentialRampToValueAtTime(.001,t+.16);w.connect(wb);wb.connect(wg);wg.connect(out);w.start(t+.03);w.stop(t+.2)}
+function scrape(x,dur){const a=ac();if(!a)return;const t=a.currentTime+.005,n=a.createBufferSource(),bp=a.createBiquadFilter(),g=a.createGain();n.buffer=NOISE;n.loop=true;
+  bp.type='bandpass';bp.Q.value=1.2;bp.frequency.setValueAtTime(3200,t);bp.frequency.exponentialRampToValueAtTime(700,t+dur);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.22,t+.04);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+  n.connect(bp);bp.connect(g);g.connect(MASTER);n.start(t);n.stop(t+dur+.05)}
 function botSound(b,t,s,seg,dt){
   const k=b.snd||(b.snd={arr:false,tag:false,bye:false,nextServo:0,nextBabble:3+Math.random()*2,lastX:s.x});
   if(!k.arr){k.arr=true;r2(4,.2)}
@@ -458,12 +471,21 @@ function botSound(b,t,s,seg,dt){
   }
   if(seg.tag&&!k.tag){k.tag=true;hello()}
   if(k.tag&&!seg.tag&&!k.bye){k.bye=true;bye()}
-  const moving=Math.abs(s.x-k.lastX)/Math.max(dt,.001)>60;k.lastX=s.x;
-  if(moving&&b.style!=='fly'&&t>=k.nextServo){servo(.06+Math.random()*.03);k.nextServo=t+.28+Math.random()*.22}
+  k.lastX=s.x;
+  if(b.style!=='fly'){                       // footfalls from the real foot heights (hysteresis: lifted above 38, planted below 25)
+    const v=k.v||(k.v=new THREE.Vector3()),fs=b.feet(),hit=[];
+    fs.forEach((bn,i)=>{bn.getWorldPosition(v);const y=v.y,st=k.f||(k.f=[{up:false},{up:false}]);
+      if(y>38)st[i].up=true;else if(y<25&&st[i].up&&s.y<60){st[i].up=false;hit.push(i)}});
+    if(hit.length&&t-(k.lastStep||-1)<.14)hit.length=0;else if(hit.length)k.lastStep=t;   // never a machine-gun of clunks when he settles
+    if(hit.length===2)footfall(.34,s.x,true);                                   // both feet at once = a landing
+    else if(hit.length===1)footfall(b.style==='run'||b.style==='slide'?.26:.2,s.x,false);
+    if(seg.skid&&!k.skid){k.skid=true;scrape(s.x,.7)}
+  }
+  if(seg.tag&&!k.arm){k.arm=true;servo(.09)}                                    // arm whirr as the wave starts
   if(seg.tag&&t>=k.nextBabble){babble(2+Math.floor(Math.random()*3),.16);k.nextBabble=t+1.6+Math.random()*1.8}   // chatters while waving
   else if(!seg.tag&&t>=k.nextBabble){babble(2,.13);k.nextBabble=t+2.5+Math.random()*2}
 }
-window.__rivetSound={hello,bye,babble,r2,mumble,servo,chirp,whistle,ac};
+window.__rivetSound={hello,bye,babble,r2,mumble,servo,chirp,whistle,ac,footfall,scrape};window.__steps=[];
 
 // ---------------- main loop ----------------
 let last=performance.now();
