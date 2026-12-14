@@ -6,7 +6,7 @@
 import numpy as np, subprocess, sys, os
 from scipy import signal
 from scipy.io import wavfile
-sr=44100; DUR=15.6; N=int(DUR*sr); rng=np.random.default_rng(7)
+sr=44100; DUR=25.0; N=int(DUR*sr); rng=np.random.default_rng(7)
 T=np.arange(N)/sr
 T1,TB=4.3,6.2
 L=np.zeros(N); Rr=np.zeros(N)
@@ -96,7 +96,7 @@ def crackle(t0,t1,r0,r1,g0,g1,pan_fn=None):
             n=int(rng.uniform(.12,.4)*sr); put(sweep_lp(white(n),1800,200,20)*env(n,.02,n/sr/3)*.6,t,pan_at(t),gg*.5)   # flare-up whoosh
 crackle(1.1,T1,6,45,.05,.18)
 crackle(T1,TB,55,80,.14,.2)
-crackle(TB+.3,DUR-.1,90,22,.24,.07)
+crackle(TB+.3,DUR-1,90,6,.24,.02)
 
 # ---------- 3. explosions ----------
 def pop(t,k):
@@ -187,7 +187,8 @@ fly=load(FLY,tempo=.8,lpf=9000)
 lay(fly,0.0,.55,fin=.6,fout=.15,ramp=([0,1.5,3.2,T1],[.25,.4,.75,1.0]))
 # b) deep rumble bed: flyby slowed 2.2x and dropped an octave, low-passed – sits under the whole thing
 bed=load(FLY,tempo=.45,semis=-12,lpf=500)
-lay(bed,0.3,.9,fin=1.5,fout=2.5,ramp=([0,T1,TB,TB+3,DUR],[.2,.5,1.0,.7,.2]))
+bed=np.concatenate([bed,bed[:,::-1]],1)
+lay(bed,0.3,.9,fin=1.5,fout=6,ramp=([0,T1,TB,TB+3,TB+12,DUR],[.2,.5,1.0,.7,.35,.0]))
 # c) impact: plane-crash recording, hit lands on T1 (its first blast is ~0.35 s in)
 imp=load(CRA,tempo=1.0)
 lay(imp,T1-.38,.8,fin=.02,fout=.8)
@@ -204,7 +205,8 @@ crk=load(CRA,tempo=1.0,semis=-2,hpf=250)
 lay(crk,TB-.36,.45,fin=.01,fout=.6,pan=.25)
 # f) burning wreck: flyby stretched 3x, filtered to a crackly roar that dies away
 wreck=load(FLY,tempo=.34,semis=-4,lpf=1800,hpf=60)
-lay(wreck,TB+.6,.5,fin=1.2,fout=3.5,ramp=([TB,TB+4,DUR],[1,.55,.15]))
+wreck=np.concatenate([wreck,wreck[:,::-1],wreck],1)
+lay(wreck,TB+.6,.5,fin=1.2,fout=8,ramp=([TB,TB+4,TB+10,DUR],[1,.55,.25,.0]))
 
 # ---------- 5. master ----------
 def master(x): x=hp(x,22,2); x=np.tanh(x*1.15)/np.tanh(1.15); return x
