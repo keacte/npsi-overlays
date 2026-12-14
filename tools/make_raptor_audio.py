@@ -160,11 +160,57 @@ wl=signal.fftconvolve(L,irL)[:N]*.0025; wr=signal.fftconvolve(Rr,irR)[:N]*.0025
 tail=np.clip(T/TB,0,1)                                                       # more air once things start blowing up
 L2=L+wl*(0.3+.9*tail); R2=Rr+wr*(0.3+.9*tail)
 
+# ---------- 4b. real recordings (audio/src/*.mp3, the user's files) layered over the synthesised bed ----------
+SRC=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','audio','src')
+def load(name,tempo=1.0,semis=0.0,lpf=None,hpf=None):
+    """decode, time-stretch (rubberband, pitch-preserving) and optionally pitch-shift/filter; returns (2,n) float"""
+    fl=[]
+    if tempo!=1.0 or semis: fl.append(f'rubberband=tempo={tempo}:pitch={2**(semis/12)}:transients=smooth')
+    if hpf: fl.append(f'highpass=f={hpf}')
+    if lpf: fl.append(f'lowpass=f={lpf}')
+    cmd=['ffmpeg','-loglevel','error','-i',os.path.join(SRC,name),'-ar',str(sr),'-ac','2']
+    if fl: cmd+=['-af',','.join(fl)]
+    raw=subprocess.run(cmd+['-f','f32le','-'],capture_output=True,check=True).stdout
+    return np.frombuffer(raw,np.float32).reshape(-1,2).T.copy()
+def lay(x,t0,gain,fin=.05,fout=.3,pan=0.0,ramp=None):
+    n=x.shape[1]; i=int(t0*sr); lo=max(0,-i)
+    x=x[:,lo:]; i=max(i,0); n=min(x.shape[1],N-i); x=x[:,:n].copy()
+    e=np.ones(n); a=int(fin*sr); b=int(fout*sr)
+    if a>0: e[:a]*=np.linspace(0,1,min(a,n))[:min(a,n)]
+    if b>0 and n>b: e[-b:]*=np.linspace(1,0,b)
+    if ramp is not None: e*=np.interp(np.arange(n)/sr,ramp[0],ramp[1])
+    SL[i:i+n]+=x[0]*e*gain*(1-max(pan,0)); SR[i:i+n]+=x[1]*e*gain*(1+min(pan,0))
+SL=np.zeros(N); SR=np.zeros(N)
+FLY='flyby-explosion.mp3'; CRA='plane-crash-fireball.mp3'
+# a) dive: flyby stretched ~1.25x over the descent, swelling in toward impact
+fly=load(FLY,tempo=.8,lpf=9000)
+lay(fly,0.0,.55,fin=.6,fout=.15,ramp=([0,1.5,3.2,T1],[.25,.4,.75,1.0]))
+# b) deep rumble bed: flyby slowed 2.2x and dropped an octave, low-passed – sits under the whole thing
+bed=load(FLY,tempo=.45,semis=-12,lpf=500)
+lay(bed,0.3,.9,fin=1.5,fout=2.5,ramp=([0,T1,TB,TB+3,DUR],[.2,.5,1.0,.7,.2]))
+# c) impact: plane-crash recording, hit lands on T1 (its first blast is ~0.35 s in)
+imp=load(CRA,tempo=1.0)
+lay(imp,T1-.38,.8,fin=.02,fout=.8)
+# d) the same crash slowed 1.6x and low-passed for a heavy, longer ground-scrape / cook-off roll
+slow=load(CRA,tempo=.62,lpf=2500)
+lay(slow,T1+.05,.55,fin=.05,fout=1.2,pan=-.2)
+# e) big explosion: crash recording stretched 1.5x, dropped 5 semitones, hitting at TB …
+big=load(CRA,tempo=.66,semis=-5,lpf=6500)
+lay(big,TB-.5,1.0,fin=.02,fout=1.5)
+# … plus a very slow, very low copy for the sub weight, and a fresh unstretched copy for the crack
+sub=load(CRA,tempo=.4,semis=-12,lpf=220)
+lay(sub,TB-.35,1.1,fin=.02,fout=2.5)
+crk=load(CRA,tempo=1.0,semis=-2,hpf=250)
+lay(crk,TB-.36,.45,fin=.01,fout=.6,pan=.25)
+# f) burning wreck: flyby stretched 3x, filtered to a crackly roar that dies away
+wreck=load(FLY,tempo=.34,semis=-4,lpf=1800,hpf=60)
+lay(wreck,TB+.6,.5,fin=1.2,fout=3.5,ramp=([TB,TB+4,DUR],[1,.55,.15]))
+
 # ---------- 5. master ----------
 def master(x): x=hp(x,22,2); x=np.tanh(x*1.15)/np.tanh(1.15); return x
-L2,R2=master(L2),master(R2)
+L2,R2=master(L2*.55+SL*.9),master(R2*.55+SR*.9)
 pk=max(np.abs(L2).max(),np.abs(R2).max()); L2/=pk; R2/=pk
-fade=np.minimum(1,(DUR-T)/1.0); L2*=fade*.93; R2*=fade*.93
+fade=np.minimum(1,(DUR-T)/1.0); L2*=fade*.84; R2*=fade*.84
 out=np.stack([L2,R2],1).astype(np.float32)
 wav='/tmp/raptor_crash.wav'; wavfile.write(wav,sr,(out*32767).astype(np.int16))
 dest=sys.argv[1] if len(sys.argv)>1 else os.path.join(os.path.dirname(__file__),'..','audio','raptor-crash.mp3')
