@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-14T05:27:28.679Z",
+ "updated": "2026-12-14T23:12:34.306Z",
  "fleets": [
   {
    "id": 5869,
@@ -45,7 +45,7 @@
    "staging": "Dodixie",
    "time": "2026-12-14T16:00:00+00:00",
    "end": "2026-12-14T18:00:00+00:00",
-   "ended": false,
+   "ended": true,
    "hostImage": "/providers/2026/10/28/spectre-fleet-49100b7f.webp",
    "logo": "logos/spectre-fleet-49100b7f.webp"
   },
@@ -57,7 +57,7 @@
    "staging": "Egghelende",
    "time": "2026-12-14T19:00:00+00:00",
    "end": "2026-12-14T21:00:00+00:00",
-   "ended": false,
+   "ended": true,
    "hostImage": "/providers/2026/10/28/deutsche-public-fleet-6f7b2484.webp",
    "logo": "logos/deutsche-public-fleet-6f7b2484.webp"
   },
@@ -69,7 +69,7 @@
    "staging": "Jita",
    "time": "2026-12-14T19:00:00+00:00",
    "end": "2026-12-14T21:00:00+00:00",
-   "ended": false,
+   "ended": true,
    "hostImage": "/providers/2026/10/28/unaligned-b9fb97d2.webp",
    "logo": "logos/unaligned-b9fb97d2.webp"
   },
@@ -144,6 +144,18 @@
    "ended": false,
    "hostImage": "/providers/2026/10/28/tooters-c50d1eb7.webp",
    "logo": "logos/tooters-c50d1eb7.webp"
+  },
+  {
+   "id": 5872,
+   "name": "E war only on the pod",
+   "host": "Spectre Fleet",
+   "fc": "Ahmya Hina",
+   "staging": "Dodixie",
+   "time": "2026-12-19T16:00:00+00:00",
+   "end": "2026-12-19T18:00:00+00:00",
+   "ended": false,
+   "hostImage": "/providers/2026/10/28/spectre-fleet-49100b7f.webp",
+   "logo": "logos/spectre-fleet-49100b7f.webp"
   },
   {
    "id": 5841,
