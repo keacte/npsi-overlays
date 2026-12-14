@@ -427,13 +427,39 @@ function servo(vol){const a=ac();if(!a)return;const t=a.currentTime+.005;       
   const fq=700+Math.random()*900;bp.frequency.setValueAtTime(fq,t);bp.frequency.linearRampToValueAtTime(fq*1.5,t+.14);
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime((vol||.07),t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.16);n.connect(bp);bp.connect(g);g.connect(MASTER);n.start(t);n.stop(t+.2);
   const o=a.createOscillator(),og=a.createGain();o.type='sine';o.frequency.setValueAtTime(95,t);o.frequency.exponentialRampToValueAtTime(55,t+.07);og.gain.setValueAtTime((vol||.07)*1.6,t);og.gain.exponentialRampToValueAtTime(.001,t+.09);o.connect(og);og.connect(MASTER);o.start(t);o.stop(t+.1)}
+// ---- jetpack: continuous thrust roar + hiss + low rumble that follows the flame amount, with a "whump" ignition and a splutter on cut-off ----
+function jetStart(){const a=ac();if(!a)return null;
+  const n=a.createBufferSource();n.buffer=NOISE;n.loop=true;n.playbackRate.value=.9;
+  const lo=a.createBiquadFilter(),hi=a.createBiquadFilter(),g=a.createGain();lo.type='lowpass';lo.frequency.value=700;hi.type='highpass';hi.frequency.value=90;
+  const n2=a.createBufferSource();n2.buffer=NOISE;n2.loop=true;n2.playbackRate.value=1.7;const bp=a.createBiquadFilter(),g2=a.createGain();bp.type='bandpass';bp.frequency.value=3200;bp.Q.value=.7;      // hiss
+  const rb=a.createOscillator(),rg=a.createGain(),rl=a.createBiquadFilter();rb.type='sawtooth';rb.frequency.value=48;rl.type='lowpass';rl.frequency.value=220;                                          // rumble
+  const fl=a.createOscillator(),flg=a.createGain();fl.frequency.value=23;flg.gain.value=.25;fl.connect(flg);flg.connect(g.gain);                                                                  // thrust flutter
+  const pan=a.createStereoPanner?a.createStereoPanner():null;
+  n.connect(hi);hi.connect(lo);lo.connect(g);n2.connect(bp);bp.connect(g2);rb.connect(rl);rl.connect(rg);g.gain.value=0;g2.gain.value=0;rg.gain.value=0;
+  const out=pan||MASTER;g.connect(out);g2.connect(out);rg.connect(out);if(pan)pan.connect(MASTER);
+  [n,n2,rb,fl].forEach(x=>x.start());
+  return {g,g2,rg,lo,bp,rb,pan,n,n2,fl,
+    set(th,x){const t=a.currentTime;th=Math.max(0,th);g.gain.setTargetAtTime(.55*th,t,.06);g2.gain.setTargetAtTime(.16*th,t,.06);rg.gain.setTargetAtTime(.5*th,t,.08);
+      lo.frequency.setTargetAtTime(500+900*th,t,.08);bp.frequency.setTargetAtTime(2200+1800*th,t,.08);rb.frequency.setTargetAtTime(42+30*th,t,.1);if(pan)pan.pan.setTargetAtTime(Math.max(-.7,Math.min(.7,(x/1920-.5)*1.4)),t,.1)},
+    stop(){const t=a.currentTime;g.gain.setTargetAtTime(0,t,.05);g2.gain.setTargetAtTime(0,t,.05);rg.gain.setTargetAtTime(0,t,.05);setTimeout(()=>{[n,n2,rb,fl].forEach(x=>{try{x.stop()}catch(e){}})},400)}}}
+function whump(){const a=ac();if(!a)return;const t=a.currentTime+.005;                                       // ignition
+  const n=a.createBufferSource(),lp=a.createBiquadFilter(),g=a.createGain();n.buffer=NOISE;lp.type='lowpass';lp.frequency.setValueAtTime(2500,t);lp.frequency.exponentialRampToValueAtTime(250,t+.45);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.7,t+.03);g.gain.exponentialRampToValueAtTime(.001,t+.5);n.connect(lp);lp.connect(g);g.connect(MASTER);n.start(t);n.stop(t+.55);
+  const o=a.createOscillator(),og=a.createGain();o.type='sine';o.frequency.setValueAtTime(130,t);o.frequency.exponentialRampToValueAtTime(40,t+.35);og.gain.setValueAtTime(.6,t);og.gain.exponentialRampToValueAtTime(.001,t+.4);o.connect(og);og.connect(MASTER);o.start(t);o.stop(t+.45)}
+function splutter(){const a=ac();if(!a)return;let t=a.currentTime+.01;for(let i=0;i<5;i++){const n=a.createBufferSource(),lp=a.createBiquadFilter(),g=a.createGain();n.buffer=NOISE;lp.type='lowpass';lp.frequency.value=600+Math.random()*500;
+  g.gain.setValueAtTime(.3-i*.04,t);g.gain.exponentialRampToValueAtTime(.001,t+.07);n.connect(lp);lp.connect(g);g.connect(MASTER);n.start(t);n.stop(t+.09);t+=.06+i*.035+Math.random()*.03}}
 function botSound(b,t,s,seg,dt){
   const k=b.snd||(b.snd={arr:false,tag:false,bye:false,nextServo:0,nextBabble:3+Math.random()*2,lastX:s.x});
   if(!k.arr){k.arr=true;r2(4,.2)}
+  if(b.style==='fly'){                      // jetpack sound, not footsteps
+    const th=s.flame||0;
+    if(th>.05&&!k.jet){k.jet=jetStart();whump()}
+    if(k.jet){k.jet.set(th,s.x);if(th<.05&&k.jetOn){k.jet.stop();k.jet=null;k.jetOn=false;splutter()}else if(th>=.05)k.jetOn=true}
+  }
   if(seg.tag&&!k.tag){k.tag=true;hello()}
   if(k.tag&&!seg.tag&&!k.bye){k.bye=true;bye()}
   const moving=Math.abs(s.x-k.lastX)/Math.max(dt,.001)>60;k.lastX=s.x;
-  if(moving&&t>=k.nextServo){servo(.06+Math.random()*.03);k.nextServo=t+.28+Math.random()*.22}
+  if(moving&&b.style!=='fly'&&t>=k.nextServo){servo(.06+Math.random()*.03);k.nextServo=t+.28+Math.random()*.22}
   if(seg.tag&&t>=k.nextBabble){babble(2+Math.floor(Math.random()*3),.16);k.nextBabble=t+1.6+Math.random()*1.8}   // chatters while waving
   else if(!seg.tag&&t>=k.nextBabble){babble(2,.13);k.nextBabble=t+2.5+Math.random()*2}
 }
@@ -447,7 +473,7 @@ function tick(now){
   for(let i=bots.length-1;i>=0;i--){
     const b=bots[i];const t=(now-b.t0)/1000;
     if(b.freeze!==undefined){b.evalAt(b.freeze)}
-    else if(t>=b.total){b.dispose();bots.splice(i,1);b.onDone&&b.onDone();continue}
+    else if(t>=b.total){if(b.snd&&b.snd.jet){b.snd.jet.stop();b.snd.jet=null}b.dispose();bots.splice(i,1);b.onDone&&b.onDone();continue}
     else{const s=b.evalAt(t);
       const seg=(()=>{let lt=t;for(const sg of b.segs){if(lt<=sg.d)return sg;lt-=sg.d}return b.segs[b.segs.length-1]})();
       botSound(b,t,s,seg,dt);
