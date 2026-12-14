@@ -36,6 +36,17 @@ def sweep_bp(x,c0,c1,bw=.5,blocks=80):
         if zi is None: zi=np.zeros((sos.shape[0],2))
         out[k:k+bs],zi=signal.sosfilt(sos,x[k:k+bs],zi=zi)
     return out
+def modal(n,freqs,decays,amps,exc_ms=3):
+    ex=np.zeros(n); m=int(sr*exc_ms/1000); ex[:m]=rng.standard_normal(m)*np.hanning(m)
+    out=np.zeros(n); tt=np.arange(n)/sr
+    for fq,dc,a in zip(freqs,decays,amps):
+        r=np.exp(-1/(dc*sr)); w=2*np.pi*fq/sr
+        out+=a*signal.lfilter([np.sin(w)],[1,-2*r*np.cos(w),r*r],ex)
+    return out/(np.abs(out).max()+1e-9)
+def metal(n,base=None,dmul=1.0):
+    base=base or rng.uniform(180,1400)
+    ratios=np.array([1,2.32,3.9,5.7,7.4,9.6,12.1])*rng.uniform(.93,1.07,7)
+    return modal(n,base*ratios,rng.uniform(.04,.5,7)*dmul,rng.uniform(.3,1,7)/np.arange(1,8)**.5)
 def env(n,att,tau): t=np.arange(n)/sr; return np.minimum(t/max(att,1e-4),1)*np.exp(-t/tau)
 def smooth(x,ms): k=int(sr*ms/1000); return np.convolve(x,np.ones(k)/k,'same')
 def rand_gate(t0,t1,p_off0,p_off1,seg=(.04,.2)):
@@ -57,7 +68,7 @@ turb*=0.6+0.4*np.sin(2*np.pi*31*T)                                              
 turb=lp(turb,5200)
 roar=bp(white(N),250,3200)*(.6+.4*gate)
 lev=np.clip(.22+.78*(T/T1)**1.4,0,1)*fl
-eng=(turb*.16*gate+roar*.55*gate)*lev
+eng=(turb*.05*gate+roar*.85*gate)*lev
 rumble=lp(white(N),160,2)*gate*lev*1.2
 wind=hp(white(N),1400,2)*(np.clip(T/T1,0,1)**2.4)*fl*.22
 wind=smooth(wind,3)+hp(white(N),3500,2)*(np.clip(T/T1,0,1)**3)*fl*.08
@@ -65,7 +76,7 @@ pan_arr=np.array([pan_at(t) for t in T[::441]]); pan_arr=np.interp(T,T[::441],pa
 putv(eng+rumble,pan_arr,1.0); putv(wind,pan_arr,1.0)
 # spool-down whine after the engines tear off
 t0=T1; n=int(1.1*sr); tt=np.arange(n)/sr; fw=380*np.exp(-tt/.45)+60
-wh=np.sin(2*np.pi*np.cumsum(fw)/sr)*np.exp(-tt/.4)*.18; put(wh,t0,.2)
+wh=sweep_bp(white(n),1500,160,.06)*np.exp(-tt/.4)*.6; put(wh,t0,.2)
 # compressor-stall bangs where the engine drops out
 prev=1
 for i in range(int(1.2*sr),int(T1*sr),int(.01*sr)):
@@ -100,17 +111,24 @@ for t,k in [(.9,.45),(1.8,.5),(2.7,.75),(3.4,.85),(T1+.5,.5),(4.8,.55),(5.45,.7)
 n=int(1.6*sr); tt=np.arange(n)/sr
 imp=sweep_lp(white(n),5000,180,60)*env(n,.002,.14)*1.0
 imp+=np.sin(2*np.pi*np.cumsum(68*np.exp(-tt/.25)+26)/sr)*env(n,.004,.45)*1.1
-for _ in range(14):                                                    # ringing metal
-    fq=rng.uniform(260,4200); imp+=np.sin(2*np.pi*fq*tt+rng.uniform(0,6))*np.exp(-tt/rng.uniform(.12,.55))*rng.uniform(.03,.09)
+for b0 in (140,310,520,880): imp+=metal(n,b0,1.8)*.12                          # hull ringing (struck-metal modes)
+imp+=np.sign(white(n))*lp(white(n),2500)*env(n,.001,.05)*.25                         # crunch
 put(imp,T1,0.1,.95)
 n=int(1.05*sr); tt=np.arange(n)/sr                                      # scrape along the ground (stick-slip)
 sc=sweep_bp(white(n),3600,1100,.9)*(.55+.45*np.sin(2*np.pi*38*tt+3*np.sin(2*np.pi*5*tt)))*np.exp(-tt/.6)
-sq=(np.sin(2*np.pi*np.cumsum(1900-1000*tt/1.05+60*np.sin(2*np.pi*9*tt))/sr)*.05+np.sin(2*np.pi*np.cumsum(2850-1500*tt/1.05)/sr)*.025)*np.exp(-tt/.5)
+sq=sweep_bp(white(n),2600,1200,.08)*np.exp(-tt/.5)*.9
 put(sc*.5+sq,T1+.03,.15,.9)
 for _ in range(34):                                                     # clanks and bits skittering
     t=T1+rng.uniform(.1,1.6); n=int(.35*sr); tt2=np.arange(n)/sr; fq=rng.uniform(300,3800)
-    put((np.sin(2*np.pi*fq*tt2)+.5*np.sin(2*np.pi*fq*2.76*tt2))*np.exp(-tt2/rng.uniform(.03,.16))*rng.uniform(.03,.12)+hp(white(n),2000,2)*env(n,.0005,.01)*.05,t,rng.uniform(-.2,.6))
+    put(metal(n,fq,.5)*rng.uniform(.04,.2)+hp(white(n),2000,2)*env(n,.0005,.01)*.06,t,rng.uniform(-.2,.6))
 
+# tearing metal: granular comb-filtered noise
+n=int(1.4*sr); tt=np.arange(n)/sr; g=np.abs(smooth(white(n),6))
+tear=lp(hp(white(n)*(g/g.max())**1.5,300),3800)*np.exp(-tt/.7)
+d=int(sr/rng.uniform(180,260)); tear=tear+0.7*np.roll(tear,d); put(tear*1.6,T1+.02,.1,.8)
+for _ in range(60):                                                  # glass / small shards
+    t=T1+rng.uniform(.05,2.2); n=int(.25*sr)
+    put(modal(n,rng.uniform(2500,7500,4),rng.uniform(.01,.06,4),[1,.7,.5,.4],1)*rng.uniform(.02,.1),t,rng.uniform(-.7,.9))
 # the big one
 def boom(t,k=1.0):
     n=int(8*sr); tt=np.arange(n)/sr; pan=.2
@@ -122,19 +140,21 @@ def boom(t,k=1.0):
     crumple=sweep_lp(white(n),3000,300,60)*np.minimum(tt/.08,1)*np.exp(-tt/.7)*(.6+.4*np.sin(2*np.pi*14*tt))*.5
     put((crack*.9+blast+sub+rum+roll+crumple)*k,t,pan,.95)
 boom(TB); boom(TB+.34,.4); boom(TB+.78,.25)
+for dl,k in ((.55,.18),(1.15,.1),(1.9,.06)):                       # slap-back off the surroundings
+    n=int(3*sr); tt=np.arange(n)/sr; put(lp(white(n),400,3)*np.exp(-tt/.5)*np.minimum(tt/.02,1)*k*3,TB+dl,rng.uniform(-.6,.6))
 # debris falling around afterwards
 t=TB+.5
 while t<TB+5.5:
     t+=rng.exponential(.045+.05*(t-TB)); n=int(.5*sr); tt=np.arange(n)/sr
     if rng.random()<.55:
-        fq=rng.uniform(350,3600); s=(np.sin(2*np.pi*fq*tt)+.4*np.sin(2*np.pi*fq*2.4*tt))*np.exp(-tt/rng.uniform(.03,.2))*.1
+        s=metal(n,rng.uniform(250,3000),.6)*.14
     else:
         fq=rng.uniform(70,220); s=np.sin(2*np.pi*np.cumsum(fq*np.exp(-tt/.05)+40)/sr)*np.exp(-tt/.08)*.2+lp(white(n),600)*env(n,.001,.03)*.2
     put(s*(1-(t-TB)/6.5),t,rng.uniform(-.8,.9),1.0)
 
 # ---------- 4. room / air: synthetic stereo reverb on a share of the mix ----------
-ir_n=int(2.2*sr); tt=np.arange(ir_n)/sr
-irL=white(ir_n)*np.exp(-tt/.55); irR=white(ir_n)*np.exp(-tt/.55); irL=lp(irL,5000,2); irR=lp(irR,5000,2)
+ir_n=int(3.2*sr); tt=np.arange(ir_n)/sr
+irL=white(ir_n)*np.exp(-tt/.8); irR=white(ir_n)*np.exp(-tt/.8); irL=lp(irL,5000,2); irR=lp(irR,5000,2)
 irL[:int(.02*sr)]=0; irR[:int(.02*sr)]=0
 wl=signal.fftconvolve(L,irL)[:N]*.0025; wr=signal.fftconvolve(Rr,irR)[:N]*.0025
 tail=np.clip(T/TB,0,1)                                                       # more air once things start blowing up
