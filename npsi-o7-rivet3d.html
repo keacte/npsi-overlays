@@ -486,8 +486,8 @@ function scrape(x,dur,when){const a=ac();if(!a)return;const t=Math.max(a.current
 const SYNC=(+q.get('sync')||0)/1000;
 function planSounds(b){
   const a=ac();if(!a||b.freeze!==undefined)return;
-  const v=new THREE.Vector3(),DT=1/100,n=Math.ceil(b.total/DT),fy=[[],[]],X=[],SY=[];
-  for(let i=0;i<=n;i++){const s=b.evalAt(i*DT);b.feet().forEach((bn,k)=>{bn.getWorldPosition(v);fy[k].push(v.y)});X.push(s.x);SY.push(s.y)}
+  const v=new THREE.Vector3(),DT=1/100,n=Math.ceil(b.total/DT),fy=[[],[]],fx=[[],[]],X=[],SY=[];
+  for(let i=0;i<=n;i++){const s=b.evalAt(i*DT);b.feet().forEach((bn,k)=>{bn.getWorldPosition(v);fy[k].push(v.y);fx[k].push(v.x)});X.push(s.x);SY.push(s.y)}
   b.evalAt((performance.now()-b.t0)/1000);
   const base=a.currentTime-(performance.now()-b.t0)/1000+SYNC;                  // animation t=0 expressed on the audio clock
   if(b.style!=='fly'){
@@ -497,7 +497,17 @@ function planSounds(b){
         if(y[i]>40)up=true;
         if(up&&SY[i]<70&&y[i]<=y[i-1]&&y[i]<=y[i+1]&&y[i]<30){        // foot has stopped coming down = it is on the floor …
           let j=i;while(j>0&&y[j-1]-y[i]<3.5&&y[j-1]>=y[j])j--;         // … walk back to the first frame within 3.5 px of the floor = the touch-down
-          hits.push({t:j*DT,x:X[j]});up=false}}}
+          hits.push({t:j*DT,x:X[j],k});up=false}}}
+    // A foot that is still swinging forward while it passes the floor has not "landed" yet: the real impact is the instant it stops moving across the ground
+    // (heel-strike). Find those instants from the foot's world-speed and snap the height-based guess to them when one follows within 0.32 s.
+    const spd=(k,i)=>Math.abs(fx[k][Math.min(fx[k].length-1,i+4)]-fx[k][Math.max(0,i-4)])/(8*DT),plant=[];
+    for(let k=0;k<2;k++){let moving=false,i=4;while(i<fx[k].length-12){const sp=spd(k,i);
+      if(sp>180)moving=true;
+      else if(moving&&sp<90&&fy[k][i]<30&&SY[i]<70){let m=0;while(i+m<fx[k].length-5&&spd(k,i+m)<110&&fy[k][i+m]<34)m++;
+        if(m>=6){plant.push({t:i*DT,x:X[i],k});moving=false;i+=m;continue}}
+      i++}}
+    for(const h of hits){const p=plant.find(p=>p.k===h.k&&p.t>=h.t-.2&&p.t-h.t<.32);if(p){h.t=p.t;h.x=p.x;p.used=true}}
+    for(const p of plant)if(!p.used&&!hits.some(h=>h.k===p.k&&Math.abs(h.t-p.t)<.32))hits.push({t:p.t,x:p.x,k:p.k});
     hits.sort((p,q)=>p.t-q.t);
     const out=[];for(const h of hits){const l=out[out.length-1];if(l&&h.t-l.t<.07){l.heavy=true;continue}if(l&&h.t-l.t<.13)continue;out.push({t:h.t,x:h.x,heavy:false})}
     // jumps: a spring push-off sound when he leaves the floor and a landing thud (scaled by the jump height) when he comes down
