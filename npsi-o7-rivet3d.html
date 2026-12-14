@@ -6,13 +6,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
 <!--
-  Someone types "o7" in your Twitch chat and RIVET (the 3D robot) arrives from the LEFT, waves, and leaves. Each visit uses one of four styles:
+  Someone types "o7" in your Twitch chat and RIVET (the 3D robot) arrives from the LEFT, waves, and leaves. Each visit uses one of seven styles:
      walk = walks in and waves, then runs out                          jump = hops, steps and jumps in, waves, then runs out
      run  = dashes in, skids to a stop, waves, then runs out           fly  = jet flames from his feet, flies in, waves, flies out
+     dance = struts in, does a dance with a spin finish, runs out      salute = marches in, snaps a salute, runs out          slide = runs in and knee-slides to a stop, waves, runs out
   1920x1080 OBS browser source, transparent. Keep "Shutdown source when not visible" UNticked so it stays connected to chat.
-  Options:  ?channel=funinc  ?seconds=5 (wave time)  ?max=3  ?cooldown=8 (per user)  ?gap=10 (at most one robot every N seconds)  ?style=walk|jump|run|fly (lock one)
+  Options:  ?channel=funinc  ?seconds=5 (wave time)  ?max=3  ?cooldown=8 (per user)  ?gap=10 (at most one robot every N seconds)  ?style=walk|jump|run|fly|dance|salute|slide (lock one)
             ?exit=left|right (which way he leaves, default left)  ?body=ffffff (body colour)  ?visor=9333ea (visor colour)  ?scale=96 (size)
-  Preview:  ?demo=1 (cycles all four styles)    ?test=SomeViewer&style=fly (one robot, repeating)
+  Preview:  ?demo=1 (cycles all the styles)    ?test=SomeViewer&style=fly (one robot, repeating)
 -->
 <style>
 :root{--steel:#a65cff}
@@ -47,7 +48,7 @@ const STAY=Math.max(2,parseFloat(q.get('seconds'))||5), MAX=Math.max(1,parseInt(
       COOL=Math.max(0,q.get('cooldown')!==null?parseFloat(q.get('cooldown')):8),
       GAP=Math.max(0,q.get('gap')!==null?parseFloat(q.get('gap')):10);
 const EXIT_RIGHT=(q.get('exit')||'').toLowerCase()==='right';
-const STYLES=['walk','jump','run','fly'];
+const STYLES=['walk','jump','run','fly','dance','salute','slide'];
 const LOCK=STYLES.includes((q.get('style')||'').toLowerCase())?q.get('style').toLowerCase():null;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 if(q.get('bg'))document.documentElement.style.background=document.body.style.background='#'+q.get('bg');
@@ -128,6 +129,7 @@ function idleLegs(P){P.hpL=P.hpR=P.knL=P.knR=P.ftL=P.ftR=0}
 
 // ---------------- timelines (pure functions of time => seekable) ----------------
 const YR=Math.PI/2-.45;                       // facing right, three-quarter view
+const SAL={ab:1.05,sw:.95,wv:2.0,el:0},KN={drop:1.36,hp:.15,kn:1.72,ft:-.9};
 const WALK_V=280,RUN_V=900,WALK_W=6.2,RUN_W=14;
 function exitSeg(segs,tx,face){ // turn away, then run out
   const yl=EXIT_RIGHT?YR:-YR,xe=EXIT_RIGHT?W+320:-320;
@@ -162,6 +164,43 @@ const TL={
     segs.push({d:.75,skid:true,f:(u,lt,s,P)=>{s.x=lerp(x1,tx,eout(u,2.4));s.yaw=YR;const g=1-ease(Math.min(1,u*1.6));const c=crouchLeg(.12);
       P.hpL=lerp(.9,.85,u);P.hpR=lerp(.9,.55,u);P.knL=.15+.35*g;P.knR=.3;P.ftL=.35;P.ftR=.2;P.swL=lerp(.9,-.5,ease(Math.min(1,u*2)));P.swR=lerp(-.9,-.7,u);P.abL=P.abR=.9*Math.min(1,u*3);P.elL=P.elR=.6;P.spine=lerp(.3,-.26,ease(Math.min(1,u*2.2)))+.0;P.headPitch=.1;s.drop=0}});
     segs.push({d:.35,f:(u,lt,s,P)=>{s.x=tx;s.yaw=lerp(YR,0,ease(u));P.spine=lerp(-.26,0,ease(u));P.hpL=P.hpR=lerp(.7,0,u);P.knL=P.knR=lerp(.3,0,u);P.abL=P.abR=lerp(.9,.12,u)}});
+    waveSegs(segs,tx);exitSeg(segs,tx);return segs;
+  },
+  dance(tx,x0){
+    const segs=[],dist=tx-x0,TAU=Math.PI*2;
+    segs.push({d:dist/WALK_V,f:(u,lt,s,P)=>{s.x=lerp(x0,tx,u);s.yaw=YR;s.y=Math.abs(Math.sin(lt*WALK_W))*5;gait(P,lt*WALK_W,.5,.75,.6,.35,.04)}});
+    segs.push({d:.5,f:(u,lt,s,P)=>{s.x=tx;s.yaw=lerp(YR,0,ease(u));gait(P,lt*WALK_W+3,.4*(1-u),.5*(1-u),.4*(1-u),.2*(1-u),.04*(1-u))}});
+    const D=STAY+.8,SP=1.15;
+    segs.push({d:D,tag:true,f:(u,lt,s,P)=>{
+      const W=9,b=Math.sin(lt*W),ab=Math.abs(b),m=Math.floor(lt/1.45)%3,spinT=D-SP,sp=lt>spinT?(lt-spinT)/SP:0;
+      s.x=tx+34*Math.sin(lt*W/2)*(1-sp);s.yaw=TAU*ease(sp);s.y=0;
+      const d=.1+.12*ab;s.drop=d;const c=crouchLeg(d);P.hpL=c.hp+.12*b;P.hpR=c.hp-.12*b;P.knL=c.kn;P.knR=c.kn;P.ftL=c.ft;P.ftR=c.ft;
+      const kL=ease((b+1)/2);
+      if(sp>0){P.abL=P.abR=1.5;P.swL=P.swR=0;P.elL=P.elR=.2}
+      else if(m===0){P.abL=P.abR=2.35+.4*b;P.wvL=.5*b;P.wvR=-.5*b;P.elL=P.elR=0}                       // raise the roof
+      else if(m===1){P.abL=lerp(.2,2.6,kL);P.abR=lerp(.2,2.6,1-kL);P.wvL=.4*b;P.wvR=-.4*b}              // disco point
+      else{P.swL=1.0*b;P.swR=-1.0*b;P.elL=P.elR=1.1;P.abL=P.abR=.2}                                      // running man
+      P.headYaw=.3*Math.sin(lt*W/2);P.headRoll=.14*b;P.twist=.3*Math.sin(lt*W/2);P.spine=.06*b;
+    }});
+    exitSeg(segs,tx);return segs;
+  },
+  salute(tx,x0){
+    const segs=[],dist=tx-x0,V=300;
+    segs.push({d:dist/V,f:(u,lt,s,P)=>{s.x=lerp(x0,tx,u);s.yaw=YR;s.y=Math.abs(Math.sin(lt*6.8))*4;gait(P,lt*6.8,.42,.6,.45,.2,.0);P.headPitch=-.12}});
+    segs.push({d:.5,f:(u,lt,s,P)=>{s.x=tx;s.yaw=lerp(YR,0,ease(u));gait(P,lt*6.8+3,.4*(1-u),.5*(1-u),.4*(1-u),.2*(1-u),0)}});
+    const salute=(P,k)=>{P.abR=lerp(.12,SAL.ab,k);P.swR=SAL.sw*k;P.wvR=SAL.wv*k;P.elR=SAL.el*k;P.headPitch=-.12*k;P.spine=-.04*k};
+    segs.push({d:.18,f:(u,lt,s,P)=>{s.x=tx;s.yaw=0;idleLegs(P);salute(P,eout(u,2.5))}});
+    segs.push({d:STAY,tag:true,f:(u,lt,s,P)=>{s.x=tx;s.yaw=0;idleLegs(P);salute(P,1);P.abR+=.02*Math.sin(lt*14);P.headRoll=.02*Math.sin(lt*3)}});
+    segs.push({d:.3,f:(u,lt,s,P)=>{s.x=tx;s.yaw=0;idleLegs(P);salute(P,1-ease(u))}});
+    exitSeg(segs,tx);return segs;
+  },
+  slide(tx,x0){
+    const segs=[],SL=420,x1=tx-SL;
+    segs.push({d:(x1-x0)/RUN_V,f:(u,lt,s,P)=>{s.x=lerp(x0,x1,u);s.yaw=YR;s.y=Math.abs(Math.sin(lt*RUN_W))*26;gait(P,lt*RUN_W,.95,1.3,1,.9,.3)}});
+    segs.push({d:1.25,skid:true,f:(u,lt,s,P)=>{const k=ease(clamp(u*5));s.x=lerp(x1,tx,eout(u,2.6));s.yaw=lerp(YR,YR*.55,ease(u));s.drop=KN.drop*k;s.y=0;
+      P.hpL=P.hpR=lerp(.7,KN.hp,k);P.knL=P.knR=lerp(.8,KN.kn,k);P.ftL=P.ftR=lerp(0,KN.ft,k);
+      P.spine=lerp(.3,-.3,k);P.headPitch=.2*k;P.abL=P.abR=lerp(.2,1.5,k);P.swL=P.swR=lerp(0,-.2,k);P.elL=P.elR=lerp(.9,.7,k)}});
+    segs.push({d:.35,f:(u,lt,s,P)=>{s.x=tx;s.yaw=lerp(YR*.55,0,ease(u));s.drop=KN.drop*(1-ease(u));P.hpL=P.hpR=lerp(KN.hp,0,ease(u));P.knL=P.knR=lerp(KN.kn,0,ease(u));P.ftL=P.ftR=lerp(KN.ft,0,ease(u));P.spine=lerp(-.3,0,ease(u));P.abL=P.abR=lerp(1.5,.12,ease(u));P.elL=P.elR=.3*(1-u)}});
     waveSegs(segs,tx);exitSeg(segs,tx);return segs;
   },
   fly(tx,x0){
