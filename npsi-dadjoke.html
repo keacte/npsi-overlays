@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>NPSI.ROCKS – Dad Joke</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+<!--
+  !dadjoke  – someone types it in your Twitch chat and a dad joke appears: the SET-UP types out, a beat of silence, then the PUNCHLINE slams in with a rimshot ("ba-dum-tss").
+  1920x1080 OBS browser source, transparent.  Keep "Shutdown source when not visible" UNticked.  Tick "Control audio via OBS" to hear the rimshot.
+  Options:  ?channel=funinc  ?cmd=dadjoke (the chat command)  ?cooldown=45 (seconds between jokes, everyone)  ?user=20 (seconds before the same viewer can ask again)
+            ?who=all|mods (all = anyone, default; mods = broadcaster/mods only)  ?seconds=8 (how long the punchline stays)  ?pos=bottom|middle|top  ?volume=0.7  ?sound=0
+            ?api=1 (fetch a fresh joke from icanhazdadjoke.com instead of the built-in list; falls back to the list if offline)
+  Test:     ?test=1 (a joke every 20 s)    ?freeze=t (a still frame)    !testall (broadcaster/mod) also fires one
+  Add your own jokes with ?joke=Setup|Punchline (repeat the option for several)
+-->
+<style>
+:root{--p:#a65cff;--p2:#7c3aed;--pink:#ff4fd8}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;background:transparent;overflow:hidden;font-family:Rajdhani,sans-serif}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;background:transparent;overflow:hidden}
+#card{position:absolute;left:50%;width:1380px;margin-left:-690px;opacity:0;transform:translateY(60px) scale(.94)}
+#card.pos-bottom{top:640px}#card.pos-middle{top:370px}#card.pos-top{top:60px}
+#card.in{animation:rise .55s cubic-bezier(.2,1.2,.35,1) forwards}
+#card.out{animation:fall .5s cubic-bezier(.6,0,.8,.4) forwards}
+@keyframes rise{0%{opacity:0;transform:translateY(60px) scale(.94)}100%{opacity:1;transform:none}}
+@keyframes fall{0%{opacity:1;transform:none}100%{opacity:0;transform:translateY(40px) scale(.96)}}
+.clip{clip-path:polygon(34px 0,100% 0,100% calc(100% - 34px),calc(100% - 34px) 100%,0 100%,0 34px)}
+.edge{position:absolute;inset:0;background:linear-gradient(90deg,var(--pink),var(--p),#6ee7ff,var(--p),var(--pink));background-size:300% 100%;animation:edge 3s linear infinite}
+@keyframes edge{to{background-position:300% 0}}
+.glow{position:absolute;inset:-10px;filter:blur(24px);background:var(--p2);opacity:.5}
+.panel{position:absolute;inset:4px;background:linear-gradient(115deg,rgba(40,16,86,.96),rgba(18,8,43,.96) 55%,rgba(52,18,106,.96));clip-path:polygon(31px 0,100% 0,100% calc(100% - 31px),calc(100% - 31px) 100%,0 100%,0 31px)}
+.inner{position:relative;padding:34px 60px 38px}
+.lab{font:700 26px Orbitron,sans-serif;letter-spacing:.32em;color:#6ee7ff;text-shadow:0 0 14px rgba(110,231,255,.7)}
+.lab b{color:#fff;letter-spacing:.12em}
+.setup{font:700 54px Rajdhani,sans-serif;color:#fff;line-height:1.15;margin-top:12px;min-height:64px;text-shadow:0 0 16px rgba(166,92,255,.7)}
+.cursor{display:inline-block;width:.5em;height:.9em;background:#6ee7ff;vertical-align:-.1em;margin-left:4px;animation:blink .6s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+.punch{font:900 70px Orbitron,sans-serif;color:#fff;line-height:1.12;margin-top:16px;opacity:0;transform:scale(.6) rotate(-2deg);transform-origin:0 50%;
+  text-shadow:0 0 24px rgba(255,79,216,.9),0 4px 0 #3b1a7a}
+.punch.on{animation:slam .45s cubic-bezier(.2,1.6,.4,1) forwards}
+@keyframes slam{0%{opacity:0;transform:scale(2.2) rotate(3deg)}60%{opacity:1;transform:scale(.96)}100%{opacity:1;transform:none}}
+.shake{animation:shake .4s linear 1}
+@keyframes shake{0%,100%{transform:none}20%{transform:translate(-8px,3px)}40%{transform:translate(7px,-3px)}60%{transform:translate(-5px,2px)}80%{transform:translate(4px,-1px)}}
+.emo{position:absolute;right:46px;top:26px;font:900 48px Orbitron,sans-serif;color:#ff4fd8;text-shadow:0 0 18px rgba(255,79,216,.9);opacity:0}
+.emo.on{animation:tss .9s ease-out forwards}
+@keyframes tss{0%{opacity:0;transform:scale(.4)}20%{opacity:1;transform:scale(1.2)}100%{opacity:0;transform:scale(1) translateY(-20px)}}
+#status{position:absolute;left:14px;bottom:10px;font:600 20px sans-serif;color:#d9bcff;opacity:0}
+body.debug #status{opacity:.85}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="card">
+    <div class="glow clip"></div><div class="edge clip"></div><div class="panel"></div>
+    <div class="inner">
+      <div class="lab">DAD JOKE REQUESTED BY <b id="who">VIEWER</b></div>
+      <div class="setup" id="setup"></div>
+      <div class="punch" id="punch"></div>
+      <div class="emo" id="emo">BA-DUM-TSS!</div>
+    </div>
+  </div>
+  <div id="status"></div>
+</div>
+<script>
+const q=new URLSearchParams(location.search);
+const stage=document.getElementById('stage'),card=document.getElementById('card');
+function fit(){const s=Math.min(innerWidth/1920,innerHeight/1080);stage.style.transform=`translate(${(innerWidth-1920*s)/2}px,${(innerHeight-1080*s)/2}px) scale(${s})`}
+addEventListener('resize',fit);fit();
+if(q.get('debug')==='1')document.body.classList.add('debug');
+const status=m=>{document.getElementById('status').textContent=m;console.log('DADJOKE',m)};
+const channel=(q.get('channel')||'funinc').trim().replace(/^#/,'').toLowerCase();
+const CMD=('!'+(q.get('cmd')||'dadjoke').replace(/^!/,'')).toLowerCase();
+const COOL=+(q.get('cooldown')||45),USER_COOL=+(q.get('user')||20),WHO=q.get('who')||'all',SECONDS=+(q.get('seconds')||8);
+const SOUND=q.get('sound')!=='0',VOL=Math.min(1,Math.max(0,q.get('volume')!==null?+q.get('volume'):.7));
+card.classList.add('pos-'+(['bottom','middle','top'].includes(q.get('pos'))?q.get('pos'):'bottom'));
+const JOKES=[["I used to hate facial hair…", "but then it grew on me."], ["Why don't skeletons fight each other?", "They don't have the guts."], ["What do you call a fake noodle?", "An impasta."], ["I'm reading a book about anti-gravity.", "It's impossible to put down."], ["Why did the scarecrow win an award?", "He was outstanding in his field."], ["What do you call cheese that isn't yours?", "Nacho cheese."], ["Why can't you trust atoms?", "They make up everything."], ["I only know 25 letters of the alphabet.", "I don't know y."], ["What do you call a bear with no teeth?", "A gummy bear."], ["How does a penguin build its house?", "Igloos it together."], ["Why did the bicycle fall over?", "It was two tired."], ["I told my wife she was drawing her eyebrows too high.", "She looked surprised."], ["What's brown and sticky?", "A stick."], ["Why do cows wear bells?", "Because their horns don't work."], ["I would tell you a construction joke…", "but I'm still working on it."], ["What did the ocean say to the beach?", "Nothing, it just waved."], ["Why don't eggs tell jokes?", "They'd crack each other up."], ["What do you call a dinosaur with an extensive vocabulary?", "A thesaurus."], ["How do you organise a space party?", "You planet."], ["Why did the math book look so sad?", "It had too many problems."], ["What do you call a sleeping bull?", "A bulldozer."], ["Did you hear about the claustrophobic astronaut?", "He just needed a little space."], ["Why did the coffee file a police report?", "It got mugged."], ["What do you call a belt made of watches?", "A waist of time."], ["I'm afraid for the calendar.", "Its days are numbered."], ["Why couldn't the bicycle stand up by itself?", "It was two-tired."], ["What do you get when you cross a snowman with a vampire?", "Frostbite."], ["How do you make a Kleenex dance?", "Put a little boogie in it."], ["Why did the golfer bring two pairs of pants?", "In case he got a hole in one."], ["What did one wall say to the other?", "I'll meet you at the corner."], ["Why was the computer cold?", "It left its Windows open."], ["What do you call a factory that makes okay products?", "A satisfactory."], ["Why did the tomato turn red?", "Because it saw the salad dressing."], ["Have you heard about the pizza joke?", "Never mind, it's too cheesy."], ["What's the best thing about Switzerland?", "I don't know, but the flag is a big plus."], ["What do you call a pile of kittens?", "A meowtain."], ["How many tickles does it take to make an octopus laugh?", "Ten tickles."], ["What did the buffalo say to his son when he left?", "Bison."], ["Why can't a nose be 12 inches long?", "Because then it'd be a foot."], ["What do you call a fish wearing a bowtie?", "Sofishticated."], ["I got a job at a bakery.", "I knead the dough."], ["Why did the stadium get hot after the game?", "All the fans left."], ["What do you call an elephant that doesn't matter?", "An irrelephant."], ["Why was the broom late?", "It over-swept."], ["What has ears but cannot hear?", "A cornfield."], ["Why do bees have sticky hair?", "Because they use honeycombs."], ["What kind of shoes do ninjas wear?", "Sneakers."], ["What do you call a sad strawberry?", "A blueberry."], ["How do you throw a space party?", "You planet."], ["Why did the ship's captain get a pay rise?", "He was promoted to Admiral-able."], ["What did the pirate say on his 80th birthday?", "Aye matey."], ["Why did the Raptor pilot get kicked out of fleet?", "Too many crashes in the first act."], ["What do you call a Titan with a cold?", "A Leviathan sneeze."], ["Why do capsuleers never get lost?", "They always know where their pod is… usually in a station."], ["How do you comfort a pilot who lost his ship?", "Tell him o7 and that insurance pays out… sometimes."], ["Why are EVE players great at maths?", "They're always counting ISK, jumps and losses."], ["What's a capsuleer's favourite music?", "Anything with a lot of warp drive."], ["Why did the miner break up with the hauler?", "Too much baggage."], ["What do you call a frigate with confidence?", "A tackle-ing success."], ["Why did the Rifter go to therapy?", "It had too many fitting issues."], ["What's a pilot's favourite game show?", "Wheel of Jump Fortune."]];
+for(const j of q.getAll('joke')){const p=j.split('|');if(p.length>=2)JOKES.push([p[0].trim(),p.slice(1).join('|').trim()])}
+
+// ---------- rimshot: snare roll "ba", tom "dum", cymbal "tss" – all synthesised ----------
+let AC=null,NB=null;
+function ac(){if(!SOUND)return null;try{if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();const b=AC.createBuffer(1,AC.sampleRate,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;NB=b}
+  if(AC.state==='suspended')AC.resume();return AC}catch(e){return null}}
+function snare(t,v){const a=ac(),n=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();n.buffer=NB;f.type='highpass';f.frequency.value=1500;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.14);n.connect(f);f.connect(g);g.connect(a.destination);n.start(t,Math.random()*.4);n.stop(t+.16);
+  const o=a.createOscillator(),og=a.createGain();o.type='triangle';o.frequency.setValueAtTime(220,t);o.frequency.exponentialRampToValueAtTime(130,t+.08);og.gain.setValueAtTime(v*.5,t);og.gain.exponentialRampToValueAtTime(.001,t+.1);o.connect(og);og.connect(a.destination);o.start(t);o.stop(t+.12)}
+function tom(t,v,f0){const a=ac(),o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f0*.55,t+.22);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+.32);
+  const n=a.createBufferSource(),f=a.createBiquadFilter(),ng=a.createGain();n.buffer=NB;f.type='bandpass';f.frequency.value=800;ng.gain.setValueAtTime(v*.3,t);ng.gain.exponentialRampToValueAtTime(.001,t+.05);n.connect(f);f.connect(ng);ng.connect(a.destination);n.start(t);n.stop(t+.06)}
+function cymbal(t,v){const a=ac(),n=a.createBufferSource(),hp=a.createBiquadFilter(),bp=a.createBiquadFilter(),g=a.createGain();n.buffer=NB;n.loop=true;hp.type='highpass';hp.frequency.value=5000;bp.type='peaking';bp.frequency.value=9000;bp.gain.value=8;
+  g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(v*.35,t+.12);g.gain.exponentialRampToValueAtTime(.001,t+1.1);n.connect(hp);hp.connect(bp);bp.connect(g);g.connect(a.destination);n.start(t);n.stop(t+1.2)}
+function rimshot(){const a=ac();if(!a)return;const t=a.currentTime+.02,v=VOL;snare(t,.55*v);snare(t+.14,.55*v);tom(t+.34,.8*v,150);tom(t+.5,.7*v,110);cymbal(t+.5,.45*v)}   // ba - dum - tss
+function silenceBeat(){}                                                    // (the pause before the punchline is the joke's timing)
+function chime(){const a=ac();if(!a)return;const t=a.currentTime+.01;for(const[i,f] of[[0,660],[1,880]]){const o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(0,t+i*.08);g.gain.linearRampToValueAtTime(.18*VOL,t+i*.08+.01);g.gain.exponentialRampToValueAtTime(.001,t+i*.08+.25);o.connect(g);g.connect(a.destination);o.start(t+i*.08);o.stop(t+i*.08+.3)}}
+
+// ---------- show a joke ----------
+const el={who:document.getElementById('who'),setup:document.getElementById('setup'),punch:document.getElementById('punch'),emo:document.getElementById('emo')};
+let busy=false,lastAny=0,lastUser={},deck=[];
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function pick(){if(!deck.length){deck=JOKES.map((_,i)=>i);for(let i=deck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]]}}return JOKES[deck.pop()]}   // shuffled deck: no repeats until all are used
+async function getJoke(){
+  if(q.get('api')==='1'){try{const r=await fetch('https://icanhazdadjoke.com/',{headers:{Accept:'application/json'}});const j=(await r.json()).joke;if(j){const m=j.match(/^(.*?[?.!…])\s+(.+)$/s);if(m)return[m[1],m[2]];return[j,'']}}catch(e){}}
+  return pick()}
+async function show(name,fz){
+  if(busy)return;busy=true;const[setup,punch]=await getJoke();
+  el.who.textContent=(name||'VIEWER').toUpperCase();el.setup.innerHTML='';el.punch.textContent=punch;el.punch.className='punch';el.emo.className='emo';card.classList.remove('shake');
+  card.classList.remove('out');void card.offsetWidth;card.classList.add('in');chime();status('joke');
+  await wait(650);
+  // type the set-up
+  const cur=document.createElement('span');cur.className='cursor';el.setup.appendChild(cur);
+  for(let i=0;i<=setup.length;i++){el.setup.firstChild&&el.setup.removeChild(el.setup.firstChild);el.setup.textContent=setup.slice(0,i);el.setup.appendChild(cur);await wait(Math.max(18,Math.min(48,2200/setup.length)))}
+  await wait(1500);                                                          // the pause that makes it a joke
+  cur.remove();el.punch.classList.add('on');el.emo.classList.add('on');rimshot();card.classList.add('shake');
+  await wait(SECONDS*1000);
+  card.classList.remove('in');card.classList.add('out');await wait(600);busy=false;status('idle')}
+function request(name,force){
+  const now=Date.now(),k=(name||'').toLowerCase();
+  if(busy)return;if(!force){if(COOL>0&&now-lastAny<COOL*1000)return;if(USER_COOL>0&&k&&lastUser[k]&&now-lastUser[k]<USER_COOL*1000)return}
+  lastAny=now;if(k)lastUser[k]=now;show(name)}
+window.__dad={request,show,JOKES,get busy(){return busy}};
+
+// ---------- chat ----------
+function chat(){
+  const ws=new WebSocket('wss://irc-ws.chat.twitch.tv:443');
+  ws.onopen=()=>{ws.send('CAP REQ :twitch.tv/tags twitch.tv/commands');ws.send('PASS SCHMOOPIIE');ws.send('NICK justinfan'+Math.floor(10000+Math.random()*80000));ws.send('JOIN #'+channel)};
+  ws.onmessage=ev=>String(ev.data).split('\r\n').forEach(line=>{if(!line)return;if(line.startsWith('PING')){ws.send('PONG :tmi.twitch.tv');return}
+    const m=line.match(/^@(\S+) :[^ ]+ PRIVMSG #\S+ :(.*)$/);if(!m)return;
+    const tags=Object.fromEntries(m[1].split(';').map(x=>x.split('='))),b=tags.badges||'',cmd=m[2].trim().split(/\s+/)[0].toLowerCase(),isMod=/(^|,)(broadcaster|moderator)\//.test(b);
+    const name=(tags['display-name']||'').replace(/\\s/g,' ');
+    if(cmd==='!testall'&&isMod){request(name||'Test',true);return}
+    if(cmd!==CMD)return;
+    if(WHO==='mods'&&!isMod)return;
+    request(name,isMod&&false)});
+  ws.onclose=()=>setTimeout(chat,3000+Math.random()*3000);ws.onerror=()=>{}}
+if(q.get('freeze')!==null){card.classList.add('in');el.who.textContent='PREVIEW';const[s,p]=JOKES[+q.get('n')||0];el.setup.textContent=s;el.punch.textContent=p;el.punch.className='punch on';el.emo.className='emo on';card.style.animation='none';card.style.opacity=1;card.style.transform='none';window.__ready=true}
+else if(q.get('test')!==null){window.__ready=true;const go=()=>show('Tester');setTimeout(go,600);setInterval(()=>{if(!busy)go()},20000)}
+else{chat();window.__ready=true}
+// from other pages (control page etc.)
+addEventListener('message',e=>{if(e.data&&(e.data.npsiDadJoke||e.data.cmd==='dadjoke'))request('Control',true)});
+try{new BroadcastChannel('npsi-alerts').onmessage=e=>{if(e.data&&e.data.cmd==='dadjoke')request('Control',true)}}catch(e){}
+</script>
+</body>
+</html>
