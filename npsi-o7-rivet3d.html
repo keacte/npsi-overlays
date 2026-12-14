@@ -458,6 +458,14 @@ function footfall(vol,x,heavy,when){window.__steps&&window.__steps.push([perform
     g.gain.setValueAtTime(vol*gn*(heavy?1.4:1),t);g.gain.exponentialRampToValueAtTime(.001,t+dc*(heavy?1.8:1));n.connect(bp);bp.connect(g);g.connect(out);n.start(t,Math.random()*.5);n.stop(t+dc*2+.02)}
   const w=a.createBufferSource(),wb=a.createBiquadFilter(),wg=a.createGain();w.buffer=NOISE;wb.type='bandpass';wb.Q.value=5;wb.frequency.setValueAtTime(900,t+.03);wb.frequency.linearRampToValueAtTime(1500,t+.14);   // servo whirr right after the plant
   wg.gain.setValueAtTime(0,t+.03);wg.gain.linearRampToValueAtTime(vol*.28,t+.06);wg.gain.exponentialRampToValueAtTime(.001,t+.16);w.connect(wb);wb.connect(wg);wg.connect(out);w.start(t+.03);w.stop(t+.2)}
+function takeoff(vol,x,when){window.__steps&&window.__steps.push([performance.now(),0,when]);const a=ac();if(!a)return;const t=Math.max(a.currentTime+.002,when||0),pan=a.createStereoPanner?a.createStereoPanner():null,out=pan||MASTER;
+  if(pan){pan.pan.value=Math.max(-.7,Math.min(.7,(x/1920-.5)*1.4));pan.connect(MASTER)}
+  const o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.setValueAtTime(180,t);o.frequency.exponentialRampToValueAtTime(620,t+.16);                  // spring "boing" push-off
+  g.gain.setValueAtTime(vol*.8,t);g.gain.exponentialRampToValueAtTime(.001,t+.22);o.connect(g);g.connect(out);o.start(t);o.stop(t+.25);
+  const o2=a.createOscillator(),g2=a.createGain();o2.type='sine';o2.frequency.setValueAtTime(110,t);o2.frequency.exponentialRampToValueAtTime(60,t+.1);g2.gain.setValueAtTime(vol*1.0,t);g2.gain.exponentialRampToValueAtTime(.001,t+.12);o2.connect(g2);g2.connect(out);o2.start(t);o2.stop(t+.14);   // thump through the floor
+  const n=a.createBufferSource(),bp=a.createBiquadFilter(),ng=a.createGain();n.buffer=NOISE;bp.type='bandpass';bp.Q.value=1.5;bp.frequency.setValueAtTime(700,t+.02);bp.frequency.exponentialRampToValueAtTime(2600,t+.3);
+  ng.gain.setValueAtTime(0,t+.02);ng.gain.linearRampToValueAtTime(vol*.4,t+.08);ng.gain.exponentialRampToValueAtTime(.001,t+.34);n.connect(bp);bp.connect(ng);ng.connect(out);n.start(t+.02);n.stop(t+.4);                 // air whoosh
+  for(const[fq,dc] of[[1100,.07],[2500,.05]]){const m=a.createBufferSource(),mb=a.createBiquadFilter(),mg=a.createGain();m.buffer=NOISE;mb.type='bandpass';mb.frequency.value=fq;mb.Q.value=8;mg.gain.setValueAtTime(vol*.5,t);mg.gain.exponentialRampToValueAtTime(.001,t+dc);m.connect(mb);mb.connect(mg);mg.connect(out);m.start(t);m.stop(t+dc*2)}}
 function scrape(x,dur,when){const a=ac();if(!a)return;const t=Math.max(a.currentTime+.005,when||0),n=a.createBufferSource(),bp=a.createBiquadFilter(),g=a.createGain();n.buffer=NOISE;n.loop=true;
   bp.type='bandpass';bp.Q.value=1.2;bp.frequency.setValueAtTime(3200,t);bp.frequency.exponentialRampToValueAtTime(700,t+dur);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.22,t+.04);g.gain.exponentialRampToValueAtTime(.001,t+dur);
   n.connect(bp);bp.connect(g);g.connect(MASTER);n.start(t);n.stop(t+dur+.05)}
@@ -480,6 +488,15 @@ function planSounds(b){
           hits.push({t:j*DT,x:X[j]});up=false}}}
     hits.sort((p,q)=>p.t-q.t);
     const out=[];for(const h of hits){const l=out[out.length-1];if(l&&h.t-l.t<.07){l.heavy=true;continue}if(l&&h.t-l.t<.13)continue;out.push({t:h.t,x:h.x,heavy:false})}
+    // jumps: a spring push-off sound when he leaves the floor and a landing thud (scaled by the jump height) when he comes down
+    let air=false,pk=0,tk=0;const jumps=[];
+    for(let i=1;i<SY.length;i++){
+      if(!air&&SY[i]>10){air=true;pk=SY[i];tk=i;jumps.push({k:'up',t:(i-1)*DT,x:X[i]})}
+      else if(air){pk=Math.max(pk,SY[i]);if(SY[i]<=6){air=false;if(pk>30)jumps.push({k:'down',t:i*DT,x:X[i],h:pk});else jumps.pop()}}}
+    for(const j of jumps){
+      if(j.k==='up')takeoff(.3,j.x,base+j.t);
+      else{footfall(Math.min(.5,.3+j.h/900),j.x,true,base+j.t);                                     // heavy landing on the touch-down
+        for(let q=out.length-1;q>=0;q--)if(Math.abs(out[q].t-j.t)<.12)out.splice(q,1)}}            // (drop the foot click it replaces)
     for(const h of out)footfall(b.style==='run'||b.style==='slide'?.27:.21,h.x,h.heavy,base+h.t);
     b.stepPlan=out;
   }
