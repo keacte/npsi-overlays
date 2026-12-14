@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>NPSI.ROCKS – o7 Waving Bots</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
+<!--
+  Someone types "o7" in your Twitch chat and a little NPSI bot (modelled on the NPSI logo figure) pops up from the bottom of the screen,
+  waves, shows their name, and ducks away again. Several people at once = several bots. 1920x1080 OBS browser source, transparent.
+  Options:  ?channel=funinc    ?seconds=5 (how long each bot stays)    ?max=6 (most bots on screen at once)
+            ?cooldown=8 (seconds before the same person can summon another)    ?sound=1 (tiny pop + beep, off by default)
+  Preview:  ?demo=1   (a bot appears every couple of seconds)      ?test=SomeViewer   (one bot, repeating, to position the source)
+-->
+<style>
+:root{--steel:#a65cff;--purple:#8a3ffc;--white:#f4efff}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;background:transparent;overflow:hidden}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;background:transparent;overflow:hidden}
+
+.bot{position:absolute;bottom:-20px;width:190px;height:410px;transform:translateY(130%);will-change:transform}
+.bot.in{animation:popin .75s cubic-bezier(.25,1.5,.4,1) forwards}
+.bot.out{animation:popout .5s ease-in forwards}
+@keyframes popin{0%{transform:translateY(130%) rotate(-8deg)}60%{transform:translateY(-8%) rotate(3deg)}100%{transform:translateY(0) rotate(0)}}
+@keyframes popout{0%{transform:translateY(0)}25%{transform:translateY(-6%)}100%{transform:translateY(135%) rotate(6deg)}}
+.tag{position:absolute;left:50%;top:0;transform:translate(-50%,0) scale(.6);opacity:0;white-space:nowrap;padding:8px 16px;border:2px solid var(--steel);border-radius:12px;
+  background:rgba(14,6,30,.92);box-shadow:0 0 18px rgba(163,92,255,.6);color:#fff;font:700 22px 'Orbitron',sans-serif;letter-spacing:1px}
+.tag b{color:#4fe3ff}
+.tag:after{content:"";position:absolute;left:50%;bottom:-12px;margin-left:-10px;border:10px solid transparent;border-top-color:var(--steel);border-bottom:0}
+.bot.in .tag{animation:tagin .35s ease-out .55s forwards}
+@keyframes tagin{to{opacity:1;transform:translate(-50%,0) scale(1)}}
+.bot svg{position:absolute;left:0;bottom:0;width:190px;height:336px;overflow:visible;filter:drop-shadow(0 0 14px rgba(163,92,255,.65)) drop-shadow(0 8px 10px rgba(0,0,0,.4))}
+.fill{fill:#8c2fff}
+.fig{transform-origin:125px 365px;animation:bob .9s ease-in-out infinite}
+.head{transform-origin:121px 95px;animation:tilt .9s ease-in-out infinite}
+.armR{transform-origin:182px 140px;animation:wave .42s ease-in-out infinite}
+.armL{transform-origin:60px 172px;transform:rotate(8deg)}
+@keyframes wave{0%,100%{transform:rotate(-120deg)}50%{transform:rotate(-158deg)}}
+@keyframes bob{0%,100%{transform:rotate(-2deg) translateY(0)}50%{transform:rotate(2deg) translateY(-6px)}}
+@keyframes tilt{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
+.e{transform-box:fill-box;transform-origin:center;animation:blink 3.4s infinite}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.08)}}
+.flip svg{transform:scaleX(-1)}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<template id="tpl">
+ <div class="bot">
+  <div class="tag"><b>o7</b> <span class="nm"></span></div>
+  <svg viewBox="20 0 220 390">
+   <g class="fig">
+    <g class="armL"><path class="fill" d="M50 168C58 158 64 168 66 190C67 215 66 235 66 248C56 235 49 200 50 168Z"/></g>
+    <g class="armR"><path class="fill" d="M176 134C190 140 200 170 199 205C198 225 193 238 190 244C186 222 187 190 182 160C180 148 178 140 176 134Z"/></g>
+    <path class="fill" d="M100 118C98 108 110 106 128 108C165 110 198 150 200 205C200 260 175 330 150 362C140 366 136 358 136 345L137 285C137 270 130 266 124 266C117 266 112 270 112 285L112 345C112 360 106 366 98 360C80 335 70 255 72 192C73 175 80 165 90 160C96 150 101 135 100 118Z"/>
+    <g class="head">
+     <circle class="fill" cx="121" cy="50" r="45"/>
+     <ellipse class="e" cx="105" cy="44" rx="9" ry="10" fill="#fff"/><ellipse class="e" cx="137" cy="44" rx="9" ry="10" fill="#fff"/>
+     <circle cx="108" cy="46" r="4.5" fill="#1c0d36"/><circle cx="140" cy="46" r="4.5" fill="#1c0d36"/>
+     <path d="M102 64q19 24 38 0z" fill="#1c0d36"/>
+    </g>
+   </g>
+  </svg>
+ </div>
+</template>
+<script>
+const q=new URLSearchParams(location.search);
+const stage=document.getElementById('stage'),tpl=document.getElementById('tpl');
+function fit(){const s=Math.min(innerWidth/1920,innerHeight/1080);stage.style.transform=`translate(${(innerWidth-1920*s)/2}px,${(innerHeight-1080*s)/2}px) scale(${s})`}
+addEventListener('resize',fit);fit();
+
+const STAY=Math.max(2,parseFloat(q.get('seconds'))||5), MAX=Math.max(1,parseInt(q.get('max'))||6),
+      COOL=Math.max(0,q.get('cooldown')!==null?parseFloat(q.get('cooldown')):8);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+// ---- tiny sound (opt-in) ----
+let ac=null;
+function pop(){
+  if(q.get('sound')!=='1')return;
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const t=ac.currentTime,g=ac.createGain(),o=ac.createOscillator();
+    o.type='sine';o.frequency.setValueAtTime(300,t);o.frequency.exponentialRampToValueAtTime(900,t+.12);
+    g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.32)}catch(e){}
+}
+
+// ---- spawn a waving bot in a free slot along the bottom ----
+const SLOTS=9,slotW=1920/SLOTS,used=new Set(),active=[];
+function spawn(name){
+  if(active.length>=MAX)return false;
+  const free=[...Array(SLOTS).keys()].filter(i=>!used.has(i));
+  if(!free.length)return false;
+  const slot=free[Math.floor(Math.random()*free.length)];used.add(slot);
+  const el=tpl.content.firstElementChild.cloneNode(true);
+  el.querySelector('.nm').innerHTML=esc((name||'').slice(0,22));
+  const x=slot*slotW+(slotW-190)/2+(Math.random()*30-15);
+  el.style.left=x+'px';
+  if(Math.random()<.5)el.classList.add('flip');
+  el.style.animationDelay='0s';
+  [...el.querySelectorAll('.armR,.fig,.head,.e')].forEach(n=>n.style.animationDelay=(-Math.random()*.4)+'s');
+  stage.appendChild(el);void el.offsetWidth;el.classList.add('in');pop();
+  active.push(el);
+  setTimeout(()=>{el.classList.remove('in');el.classList.add('out');
+    setTimeout(()=>{el.remove();used.delete(slot);const i=active.indexOf(el);if(i>=0)active.splice(i,1)},520)},STAY*1000);
+  return true;
+}
+const last={};
+function summon(name){
+  const key=(name||'').toLowerCase(),now=Date.now();
+  if(COOL>0&&key&&last[key]&&now-last[key]<COOL*1000)return;
+  if(spawn(name)){last[key]=now;console.log('O7',name)}
+}
+
+// ---- modes ----
+if(q.get('demo')==='1'){
+  const names=['Alice','Bob','Carol','Dave','Eve','Frank','Grace','Heidi','Ivan'];let i=0;
+  const go=()=>spawn(names[i++%names.length]);go();setInterval(go,1500);
+}else if(q.get('test')){
+  const n=q.get('test'),go=()=>spawn(n);go();setInterval(go,STAY*1000+1200);
+}else{
+  // live: anonymous read-only Twitch chat
+  const channel=(q.get('channel')||'funinc').trim().replace(/^#/,'').toLowerCase();
+  let ws,retry=0;
+  const RE=/(^|[\s,.!;:()])o7($|[\s,.!?;:()])/i;
+  function onLine(line){
+    if(line.startsWith('PING')){ws.send('PONG :tmi.twitch.tv');return}
+    const i=line.indexOf(' PRIVMSG #');if(i<0)return;
+    const tags={};if(line[0]==='@')line.slice(1,line.indexOf(' ')).split(';').forEach(t=>{const k=t.indexOf('=');tags[t.slice(0,k)]=t.slice(k+1)});
+    const m=line.indexOf(' :',i);if(m<0)return;
+    const text=line.slice(m+2).trim();
+    if(!RE.test(text))return;
+    summon((tags['display-name']||'').replace(/\\s/g,' '));
+  }
+  function connect(){
+    ws=new WebSocket('wss://irc-ws.chat.twitch.tv:443');
+    ws.onopen=()=>{retry=0;ws.send('CAP REQ :twitch.tv/tags twitch.tv/commands');ws.send('PASS SCHMOOPIIE');ws.send('NICK justinfan'+Math.floor(10000+Math.random()*89999));ws.send('JOIN #'+channel)};
+    ws.onmessage=e=>String(e.data).split('\r\n').forEach(l=>l&&onLine(l));
+    ws.onclose=()=>setTimeout(connect,Math.min(30000,1000*Math.pow(2,retry++)));
+    ws.onerror=()=>{try{ws.close()}catch(e){}};
+  }
+  if(/^[a-z0-9_]{1,25}$/.test(channel))connect();
+}
+</script>
+</body>
+</html>
