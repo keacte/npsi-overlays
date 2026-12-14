@@ -6,12 +6,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
 <!--
-  Someone types "o7" in your Twitch chat and RIVET (the 3D robot) arrives from the LEFT, waves, and leaves. Each visit uses one of seven styles (an eighth, ship, is opt-in only via ?style=ship):
+  Someone types "o7" in your Twitch chat and RIVET (the 3D robot) arrives from the LEFT, waves, and leaves. Each visit uses one of eleven styles (an eighth, ship, is opt-in only via ?style=ship):
      walk = walks in and waves, then runs out                          jump = hops, steps and jumps in, waves, then runs out
      run  = dashes in, skids to a stop, waves, then runs out           fly  = jet flames from his feet, flies in, waves, flies out
      dance = struts in, does a dance with a spin finish, runs out      salute = marches in, snaps a salute, runs out          slide = runs in and knee-slides to a stop, waves, runs out
   1920x1080 OBS browser source, transparent. Keep "Shutdown source when not visible" UNticked so it stays connected to chat.
-  Options:  ?channel=funinc  ?seconds=5 (wave time)  ?max=3  ?cooldown=8 (per user)  ?gap=10 (at most one robot every N seconds)  ?style=walk|jump|run|fly|dance|salute|slide|ship (lock one)  ?ship=9333ea (ship tint colour)  ?shipscale=210
+  Options:  ?channel=funinc  ?seconds=5 (wave time)  ?max=3  ?cooldown=8 (per user)  ?gap=10 (at most one robot every N seconds)  ?style=walk|jump|run|fly|dance|salute|slide|moonwalk|trip|bow|heart|ship (lock one)  ?ship=9333ea (ship tint colour)  ?shipscale=210
             ?exit=left|right (which way he leaves, default left)  ?body=ffffff (body colour)  ?visor=9333ea (visor colour)  ?scale=96 (size)
   Preview:  ?demo=1 (cycles all the styles)    ?test=SomeViewer&style=fly (one robot, repeating)
 -->
@@ -48,7 +48,7 @@ const STAY=Math.max(2,parseFloat(q.get('seconds'))||5), MAX=Math.max(1,parseInt(
       COOL=Math.max(0,q.get('cooldown')!==null?parseFloat(q.get('cooldown')):8),
       GAP=Math.max(0,q.get('gap')!==null?parseFloat(q.get('gap')):10);
 const EXIT_RIGHT=(q.get('exit')||'').toLowerCase()==='right';
-const STYLES=['walk','jump','run','fly','dance','salute','slide'];
+const STYLES=['walk','jump','run','fly','dance','salute','slide','moonwalk','trip','bow','heart'];
 const WANT_SHIP=(q.get('style')||'').toLowerCase()==='ship'; // ship is opt-in only (?style=ship), not in the random mix
 const SHIPS=Math.max(60,+(q.get('shipscale')||210)),SHIP_COL=/^[0-9a-f]{6}$/i.test(q.get('ship')||'')?q.get('ship'):'9333ea',DECK=30;
 let SHIP=null;
@@ -107,6 +107,8 @@ const TEX={
     x.fillStyle=g;x.fillRect(0,0,w,h);x.globalCompositeOperation='destination-in';const v=x.createLinearGradient(0,0,0,h);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(.25,'rgba(0,0,0,1)');v.addColorStop(1,'rgba(0,0,0,1)');x.fillStyle=v;x.fillRect(0,0,w,h)}),
   ring:ctex(256,64,(x,w,h)=>{x.strokeStyle='rgba(255,255,255,.95)';x.lineWidth=8;x.shadowColor='#b98bff';x.shadowBlur=14;x.beginPath();x.ellipse(w/2,h/2,w/2-14,h/2-12,0,0,7);x.stroke()}),
   shadow:ctex(128,64,(x,w,h)=>{const g=x.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2);g.addColorStop(0,'rgba(0,0,0,.55)');g.addColorStop(1,'rgba(0,0,0,0)');x.save();x.scale(1,.5);x.translate(0,h/2);x.fillStyle=g;x.fillRect(0,-h/2,w,h*2);x.restore()}),
+  heart:ctex(128,128,(x,w,h)=>{const g=x.createLinearGradient(0,10,0,h);g.addColorStop(0,'#f0abfc');g.addColorStop(1,'#9333ea');x.fillStyle=g;x.strokeStyle='#fff';x.lineWidth=6;x.shadowColor='#c084fc';x.shadowBlur=12;
+    x.beginPath();x.moveTo(64,112);x.bezierCurveTo(8,72,10,18,40,18);x.bezierCurveTo(54,18,62,28,64,38);x.bezierCurveTo(66,28,74,18,88,18);x.bezierCurveTo(118,18,120,72,64,112);x.closePath();x.fill();x.stroke()}),
   puff:ctex(64,64,(x,w,h)=>{const g=x.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2);g.addColorStop(0,'rgba(235,225,255,.85)');g.addColorStop(1,'rgba(235,225,255,0)');x.fillStyle=g;x.fillRect(0,0,w,h)})
 };
 const spr=(tex,w,h,add=true,z=0)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,blending:add?THREE.AdditiveBlending:THREE.NormalBlending}));m.position.z=z;m.visible=false;return m};
@@ -132,6 +134,7 @@ function idleLegs(P){P.hpL=P.hpR=P.knL=P.knR=P.ftL=P.ftR=0}
 
 // ---------------- timelines (pure functions of time => seekable) ----------------
 const YR=Math.PI/2-.45;                       // facing right, three-quarter view
+const HT={ab:-.15,wv:0,sw:.9,el:1.0};
 const SAL={ab:1.05,sw:.95,wv:2.0,el:0},KN={drop:1.36,hp:.15,kn:1.72,ft:-.9};
 const WALK_V=280,RUN_V=900,WALK_W=6.2,RUN_W=14;
 function exitSeg(segs,tx,face){ // turn away, then run out
@@ -216,6 +219,44 @@ const TL={
     segs.push({d:Math.abs(xe-tx)/640+.9,f:(u,lt,s,P)=>{const e=ein(u,1.9);s.x=lerp(tx,xe,e);s.y=lerp(HOV,300,e);s.yaw=0;s.ship=1;s.syaw=EXIT_RIGHT?0:Math.PI;s.thr=lerp(.6,1,ease(u));s.bank=.1*e;common(P,lt+9)}});
     return segs;
   },
+  moonwalk(tx,x0){
+    const segs=[],V=250,MW=7,TAU=Math.PI*2;
+    const mw=(P,lt)=>{gait(P,-lt*MW,.34,.5,.3,.18,-.05);P.headPitch=.04;P.headRoll=.05*Math.sin(lt*MW);P.swR=-.2;P.elR=.3;P.abR=.35};
+    segs.push({d:(tx-x0)/V,f:(u,lt,s,P)=>{s.x=lerp(x0,tx,u);s.yaw=-YR;s.y=0;mw(P,lt)}});
+    segs.push({d:.8,f:(u,lt,s,P)=>{s.x=tx;s.yaw=lerp(-YR,TAU,ease(u));idleLegs(P);P.abL=lerp(.2,.9,Math.sin(Math.PI*u));P.abR=.3;P.elL=P.elR=.3;P.swL=P.swR=0;const c=crouchLeg(.05);P.hpL=P.hpR=c.hp;P.knL=P.knR=c.kn;P.ftL=P.ftR=c.ft}});
+    waveSegs(segs,tx);exitSeg(segs,tx);return segs;
+  },
+  trip(tx,x0){
+    const segs=[],xt=tx-170,dist=xt-x0;
+    segs.push({d:dist/WALK_V,f:(u,lt,s,P)=>{s.x=lerp(x0,xt,u);s.yaw=YR;s.y=Math.abs(Math.sin(lt*WALK_W))*5;gait(P,lt*WALK_W,.5,.75,.5,.25,.04)}});
+    segs.push({d:.35,f:(u,lt,s,P)=>{s.x=xt+50*u;s.yaw=YR;s.y=0;s.lean=.8*eout(u,2);gait(P,lt*WALK_W+1,.5,.6,.5,.2,.1);P.hpL=lerp(.1,-.25,u);P.knL=lerp(.3,.1,u);P.hpR=lerp(-.2,.9,u);P.knR=.2;P.abL=P.abR=lerp(.2,1.1,u);P.swL=P.swR=lerp(0,-.9,u);P.headPitch=-.3*u}});
+    segs.push({d:.75,skid:true,f:(u,lt,s,P)=>{const w=Math.sin(lt*24);s.x=lerp(xt+50,tx,ease(u));s.yaw=YR;s.y=Math.abs(Math.sin(lt*16))*14;s.lean=lerp(.8,.25,ease(u))+.12*w*(1-u);
+      gait(P,lt*16,.85,1.1,.4,.3,.1);P.abL=1.15+.5*w;P.abR=1.15-.5*w;P.swL=-.8*Math.cos(lt*18);P.swR=.8*Math.cos(lt*18);P.headPitch=-.25*(1-u)}});
+    segs.push({d:.6,f:(u,lt,s,P)=>{const e=ease(u),o=Math.sin(Math.PI*u);s.x=tx;s.yaw=lerp(YR,0,e);s.y=0;s.lean=lerp(.25,0,e)-.12*o;idleLegs(P);
+      P.abL=P.abR=lerp(1.1,1.35,o)*(1-u*.5);P.swL=P.swR=0;P.elL=P.elR=.2;P.headPitch=0}});
+    segs.push({d:1.0,f:(u,lt,s,P)=>{s.x=tx;s.yaw=0;s.lean=0;idleLegs(P);const sh=Math.sin(Math.PI*clamp(u*1.6));      // shrug it off, then a head shake
+      P.abL=P.abR=lerp(.7,.45,sh);P.elL=P.elR=.9*sh;P.swL=P.swR=.1;P.spine=-.03*sh;P.headRoll=.14*Math.sin(lt*9)*(1-u);P.headYaw=.2*Math.sin(lt*9)*(1-u);P.abL=lerp(P.abL,2.2,ease(clamp((u-.7)/.3)));P.abR=lerp(P.abR,.12,ease(clamp((u-.7)/.3)))}});
+    waveSegs(segs,tx);exitSeg(segs,tx);return segs;
+  },
+  bow(tx,x0){
+    const segs=[],dist=tx-x0,YB=YR*.55;
+    segs.push({d:dist/WALK_V,f:(u,lt,s,P)=>{s.x=lerp(x0,tx,u);s.yaw=YR;s.y=Math.abs(Math.sin(lt*WALK_W))*5;gait(P,lt*WALK_W,.5,.75,.5,.25,.04)}});
+    segs.push({d:.5,f:(u,lt,s,P)=>{s.x=tx;s.yaw=lerp(YR,YB,ease(u));gait(P,lt*WALK_W+3,.4*(1-u),.5*(1-u),.4*(1-u),.2*(1-u),.04*(1-u))}});
+    const bow=(P,k)=>{P.hpL=-.18*k;P.hpR=.12*k;P.knL=.05*k;P.swR=1.0*k;P.elR=1.9*k;P.abR=.2*k;P.swL=-.7*k;P.abL=.25*k;P.headPitch=.35*k};
+    segs.push({d:.9,f:(u,lt,s,P)=>{s.x=tx;s.yaw=YB;idleLegs(P);const k=ease(u);s.lean=.9*k;bow(P,k)}});
+    segs.push({d:.9,tag:true,f:(u,lt,s,P)=>{s.x=tx;s.yaw=YB;idleLegs(P);s.lean=.9+.02*Math.sin(lt*3);bow(P,1)}});
+    segs.push({d:.8,tag:true,f:(u,lt,s,P)=>{s.x=tx;s.yaw=lerp(YB,0,ease(u));idleLegs(P);const k=1-ease(u);s.lean=.9*k;bow(P,k);P.abL=lerp(P.abL,.12,u)}});
+    waveSegs(segs,tx);exitSeg(segs,tx);return segs;
+  },
+  heart(tx,x0){
+    const segs=[],dist=tx-x0,D=STAY+.5;
+    segs.push({d:dist/WALK_V,f:(u,lt,s,P)=>{s.x=lerp(x0,tx,u);s.yaw=YR;s.y=Math.abs(Math.sin(lt*WALK_W))*5;gait(P,lt*WALK_W,.5,.75,.5,.25,.04)}});
+    segs.push({d:.5,f:(u,lt,s,P)=>{s.x=tx;s.yaw=lerp(YR,0,ease(u));gait(P,lt*WALK_W+3,.4*(1-u),.5*(1-u),.4*(1-u),.2*(1-u),.04*(1-u));}});
+    segs.push({d:D,tag:true,f:(u,lt,s,P)=>{const k=1-ease(clamp((lt-(D-.4))/.4)),b=Math.sin(lt*7);s.x=tx;s.yaw=0;s.y=2*Math.abs(b);s.hearts=ease(clamp(lt/.3))*k;s.ht=lt;
+      const c=crouchLeg(.04+.03*Math.abs(b));P.hpL=P.hpR=c.hp;P.knL=P.knR=c.kn;P.ftL=P.ftR=c.ft;
+      P.abL=lerp(2.2,HT.ab,k);P.abR=lerp(.12,HT.ab,k);P.swL=P.swR=HT.sw*k;P.elL=P.elR=HT.el*k;P.wvL=lerp(0,HT.wv,k);P.wvR=HT.wv*k;P.headRoll=.1*Math.sin(lt*3.5);P.headYaw=.1*Math.sin(lt*1.7);P.twist=-.1*(1-k)}});
+    exitSeg(segs,tx);return segs;
+  },
   fly(tx,x0){
     const segs=[],HOV=150,LEAN=1.1,x00=Math.min(x0,-300),dist=tx-x00;
     const flyPose=(P,t,amt)=>{P.hpL=P.hpR=-.25*amt;P.knL=P.knR=.2*amt;P.ftL=P.ftR=.0;P.swL=P.swR=-.9*amt;P.abL=P.abR=.25*amt;P.elL=P.elR=.2*amt;P.headPitch=-.3*amt;P.spine=.0};
@@ -261,6 +302,9 @@ function makeBot(name,style,tx){
     shipYaw=new THREE.Group();shipYaw.add(shipM);shipG=new THREE.Group();shipG.add(shipYaw);shipG.scale.setScalar(SHIPS);scene.add(shipG);
     for(const ex of [-.62,-.47,-.08,.08,.47,.62]){const f=spr(TEX.flame,64,250,true,40),g=spr(TEX.glow,150,150,true,41);f.geometry.translate(0,-125,0);f.visible=g.visible=true;scene.add(f);scene.add(g);eng.push({ex,f,g,p:new THREE.Vector3(ex,0,-1.74)})}
   }
+  // hearts
+  const hearts=[];for(let i=0;i<5;i++){const m=spr(TEX.heart,90,90,false,70);scene.add(m);hearts.push(m)}
+  const bigH=spr(TEX.heart,150,150,false,120);scene.add(bigH);
   // effects
   const fx={shadow:spr(TEX.shadow,300,56,false,-300),flameL:spr(TEX.flame,64,250,true,40),flameR:spr(TEX.flame,64,250,true,40),glowL:spr(TEX.glow,150,150,true,41),glowR:spr(TEX.glow,150,150,true,41),
     beam:spr(TEX.beam,250,1400,true,-60),ring:spr(TEX.ring,340,90,true,30),scan:spr(TEX.ring,300,70,true,30)};
@@ -305,12 +349,15 @@ function makeBot(name,style,tx){
         e.f.position.set(wp.x,wp.y,wp.z+30);e.f.rotation.z=-cs*Math.PI/2;const k=thr*(.3+.7*Math.abs(cs))*(.85+.3*Math.random());e.f.scale.set(1.0*thr+.15,k*1.5,1);
         e.g.position.set(wp.x,wp.y,wp.z+31);e.g.scale.setScalar(.3+.4*thr*(.85+.3*Math.random()));e.g.material.opacity=.4}
     }
+    {const a=s.hearts||0;bigH.visible=a>.01;if(bigH.visible){const t=s.ht||0,bt=Math.max(0,Math.sin(t*7));bigH.position.set(s.x,GROUND+s.y+2.95*S+6*bt,120);bigH.scale.setScalar(a*(.72+.15*bt));bigH.material.opacity=a}}
+    for(let i=0;i<hearts.length;i++){const m=hearts[i],a=s.hearts||0;m.visible=a>.01;if(!m.visible)continue;const u=(((s.ht||0)*.85+i/hearts.length)%1),side=i%2?1:-1;
+      m.position.set(s.x+side*(115+35*Math.sin(i*2.1+(s.ht||0)*3)),GROUND+s.y+3.3*S+u*1.5*S,70);m.scale.setScalar((.35+.65*Math.min(1,u*3.5))*(.9+.1*Math.sin((s.ht||0)*9+i)));m.material.opacity=a*(1-ein(u,2.2));m.rotation.z=side*.25*Math.sin(u*6)}
     // name tag
     tag.style.left=s.x+'px';tag.style.top=(H-(GROUND+s.y+4.45*S)-70)+'px';tag.classList.toggle('on',!!s.tag);
     st.s=s;return s;
   }
   const FULLH=()=>4.6*S;
-  function dispose(){scene.remove(root);for(const k in fx){scene.remove(fx[k]);fx[k].geometry.dispose();fx[k].material.dispose()}tag.remove();if(shipG){scene.remove(shipG);for(const e of eng){scene.remove(e.f);scene.remove(e.g);e.f.geometry.dispose();e.f.material.dispose();e.g.geometry.dispose();e.g.material.dispose()}}if(style==='beam')mat.dispose()}
+  function dispose(){scene.remove(root);for(const k in fx){scene.remove(fx[k]);fx[k].geometry.dispose();fx[k].material.dispose()}scene.remove(bigH);bigH.geometry.dispose();bigH.material.dispose();hearts.forEach(m=>{scene.remove(m);m.geometry.dispose();m.material.dispose()});tag.remove();if(shipG){scene.remove(shipG);for(const e of eng){scene.remove(e.f);scene.remove(e.g);e.f.geometry.dispose();e.f.material.dispose();e.g.geometry.dispose();e.g.material.dispose()}}if(style==='beam')mat.dispose()}
   return {evalAt,total,dispose,style,name,tx,segs};
 }
 
