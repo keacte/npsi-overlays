@@ -488,8 +488,11 @@ function planSounds(b){
   const a=ac();if(!a||b.freeze!==undefined)return;
   const v=new THREE.Vector3(),DT=1/100,n=Math.ceil(b.total/DT),fy=[[],[]],fx=[[],[]],X=[],SY=[];
   for(let i=0;i<=n;i++){const s=b.evalAt(i*DT);b.feet().forEach((bn,k)=>{bn.getWorldPosition(v);fy[k].push(v.y);fx[k].push(v.x)});X.push(s.x);SY.push(s.y)}
-  b.evalAt((performance.now()-b.t0)/1000);
-  const base=a.currentTime-(performance.now()-b.t0)/1000+SYNC;                  // animation t=0 expressed on the audio clock
+  b.evalAt(0);
+  // Planning is done: start the animation clock NOW (so the planning time never eats into the first steps) and pin audio t=0 to the same instant.
+  // The audio device's output latency is subtracted so the sound reaches the speakers when the frame reaches the screen.
+  b.t0=performance.now();
+  const base=a.currentTime+SYNC-Math.min(.12,a.outputLatency||0);
   if(b.style!=='fly'){
     const hits=[];
     for(let k=0;k<2;k++){const y=fy[k];let up=false;
@@ -554,6 +557,8 @@ function botSound(b,t,s,seg,dt){
   if(seg.tag&&t>=k.nextBabble){babble(2+Math.floor(Math.random()*3),.16);k.nextBabble=t+1.6+Math.random()*1.8}   // chatters while waving
   else if(!seg.tag&&t>=k.nextBabble){babble(2,.13);k.nextBabble=t+2.5+Math.random()*2}
 }
+function warmAudio(){const a=ac();if(!a)return;try{const o=a.createOscillator(),g=a.createGain();g.gain.value=0;o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+.05)}catch(e){}}
+warmAudio();['pointerdown','keydown','touchstart'].forEach(ev=>addEventListener(ev,()=>ac(),{once:true}));
 window.__rivetSound={hello,bye,babble,r2,mumble,servo,chirp,whistle,ac,footfall,scrape};window.__steps=[];
 
 // ---------------- main loop ----------------
