@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>NPSI.ROCKS – Raptor Crash</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--
+  RAPTOR CRASH – a burning, tumbling EVE Raptor (your 3D model) streaks in from the left trailing fire and smoke, ploughs into the ground,
+  scrapes along it, cooks off and blows apart into real hull fragments. Fully transparent 1920x1080 OBS browser source (WebGL, three.js).
+  Needs models/raptor.glb. Runs ~12 s per crash.
+
+  Trigger:  in your Twitch chat the broadcaster / a mod types  !crash   (no login needed; ?who=all lets anyone, with a 30 s cooldown)
+            or the control page / any page can postMessage({npsiCrash:1}) / BroadcastChannel 'npsi-alerts' {cmd:'crash'}.
+  Options:  ?channel=funinc  ?x=1100 (where it hits, 500-1500; default random)  ?scale=240 (ship size, px per unit)  ?sound=0  ?volume=0.8
+            ?audio=url (play an mp3 instead of the built-in synthesised sound)  ?shake=1 (screen shake 0..2)  ?cooldown=30
+  Preview:  ?test=1  (plays once)  &loop=1 (every 16 s)  &bg=22183c (dark backdrop for a normal browser)
+-->
+<style>
+html,body{width:100%;height:100%;margin:0;background:transparent;overflow:hidden}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;background:transparent}
+canvas#gl{position:absolute;left:0;top:0;width:1920px;height:1080px;background:transparent}
+#status{position:absolute;left:14px;bottom:10px;font:600 20px sans-serif;color:#d9bcff;opacity:0}
+body.debug #status{opacity:.85}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="stage"><canvas id="gl" width="1920" height="1080"></canvas><div id="status"></div></div>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import * as SU from 'three/addons/utils/SkeletonUtils.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+
+const q=new URLSearchParams(location.search);
+const W=1920,H=1080,GY=175;                      // ground line: 120 px above the bottom
+const stage=document.getElementById('stage');
+function fit(){const s=Math.min(innerWidth/W,innerHeight/H);stage.style.transform=`translate(${(innerWidth-W*s)/2}px,${(innerHeight-H*s)/2}px) scale(${s})`}
+addEventListener('resize',fit);fit();
+if(q.get('debug')==='1')document.body.classList.add('debug');
+if(/^[0-9a-f]{6}$/i.test(q.get('bg')||''))document.documentElement.style.background='#'+q.get('bg');
+const status=t=>{document.getElementById('status').textContent=t;console.log('CRASH '+t)};
+const channel=(q.get('channel')||'funinc').toLowerCase().replace(/^#/,'');
+const S0=Math.max(60,+(q.get('scale')||240)),SOUND=q.get('sound')!=='0',VOL=Math.min(1,Math.max(0,q.get('volume')!==null?+q.get('volume'):.8));
+const SHAKE=q.get('shake')!==null?+q.get('shake'):1,COOL=Math.max(0,+(q.get('cooldown')||30))*1000;
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),lerp=(a,b,t)=>a+(b-a)*t,sm=(a,b,x)=>{x=clamp((x-a)/(b-a));return x*x*(3-2*x)};
+
+// ---------- renderer ----------
+const renderer=new THREE.WebGLRenderer({canvas:document.getElementById('gl'),antialias:true,alpha:true,premultipliedAlpha:true,preserveDrawingBuffer:q.get('freeze')!==null});
+renderer.setPixelRatio(1);renderer.setSize(W,H,false);renderer.setClearColor(0x000000,0);
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;renderer.localClippingEnabled=true;
+const scene=new THREE.Scene();
+const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(new RoomEnvironment(),.04).texture;scene.environmentIntensity=.85;
+const cam=new THREE.OrthographicCamera(0,W,H,0,-4000,4000);cam.position.z=1500;
+const sun=new THREE.DirectionalLight(0xfff0e0,2.4);sun.position.set(-600,900,900);scene.add(sun);
+const fireLight=new THREE.PointLight(0xff7a2a,0,1500,0);fireLight.position.set(900,300,300);scene.add(fireLight);
+
+// ---------- deterministic random (so a frozen frame is repeatable) ----------
+let seed=1;const R=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const RR=(a,b)=>a+(b-a)*R();
+
+// ---------- procedural textures: fire, smoke, dust, spark, glow, ring ----------
+function hash(x,y,s){let h=(x*374761393+y*668265263+s*1274126177)|0;h=(h^(h>>>13))*1274126177|0;return((h^(h>>>16))>>>0)/4294967295}
+function vn(x,y,s){const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi,u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf);
+  return lerp(lerp(hash(xi,yi,s),hash(xi+1,yi,s),u),lerp(hash(xi,yi+1,s),hash(xi+1,yi+1,s),u),v)}
+function fbm(x,y,s){let a=.5,f=1,t=0;for(let i=0;i<5;i++){t+=a*vn(x*f,y*f,s+i);f*=2;a*=.5}return t}
+function ctex(w,h,fn){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');fn(x,w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
+function pix(n,fn){return ctex(n,n,(x,w,h)=>{const im=x.createImageData(w,h),d=im.data;
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){const dx=(i+.5)/w*2-1,dy=(j+.5)/h*2-1,r=Math.hypot(dx,dy),k=(j*w+i)*4,o=fn(dx,dy,r,i,j);d[k]=o[0];d[k+1]=o[1];d[k+2]=o[2];d[k+3]=o[3]}x.putImageData(im,0,0)})}
+const TEX={fire:[],smoke:[],dust:[]};
+for(let s=0;s<4;s++){
+  TEX.fire.push(pix(128,(dx,dy,r,i,j)=>{const n=fbm(i/20,j/20,s*7+3),v=clamp((1-r)*1.3+(n-.5)*1.0),c=v>.75?[255,250,225]:v>.5?[255,205,95]:v>.25?[255,115,32]:[160,34,6];return[...c,255*sm(0,.32,v)]}));
+  TEX.smoke.push(pix(128,(dx,dy,r,i,j)=>{const n=fbm(i/18,j/18,s*11+1),v=clamp((1-r)*1.5+(n-.5)*.95),g=22+n*46;return[g,g,g+3,255*.9*sm(0,.55,v)]}));
+  TEX.dust.push(pix(128,(dx,dy,r,i,j)=>{const n=fbm(i/16,j/16,s*5+9),v=clamp((1-r)*1.5+(n-.5)*.9),g=120+n*60;return[g,g*.93,g*.86,255*.8*sm(0,.5,v)]}));
+}
+TEX.glow=ctex(128,128,(x,w,h)=>{const g=x.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.25,'rgba(255,255,255,.55)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,w,h)});
+TEX.spark=ctex(64,8,(x,w,h)=>{const g=x.createLinearGradient(0,0,w,0);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.6,'rgba(255,255,255,.7)');g.addColorStop(1,'rgba(255,255,255,1)');x.fillStyle=g;x.fillRect(0,0,w,h);
+  x.globalCompositeOperation='destination-in';const v=x.createLinearGradient(0,0,0,h);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(.5,'rgba(0,0,0,1)');v.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=v;x.fillRect(0,0,w,h)});
+TEX.ring=ctex(256,256,(x,w,h)=>{const g=x.createRadialGradient(w/2,h/2,w*.30,w/2,h/2,w*.5);g.addColorStop(0,'rgba(255,230,190,0)');g.addColorStop(.7,'rgba(255,225,180,.55)');g.addColorStop(.88,'rgba(255,255,255,.95)');g.addColorStop(1,'rgba(255,200,140,0)');x.fillStyle=g;x.fillRect(0,0,w,h)});
+
+// ---------- particles ----------
+const parts=[],free={fire:[],smoke:[],dust:[],spark:[],glow:[],ring:[],ember:[]};
+function sprite(kind){
+  if(free[kind].length){const s=free[kind].pop();s.visible=true;return s}
+  const add=kind==='fire'||kind==='spark'||kind==='glow'||kind==='ring'||kind==='ember';
+  const map=kind==='fire'?TEX.fire[0]:kind==='smoke'?TEX.smoke[0]:kind==='dust'?TEX.dust[0]:kind==='spark'?TEX.spark:kind==='ring'?TEX.ring:TEX.glow;
+  const m=new THREE.SpriteMaterial({map,transparent:true,depthWrite:false,depthTest:false,blending:add?THREE.AdditiveBlending:THREE.NormalBlending,toneMapped:false});
+  const s=new THREE.Sprite(m);scene.add(s);return s}
+function emit(kind,x,y,vx,vy,life,s0,s1,o={}){
+  const sp=sprite(kind);
+  if(kind==='fire')sp.material.map=TEX.fire[(R()*4)|0];else if(kind==='smoke')sp.material.map=TEX.smoke[(R()*4)|0];else if(kind==='dust')sp.material.map=TEX.dust[(R()*4)|0];
+  sp.material.needsUpdate=false;
+  const p={kind,sp,x,y,vx,vy,life:0,max:life,s0,s1,rot:RR(0,6.28),rv:o.rv!==undefined?o.rv:RR(-1.2,1.2),a:o.a!==undefined?o.a:1,z:o.z!==undefined?o.z:(kind==='smoke'||kind==='dust'?-200:300),
+    drag:o.drag!==undefined?o.drag:.6,buoy:o.buoy!==undefined?o.buoy:(kind==='smoke'?55:kind==='fire'?140:0),grav:o.grav||0,warm:o.warm||0,bounce:o.bounce||0,stretch:o.stretch||1,tint:o.tint};
+  parts.push(p);return p}
+function recycle(p){p.sp.visible=false;free[p.kind].push(p.sp)}
+function upd(p,dt){
+  p.life+=dt;const u=p.life/p.max;
+  if(u>=1){recycle(p);return false}
+  const d=Math.exp(-p.drag*dt);p.vx*=d;p.vy*=d;p.vy+=(p.buoy-p.grav)*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.rot+=p.rv*dt;
+  if(p.bounce&&p.y<GY){p.y=GY;p.vy=-p.vy*p.bounce;p.vx*=.7}
+  const s=p.sp,m=s.material;s.position.set(p.x,p.y,p.z);
+  if(p.kind==='fire'){const sz=lerp(p.s0,p.s1,Math.sqrt(u));s.scale.set(sz,sz,1);m.rotation=p.rot;
+    const hot=u<.25?[1,.93,.75]:u<.55?[1,.62,.2]:[.55,.12,.03];m.color.setRGB(hot[0],hot[1],hot[2]);m.opacity=p.a*Math.pow(1-u,1.4)*sm(0,.06,u)}
+  else if(p.kind==='smoke'||p.kind==='dust'){const sz=lerp(p.s0,p.s1,Math.pow(u,.6));s.scale.set(sz,sz,1);m.rotation=p.rot;
+    const w=p.warm*(1-clamp(u*3));m.color.setRGB(1+.9*w,1+.35*w,1-.2*w);m.opacity=p.a*Math.pow(1-u,1.1)*sm(0,.08,u)}
+  else if(p.kind==='spark'){const sp=Math.hypot(p.vx,p.vy);const L=clamp(sp*.045,8,110)*p.stretch;s.scale.set(L,3.2,1);m.rotation=Math.atan2(p.vy,p.vx);
+    m.color.setRGB(1,lerp(.9,.35,u),lerp(.55,.08,u));m.opacity=p.a*(1-u*u)}
+  else if(p.kind==='glow'){const sz=lerp(p.s0,p.s1,u);s.scale.set(sz,sz,1);const c=p.tint||[1,.6,.25];m.color.setRGB(c[0],c[1],c[2]);m.opacity=p.a*Math.pow(1-u,1.6)}
+  else if(p.kind==='ring'){const sz=lerp(p.s0,p.s1,1-Math.pow(1-u,2.2));s.scale.set(sz,sz*(p.stretch),1);m.opacity=p.a*Math.pow(1-u,1.3)}
+  else if(p.kind==='ember'){const sz=lerp(p.s0,p.s1,u);s.scale.set(sz,sz,1);m.color.setRGB(1,lerp(.75,.3,u),.1);m.opacity=p.a*(1-u)*(.6+.4*Math.sin(p.life*30+p.rot))}
+  return true}
+
+// ---------- model ----------
+let MODEL=null,ready=false;
+const ship={root:new THREE.Group(),dive:new THREE.Group(),roll:new THREE.Group(),yaw:new THREE.Group(),model:null,mats:[]};
+ship.root.add(ship.dive);ship.dive.add(ship.roll);ship.roll.add(ship.yaw);scene.add(ship.root);
+const ENG=[[.30,0,-1.0],[-.30,0,-1.0],[.86,0,-.95],[-.86,0,-.95]];     // engine exits, model units (z- = tail)
+new GLTFLoader().load('./models/raptor.glb',g=>{
+  const sc=g.scene;const ls=[];sc.traverse(o=>{if(o.isLight)ls.push(o);if(o.isMesh&&o.geometry.attributes.position.count<=6)o.visible=false});ls.forEach(l=>l.parent&&l.parent.remove(l));
+  const b=new THREE.Box3().setFromObject(sc),c=b.getCenter(new THREE.Vector3());const w=new THREE.Group();sc.position.sub(c);w.add(sc);MODEL=w;
+  ready=true;window.__ready=true;status('model loaded');if(boot)boot()},undefined,e=>status('model failed: '+e));
+function prepMats(root,chunk){const out=[];root.traverse(o=>{if(o.isMesh){const a=Array.isArray(o.material)?o.material:[o.material];
+  const n=a.map(m=>{const c=m.clone();c.emissive=new THREE.Color(0,0,0);c.emissiveIntensity=1;c.envMapIntensity=1;if(chunk)c.side=THREE.DoubleSide;out.push(c);return c});o.material=Array.isArray(o.material)?n:n[0];o.frustumCulled=false}});return out}
+function buildShip(){
+  if(ship.model)ship.yaw.remove(ship.model);
+  ship.model=SU.clone(MODEL);ship.mats=prepMats(ship.model,false);ship.yaw.add(ship.model);ship.yaw.rotation.y=Math.PI/2;ship.model.visible=true}
+
+// ---------- fragments: the real hull cut into 5 pieces with clipping planes ----------
+const P=(nx,ny,nz,d)=>new THREE.Plane(new THREE.Vector3(nx,ny,nz),d);
+const CUTS=[
+  {c:[0,0,.75],pl:[P(0,0,1,-.48)]},                                           // nose
+  {c:[.92,0,-.35],pl:[P(1,0,0,-.36),P(0,0,-1,.48)]},                          // wing (+x)
+  {c:[-.92,0,-.35],pl:[P(-1,0,0,-.36),P(0,0,-1,.48)]},                        // wing (-x)
+  {c:[0,0,.1],pl:[P(1,0,0,.36),P(-1,0,0,.36),P(0,0,-1,.48),P(0,0,1,.22)]},    // centre
+  {c:[0,0,-.7],pl:[P(1,0,0,.36),P(-1,0,0,.36),P(0,0,-1,-.22)]}];              // tail
+let chunks=[];
+function breakUp(vel0){
+  ship.root.updateMatrixWorld(true);ship.model.updateMatrixWorld(true);
+  const wm=ship.model.matrixWorld,pos=new THREE.Vector3(),qt=new THREE.Quaternion(),scl=new THREE.Vector3();wm.decompose(pos,qt,scl);
+  ship.model.visible=false;
+  CUTS.forEach((cut,i)=>{
+    const inner=SU.clone(MODEL),mats=prepMats(inner,true);const cv=new THREE.Vector3(...cut.c);
+    inner.position.copy(cv).negate();
+    const spin=new THREE.Group();spin.add(inner);spin.scale.copy(scl);spin.quaternion.copy(qt);
+    const wc=cv.clone().applyMatrix4(wm);spin.position.copy(wc);scene.add(spin);
+    mats.forEach(m=>{m.clippingPlanes=cut.pl.map(p=>p.clone());m.color.setRGB(.34,.3,.28);m.metalness=.6});
+    const dir=new THREE.Vector3(wc.x-pos.x,wc.y-pos.y,0);if(dir.lengthSq()<1)dir.set(R()-.5,1,0);dir.normalize();
+    chunks.push({spin,inner,mats,cut,x:wc.x,y:wc.y,vx:vel0.x*.7+dir.x*RR(250,650)+(i===0?300:0),vy:Math.abs(dir.y)*RR(500,900)+RR(250,650),
+      av:new THREE.Vector3(RR(-5,5),RR(-5,5),RR(-6,6)),rest:false,burn:RR(0,1),hot:1})});
+}
+function updChunks(dt,t){
+  for(const c of chunks){
+    if(!c.rest){c.vy-=1700*dt;c.x+=c.vx*dt;c.y+=c.vy*dt;
+      const half=45;if(c.y<GY+half){c.y=GY+half;if(Math.abs(c.vy)>160){c.vy=-c.vy*.32;c.vx*=.65;c.av.multiplyScalar(.55);
+          for(let k=0;k<10;k++)emit('spark',c.x,GY+4,RR(-500,500),RR(120,520),RR(.3,.7),0,0,{grav:1500,drag:.4,bounce:.3});
+          emit('dust',c.x,GY+20,RR(-60,60),RR(10,40),RR(1.8,2.8),70,230,{a:.7,buoy:25});}
+        else{c.vy=0;c.vx*=Math.exp(-4*dt);c.av.multiplyScalar(Math.exp(-5*dt));if(Math.abs(c.vx)<12&&c.av.length()<.4)c.rest=true}}
+      const e=new THREE.Euler(c.av.x*dt,c.av.y*dt,c.av.z*dt);c.spin.quaternion.premultiply(new THREE.Quaternion().setFromEuler(e))}
+    c.spin.position.set(c.x,c.y,0);c.spin.updateMatrixWorld(true);c.inner.updateMatrixWorld(true);
+    c.mats.forEach((m,i)=>{if(m.clippingPlanes)m.clippingPlanes.forEach((pl,k)=>{pl.copy(c.cut.pl[k]).applyMatrix4(c.inner.matrixWorld)});
+      const heat=clamp(1-(t-tBoom)/5)*(.6+.4*Math.sin(t*14+c.burn*9));m.emissive.setRGB(1,.32,.06);m.emissiveIntensity=heat*1.4});
+    // burning fragments trail fire and smoke while they fly, smoulder when at rest
+    const moving=!c.rest;
+    if(R()<(moving?.9:.2)*dt*60/3&&t<tBoom+9){emit('fire',c.x+RR(-25,25),c.y+RR(-10,25),RR(-20,20),RR(30,120),RR(.5,1.0),RR(40,80),RR(15,40),{a:.8});}
+    if(R()<(moving?.8:.35)*dt*60/3&&t<tBoom+11)emit('smoke',c.x+RR(-20,20),c.y+RR(0,30),RR(-15,15),RR(20,60),RR(2.2,4.2),RR(50,80),RR(160,260),{a:.55,warm:.8});
+  }
+}
+
+// ---------- the script of the crash (all times in seconds) ----------
+const T1=4.3,tSlide=0.95,tCook=T1+tSlide,tBoom=tCook+.95;
+let IX=1100,t=0,fired={},shake=0,flash=0,boomed=false,ended=false,vel0=new THREE.Vector3();
+const ev=[ // [time, fn]
+ [.9,()=>{popAt(.86,.1,-.9,.8)}],
+ [1.8,()=>{popAt(-.86,.1,-.9,1.1)}],
+ [2.7,()=>{popAt(.3,.1,-.7,1.6);shake=Math.max(shake,5)}],
+ [3.4,()=>{popAt(-.5,.1,.3,1.9);shake=Math.max(shake,7)}],
+ [T1,()=>{impact()}],
+ [tCook-.45,()=>{popAt(.7,.1,-.5,1.3)}],
+ [tCook+.2,()=>{popAt(-.6,.1,.2,1.6);shake=Math.max(shake,5)}],
+ [tBoom-.3,()=>{popAt(0,.1,0,2.2);shake=Math.max(shake,8)}],
+ [tBoom,()=>{explode()}]];
+function shipWorld(x,y,z){ship.model.updateMatrixWorld(true);return new THREE.Vector3(x,y,z).applyMatrix4(ship.model.matrixWorld)}
+function popAt(lx,ly,lz,k){const p=shipWorld(lx,ly,lz);fireBall(p.x,p.y,48*k,6*k,110*k);sparkBurst(p.x,p.y,14*k,300*k);shakeSnd(.25*k)}
+function fireBall(x,y,r,n,spd){
+  emit('glow',x,y,0,0,.35,r*4.2,r*1.2,{a:.9,z:320});
+  for(let i=0;i<n;i++){const a=RR(0,6.28),s=RR(.2,1)*spd;emit('fire',x+Math.cos(a)*r*.3,y+Math.sin(a)*r*.3,Math.cos(a)*s,Math.sin(a)*s+spd*.2,RR(.5,1.1),r*RR(.8,1.5),r*RR(1.8,3),{drag:1.6,a:.95})}
+  for(let i=0;i<n*.7;i++)emit('smoke',x+RR(-r,r)*.5,y+RR(-r,r)*.5,RR(-1,1)*spd*.4,RR(-.2,1)*spd*.5,RR(2,3.8),r*RR(.7,1.2),r*RR(2.5,4),{a:.6,warm:1,drag:1.1})}
+function sparkBurst(x,y,n,spd,o){for(let i=0;i<n;i++){const a=RR(0,6.28),s=RR(.25,1)*spd;emit('spark',x,y,Math.cos(a)*s,Math.sin(a)*s+(o&&o.up||0),RR(.4,1.1),0,0,{grav:1300,drag:.5,bounce:.35})}}
+function impact(){
+  shake=Math.max(shake,16);flash=.25;impactSnd();
+  const x=sx,y=GY+8;
+  for(let i=0;i<26;i++){const dir=R()<.5?-1:1;emit('dust',x+RR(-120,120),GY+RR(5,30),dir*RR(150,700),RR(10,120),RR(2.4,4.2),RR(80,150),RR(260,460),{a:.8,buoy:30,drag:1.1,z:-250})}
+  sparkBurst(x+60,y,70,900,{up:200});fireBall(x+40,y+30,90,10,260);
+  emit('ring',x,GY+4,0,0,.8,40,1000,{a:.5,stretch:.16,z:200});
+}
+let boomPos=new THREE.Vector3();
+function explode(){
+  boomed=true;ship.root.updateMatrixWorld(true);const c=shipWorld(0,0,0);boomPos.copy(c);
+  shake=Math.max(shake,24);flash=.3;boomSnd();
+  vel0.set(sv.x,0,0);breakUp(vel0);
+  const x=c.x,y=Math.max(c.y,GY+130);
+  emit('glow',x,y,0,0,.8,1100,500,{a:.8,z:350,tint:[1,.75,.4]});emit('glow',x,y,0,0,1.6,900,250,{a:.9,z:340,tint:[1,.5,.15]});
+  for(let i=0;i<55;i++){const a=RR(0,6.28),s=Math.pow(R(),.6)*520;emit('fire',x+Math.cos(a)*RR(0,60),y+Math.sin(a)*RR(0,60)*.7,Math.cos(a)*s,Math.sin(a)*s*.8+RR(0,220),RR(.8,1.8),RR(110,200),RR(300,480),{drag:1.7,a:.72,buoy:180})}
+  for(let i=0;i<55;i++){const a=RR(0,6.28),s=Math.pow(R(),.6)*420;emit('smoke',x+Math.cos(a)*RR(0,90),y+Math.sin(a)*RR(0,70),Math.cos(a)*s*.8,Math.sin(a)*s*.5+RR(40,260),RR(3.5,7.5),RR(130,230),RR(380,640),{a:.7,warm:1,drag:1.0,buoy:70})}
+  for(let i=0;i<24;i++)emit('dust',x+RR(-150,150),GY+RR(0,30),(R()<.5?-1:1)*RR(250,900),RR(0,60),RR(2.5,4.5),RR(100,200),RR(300,520),{a:.75,drag:1.2,buoy:20,z:-250});
+  sparkBurst(x,y,240,1500,{up:300});
+  for(let i=0;i<70;i++){const a=RR(0,6.28),s=RR(100,900);emit('ember',x,y,Math.cos(a)*s,Math.sin(a)*s+200,RR(1.5,3.5),RR(5,11),RR(2,4),{grav:500,drag:.6,bounce:.3,z:310})}
+  emit('ring',x,y,0,0,1.0,60,1700,{a:.25,stretch:1,z:330});emit('ring',x,GY+5,0,0,1.2,60,2600,{a:.55,stretch:.14,z:200});
+}
+
+// ---------- ship flight path ----------
+let sx=0,sy=0,sv=new THREE.Vector3(),SX0=-420,SY0=H-170;
+const D1f=()=>Math.atan2((GY+70-SY0)*1.85,IX-SX0);
+function IXD(){return IX-SX0}
+function pose(tt){
+  const u=clamp(tt/T1);let x,y,dive,rollA,sc;
+  if(tt<=T1){const e=Math.pow(u,1.0),ey=Math.pow(u,1.85);x=lerp(SX0,IX,e);y=lerp(SY0,GY+70,ey)+Math.sin(tt*3.1)*16*(1-u)+Math.sin(tt*9)*3;
+    const dx=(IX-SX0)*1,dy=(GY+70-SY0)*1.85*Math.pow(u,.85);dive=Math.atan2(dy,dx)+Math.sin(tt*5.3)*.05*(1+u);
+    rollA=.55+12.0*Math.pow(u,2.15);sc=lerp(.72,1.0,Math.pow(u,.8))}
+  else{const s=tt-T1,k=clamp(s/tSlide);const vx=(IX-SX0)/T1*1.15;x=IX+vx*(s-.5*s*s/tSlide)*(s<tSlide?1:0)+(s>=tSlide?vx*tSlide*.5:0);
+    y=GY+66+(s<.18?6*Math.sin(s*50):0);dive=lerp(D1f(),.03,sm(0,.45,s))-.05*Math.sin(Math.min(s,.8)*8)*(1-k);rollA=.55+12.0+k*.3;sc=1.0}
+  return{x,y,dive,rollA,sc}}
+function applyPose(tt){
+  const p=pose(tt);sx=p.x;sy=p.y;
+  ship.root.position.set(p.x,p.y,0);ship.root.scale.setScalar(S0*p.sc);
+  ship.dive.rotation.z=p.dive;ship.roll.rotation.x=p.rollA;
+  const pp=pose(Math.max(0,tt-.02));sv.set((p.x-pp.x)/.02,(p.y-pp.y)/.02,0)}
+// damage on the hull: char it, glow it, flicker
+function hullLook(tt){
+  const dmg=clamp(tt/T1*.8+(tt>T1?.2:0)+(tt>tCook?.1:0)),char=lerp(1,.4,dmg),heat=tt>T1?clamp((tt-T1)/(tBoom-T1)):0;
+  ship.mats.forEach(m=>{m.color.setRGB(char,char*.97,char*.94);m.emissive.setRGB(1,.3,.05);m.emissiveIntensity=heat*(.9+.7*Math.sin(tt*22))*.9+(tt>1.2&&tt<T1?(.1+.12*Math.sin(tt*31)):0)})}
+
+// ---------- spawning during the flight ----------
+let acc=0,engAcc=0;
+function flightFx(dt,tt){
+  ship.root.updateMatrixWorld(true);ship.model.updateMatrixWorld(true);
+  const dmg=clamp((tt-.5)/3);
+  if(tt<T1){
+    // engine plumes (blue-white) that sputter as the engines die
+    for(const e of ENG){const sput=tt<.8?1:(R()<.55+.4*(1-dmg)?1:0);if(!sput)continue;const w=shipWorld(e[0],e[1],e[2]);
+      emit('glow',w.x,w.y,0,0,.09,RR(55,90),RR(35,60),{a:.8,z:330,tint:[.55,.75,1]});
+      emit('fire',w.x,w.y,-sv.x*.15+RR(-40,40),-sv.y*.15+RR(-40,40),RR(.18,.35),RR(38,58),RR(14,26),{a:.7,drag:2.2,buoy:0})}
+    // fire + black smoke trail, heavier as the damage mounts
+    acc+=dt*(40+260*dmg);
+    while(acc>=1){acc--;const e=ENG[(R()*4)|0],w=shipWorld(e[0]+RR(-.1,.1),0,e[2]+RR(0,.5));
+      if(R()<.5*dmg+.1)emit('fire',w.x,w.y,-sv.x*.12+RR(-30,30),RR(-40,60),RR(.5,1.1),RR(46,80),RR(20,40),{a:.85,drag:1.4});
+      emit('smoke',w.x,w.y,-sv.x*.08+RR(-30,30),RR(10,90),RR(2.4,4.6),RR(36,56),RR(110,190),{a:.4+.3*dmg,warm:.5,drag:.8,buoy:50})}
+    // sparks spat off the hull
+    if(R()<dmg*dt*18){const w=shipWorld(RR(-.8,.8),0,RR(-.9,.8));sparkBurst(w.x,w.y,5,350)}
+  }else if(tt<tBoom){
+    // sliding along the ground: sparks and dust from the nose, flames licking from the hull
+    const slide=clamp(1-(tt-T1)/tSlide);
+    if(slide>0){const n=shipWorld(0,-.15,1.0);for(let i=0;i<3;i++)emit('spark',n.x,GY+3,RR(-100,500)*slide*1.2,RR(60,380),RR(.3,.7),0,0,{grav:1500,bounce:.3,drag:.4});
+      if(R()<.8)emit('dust',n.x,GY+RR(5,25),RR(-250,-20),RR(10,80),RR(1.6,2.8),RR(60,100),RR(200,320),{a:.6,drag:1.1,z:-250})}
+    const w=shipWorld(RR(-.8,.8),RR(0,.1),RR(-.8,.8));
+    emit('fire',w.x,w.y+10,RR(-20,20),RR(60,200),RR(.5,1.0),RR(50,90),RR(20,50),{a:.9});
+    emit('smoke',w.x,w.y+10,RR(-20,20),RR(40,110),RR(2.5,4.5),RR(50,80),RR(180,300),{a:.7,warm:.6,drag:.9})}
+  else if(tt<tBoom+8){
+    // wreck: black smoke column and ground fires
+    if(R()<dt*60*.35)emit('smoke',boomPos.x+RR(-120,120),GY+RR(0,60),RR(-15,15),RR(60,140),RR(4.5,8),RR(100,160),RR(300,520),{a:.55*(1-(tt-tBoom)/9),warm:.5,drag:.7,buoy:70});
+    if(R()<dt*60*.22*(1-(tt-tBoom)/9))emit('fire',boomPos.x+RR(-190,190),GY+RR(0,30),RR(-15,15),RR(40,120),RR(.7,1.4),RR(60,110),RR(20,50),{a:.8})}
+}
+
+// ---------- sound (synthesised: engine whine, impact, explosion). ?audio= plays your own mp3 instead. ----------
+let ac=null;const AUD=q.get('audio'),sfx=AUD?new Audio(AUD):null;if(sfx)sfx.volume=VOL;
+function ctx(){ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();return ac}
+function noise(a,dur){const b=a.createBuffer(1,a.sampleRate*dur,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const s=a.createBufferSource();s.buffer=b;return s}
+function env(g,a0,t0,at,dec){g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(a0,t0+at);g.gain.exponentialRampToValueAtTime(.0005,t0+at+dec)}
+function whoosh(){if(!SOUND||sfx)return;try{const a=ctx(),t0=a.currentTime,n=noise(a,4.6),f=a.createBiquadFilter(),g=a.createGain();f.type='bandpass';f.Q.value=1.2;
+  f.frequency.setValueAtTime(300,t0);f.frequency.exponentialRampToValueAtTime(1800,t0+T1);g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(.5*VOL,t0+T1*.9);g.gain.linearRampToValueAtTime(0,t0+T1+.2);
+  n.connect(f);f.connect(g);g.connect(a.destination);n.start(t0);
+  const o=a.createOscillator(),og=a.createGain();o.type='sawtooth';o.frequency.setValueAtTime(220,t0);o.frequency.exponentialRampToValueAtTime(60,t0+T1);og.gain.setValueAtTime(.05*VOL,t0);og.gain.linearRampToValueAtTime(0,t0+T1);o.connect(og);og.connect(a.destination);o.start(t0);o.stop(t0+T1+.1)}catch(e){}}
+function thump(vol,len,f0){if(!SOUND||sfx)return;try{const a=ctx(),t0=a.currentTime,n=noise(a,len),f=a.createBiquadFilter(),g=a.createGain();f.type='lowpass';f.frequency.setValueAtTime(f0*3,t0);f.frequency.exponentialRampToValueAtTime(70,t0+len);
+  env(g,vol*VOL,t0,.01,len);n.connect(f);f.connect(g);g.connect(a.destination);n.start(t0);
+  const o=a.createOscillator(),og=a.createGain();o.type='sine';o.frequency.setValueAtTime(f0,t0);o.frequency.exponentialRampToValueAtTime(28,t0+len*.8);env(og,vol*1.1*VOL,t0,.008,len*.9);o.connect(og);og.connect(a.destination);o.start(t0);o.stop(t0+len)}catch(e){}}
+function shakeSnd(k){if(k>.2)thump(.25*k,.4,120)}
+function impactSnd(){thump(.9,1.3,90);if(!SOUND||sfx)return;try{const a=ctx(),t0=a.currentTime,n=noise(a,1.1),f=a.createBiquadFilter(),g=a.createGain();f.type='highpass';f.frequency.value=2500;env(g,.28*VOL,t0,.02,.9);n.connect(f);f.connect(g);g.connect(a.destination);n.start(t0)}catch(e){}}
+function boomSnd(){thump(1.6,3.2,60);if(!SOUND||sfx)return;try{const a=ctx(),t0=a.currentTime,n=noise(a,2.2),f=a.createBiquadFilter(),g=a.createGain();f.type='bandpass';f.frequency.setValueAtTime(2400,t0);f.frequency.exponentialRampToValueAtTime(300,t0+1.8);f.Q.value=.6;env(g,.7*VOL,t0,.01,1.9);n.connect(f);f.connect(g);g.connect(a.destination);n.start(t0)}catch(e){}}
+
+// ---------- run control ----------
+let running=false,last=0,acc2=0,lastEnd=-1e9,freezing=false;
+const TOTAL=tBoom+8.5;
+function reset(){
+  for(const p of parts)recycle(p);parts.length=0;
+  for(const c of chunks)scene.remove(c.spin);chunks=[];
+  t=0;fired={};boomed=false;shake=0;flash=0;acc=0;seed=(q.get('seed')|0)||12345;buildShip();ship.root.visible=true;ship.model.visible=true}
+function begin(freezeAt){
+  if(!ready)return;reset();running=true;
+  IX=+q.get('x')||Math.round(RR(650,1350));
+  if(!(freezeAt>=0)){if(sfx){sfx.currentTime=0;sfx.play().catch(()=>{})}else whoosh()}
+  status('crash!');last=performance.now()}
+function step(dt){
+  t+=dt;applyPose(t);hullLook(t);
+  for(let i=0;i<ev.length;i++){if(!fired[i]&&t>=ev[i][0]){fired[i]=1;ev[i][1]()}}
+  flightFx(dt,t);
+  for(let i=parts.length-1;i>=0;i--){if(!upd(parts[i],dt))parts.splice(i,1)}
+  if(boomed)updChunks(dt,t);
+  // fire light
+  const near=t<tBoom?clamp((t-T1+1)/2)*(.6+.4*Math.sin(t*25)):clamp(1-(t-tBoom)/2.2);
+  const lp=boomed?boomPos:ship.root.position;fireLight.position.set(lp.x,lp.y+120,260);fireLight.intensity=(t<tBoom?near*2.2:near*14)+flash*18;
+  flash=Math.max(0,flash-dt*1.6);shake=Math.max(0,shake-dt*(boomed?14:22));
+  const sh=shake*SHAKE;cam.position.x=(R()-.5)*2*sh;cam.position.y=(R()-.5)*2*sh;
+  if(t>=TOTAL&&!ended){ended=true;running=false;ship.root.visible=false;status('done');
+    for(const p of parts)recycle(p);parts.length=0;for(const c of chunks)scene.remove(c.spin);chunks=[];lastEnd=performance.now();ended=false;renderer.clear()}
+}
+function frame(now){requestAnimationFrame(frame);
+  if(!running){return}
+  const dt=Math.min(.1,(now-last)/1000);last=now;acc2+=dt;let n=0;
+  while(acc2>=1/60&&n<8){step(1/60);acc2-=1/60;n++;if(!running)return}
+  renderer.render(scene,cam)}
+requestAnimationFrame(frame);
+
+// white flash overlay (full-screen sprite, additive)
+const fl=new THREE.Sprite(new THREE.SpriteMaterial({map:TEX.glow,transparent:true,depthTest:false,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}));
+fl.scale.set(W*2.4,H*2.4,1);fl.position.set(W/2,H/2,900);scene.add(fl);fl.material.opacity=0;
+const _step=step;
+
+// ---------- triggers ----------
+function trigger(who){const now=performance.now();if(running||now-lastEnd<(who==='test'?0:COOL))return;begin()}
+window.__crash={begin:()=>begin(),trigger,simTo(tt,x){freezing=true;if(x)IX=x;begin(tt);IX=+q.get('x')||IX;let n=0;const N=Math.round(tt*60);for(let i=0;i<N;i++){step(1/60);if(!running)break}
+  fl.material.opacity=clamp(flash*1.1,0,.3);renderer.render(scene,cam);return n}};
+const _s=step;
+function boot(){
+  const T=q.get('test'),F=q.get('freeze');
+  if(F!==null){window.__crash.simTo(parseFloat(F)||0);window.__frozen=true;return}
+  if(T!==null){setTimeout(()=>trigger('test'),500);if(q.get('loop')==='1')setInterval(()=>trigger('test'),(TOTAL+3)*1000)}
+}
+// keep the flash overlay in sync with step()
+const baseRender=renderer.render.bind(renderer);renderer.render=function(s,c){fl.material.opacity=clamp(flash*1.1,0,.3);baseRender(s,c)};
+if(ready)boot();
+
+// ---------- chat command: !crash ----------
+function chat(){
+  const ws=new WebSocket('wss://irc-ws.chat.twitch.tv:443');
+  ws.onopen=()=>{ws.send('CAP REQ :twitch.tv/tags twitch.tv/commands');ws.send('PASS SCHMOOPIIE');ws.send('NICK justinfan'+Math.floor(10000+Math.random()*80000));ws.send('JOIN #'+channel)};
+  ws.onmessage=ev=>String(ev.data).split('\r\n').forEach(line=>{if(!line)return;if(line.startsWith('PING')){ws.send('PONG :tmi.twitch.tv');return}
+    const m=line.match(/^@(\S+) :[^ ]+ PRIVMSG #\S+ :(.*)$/);if(!m)return;
+    const tags=Object.fromEntries(m[1].split(';').map(x=>x.split('='))),b=tags.badges||'',cmd=m[2].trim().split(/\s+/)[0].toLowerCase();
+    if(cmd!=='!crash')return;
+    if(q.get('who')==='all'||/(^|,)(broadcaster|moderator)\//.test(b))trigger(/(^|,)(broadcaster|moderator)\//.test(b)?'test':'viewer')});
+  ws.onclose=()=>setTimeout(chat,3000+Math.random()*3000);ws.onerror=()=>{}}
+if(q.get('test')===null&&q.get('freeze')===null){chat();window.__ready2=true}
+// from other pages (control page etc.)
+addEventListener('message',e=>{if(e.data&&(e.data.npsiCrash||e.data.cmd==='crash'))trigger('test')});
+try{new BroadcastChannel('npsi-alerts').onmessage=e=>{if(e.data&&e.data.cmd==='crash')trigger('test')}}catch(e){}
+</script>
+</body>
+</html>
