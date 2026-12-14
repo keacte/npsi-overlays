@@ -45,6 +45,39 @@ html,body{width:100%;height:100%;background:transparent;overflow:hidden;font-fam
 .emo{position:absolute;right:46px;top:26px;font:900 48px Orbitron,sans-serif;color:#ff4fd8;text-shadow:0 0 18px rgba(255,79,216,.9);opacity:0}
 .emo.on{animation:tss .9s ease-out forwards}
 @keyframes tss{0%{opacity:0;transform:scale(.4)}20%{opacity:1;transform:scale(1.2)}100%{opacity:0;transform:scale(1) translateY(-20px)}}
+/* ---- full-screen version (default; same look and footprint as the raid / follower alerts). ?style=card = the small box ---- */
+#big{position:absolute;inset:0;opacity:0;display:none}
+body.big #big{display:block}body.big #card{display:none}
+#big.in{animation:bigin .6s ease-out forwards}#big.out{animation:bigout .6s ease-in forwards}
+@keyframes bigin{0%{opacity:0;transform:scale(1.08)}30%{opacity:1}45%{opacity:.4}60%{opacity:1}100%{opacity:1;transform:none}}
+@keyframes bigout{0%{opacity:1}100%{opacity:0;transform:scale(.96)}}
+#big .lines{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,0) 0 3px,rgba(130,70,255,.10) 3px 4px);mix-blend-mode:screen}
+#big .lines:after{content:"";position:absolute;left:0;right:0;height:140px;top:-140px;background:linear-gradient(180deg,rgba(163,92,255,0),rgba(190,140,255,.16),rgba(163,92,255,0));animation:scanbar 3.2s linear infinite}
+@keyframes scanbar{to{top:1080px}}
+#big .center{position:absolute;left:0;right:0;top:80px;bottom:80px;display:flex;align-items:center;justify-content:center;flex-direction:column}
+#big .rings{position:absolute;width:760px;height:760px;opacity:.9}#big .rings svg{width:100%;height:100%;overflow:visible}
+.r1{transform-origin:380px 380px;animation:spin 40s linear infinite}.r2{transform-origin:380px 380px;animation:spin 25s linear infinite reverse}.r3{transform-origin:380px 380px;animation:spin 14s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.pulsering{transform-origin:380px 380px;animation:ping 3.5s ease-out infinite}@keyframes ping{from{transform:scale(.6);opacity:.8}to{transform:scale(1.25);opacity:0}}
+#big .title{position:relative;font:900 112px/1 Orbitron,sans-serif;letter-spacing:8px;text-align:center;color:#fff;white-space:nowrap;text-shadow:0 0 30px #a35cff,0 0 70px rgba(138,63,252,.7);animation:flick 7s infinite}
+#big .title:before,#big .title:after{content:attr(data-t);position:absolute;left:0;right:0;top:0;opacity:0}
+#big .title:before{color:#ff4fd8;animation:gl1 5s infinite}#big .title:after{color:#4fd8ff;animation:gl2 5s infinite}
+@keyframes gl1{0%,92%,100%{opacity:0}93%{opacity:.8;transform:translate(-6px,2px);clip-path:inset(10% 0 60% 0)}96%{opacity:.8;transform:translate(5px,-2px);clip-path:inset(55% 0 15% 0)}}
+@keyframes gl2{0%,92%,100%{opacity:0}94%{opacity:.8;transform:translate(6px,-2px);clip-path:inset(60% 0 10% 0)}97%{opacity:.8;transform:translate(-5px,2px);clip-path:inset(15% 0 55% 0)}}
+@keyframes flick{0%,95%,100%{opacity:1}96%{opacity:.7}97%{opacity:1}98%{opacity:.8}}
+#big .bwho{position:relative;margin-top:14px;font:700 32px Rajdhani,sans-serif;letter-spacing:14px;color:#b98bff}
+#big .bwho b{color:#ffd9fb;font-weight:700}
+#big .bsetup{position:relative;margin-top:34px;max-width:1500px;min-height:130px;text-align:center;font:700 66px/1.15 Rajdhani,sans-serif;color:#fff;text-shadow:0 0 20px rgba(166,92,255,.8)}
+#big .bpunch{position:relative;margin-top:20px;max-width:1600px;text-align:center;font:900 82px/1.1 Orbitron,sans-serif;color:#ffd9fb;opacity:0;text-shadow:0 0 26px #ff4fd8,0 0 60px rgba(255,79,216,.5)}
+#big .bpunch.on{animation:slam .45s cubic-bezier(.2,1.6,.4,1) forwards}
+#big .bemo{position:absolute;right:140px;top:150px;font:900 46px Orbitron,sans-serif;color:#ff4fd8;text-shadow:0 0 18px rgba(255,79,216,.9);opacity:0;transform:rotate(8deg)}
+#big .bemo.on{animation:tss .9s ease-out forwards}
+#big .fbar{position:relative;margin-top:34px;width:560px;height:10px;border:1px solid #8a3ffc;overflow:hidden}
+#big .fbar:after{content:"";position:absolute;top:0;bottom:0;width:140px;background:linear-gradient(90deg,transparent,#a35cff,transparent);animation:sweep2 2.2s ease-in-out infinite}
+@keyframes sweep2{from{left:-140px}to{left:560px}}
+#big .br{position:absolute;width:60px;height:60px;border:2px solid #8a3ffc;animation:blink 3s infinite}
+#big .br.tl{left:30px;top:30px;border-right:0;border-bottom:0}#big .br.bl{left:30px;bottom:30px;border-right:0;border-top:0}
+#big .br.tr{right:30px;top:30px;border-left:0;border-bottom:0}#big .br.brr{right:30px;bottom:30px;border-left:0;border-top:0}
 #status{position:absolute;left:14px;bottom:10px;font:600 20px sans-serif;color:#d9bcff;opacity:0}
 body.debug #status{opacity:.85}
 </style>
@@ -60,11 +93,29 @@ body.debug #status{opacity:.85}
       <div class="emo" id="emo">BA-DUM-TSS!</div>
     </div>
   </div>
+  <div id="big">
+    <div class="lines"></div>
+    <div class="br tl"></div><div class="br tr"></div><div class="br bl"></div><div class="br brr"></div>
+    <div class="center">
+      <div class="rings"><svg viewBox="0 0 760 760"><g fill="none" stroke="#8a3ffc">
+        <circle class="pulsering" cx="380" cy="380" r="200" stroke-width="2"/>
+        <g class="r1"><circle cx="380" cy="380" r="370" stroke-width="1.5" stroke-dasharray="4 14" opacity=".7"/><circle cx="380" cy="380" r="355" stroke-width="5" stroke-dasharray="120 300" stroke="#b98bff"/></g>
+        <g class="r2"><circle cx="380" cy="380" r="310" stroke-width="2" stroke-dasharray="40 20 4 20" opacity=".8"/><circle cx="380" cy="380" r="295" stroke-width="8" stroke-dasharray="80 500" stroke="#a35cff"/></g>
+        <g class="r3"><circle cx="380" cy="380" r="250" stroke-width="1" stroke-dasharray="2 8"/><path d="M380 120 L400 150 L360 150 Z M380 640 L400 610 L360 610 Z" fill="#b98bff" stroke="none"/></g></g></svg></div>
+      <div class="title" data-t="DAD JOKE">DAD JOKE</div>
+      <div class="bwho">REQUESTED BY <b id="bwho">VIEWER</b></div>
+      <div class="bsetup" id="bsetup"></div>
+      <div class="bpunch" id="bpunch"></div>
+      <div class="bemo" id="bemo">BA-DUM-TSS!</div>
+      <div class="fbar"></div>
+    </div>
+  </div>
   <div id="status"></div>
 </div>
 <script>
 const q=new URLSearchParams(location.search);
-const stage=document.getElementById('stage'),card=document.getElementById('card');
+const stage=document.getElementById('stage'),BIG=q.get('style')!=='card';if(BIG)document.body.classList.add('big');
+const card=document.getElementById(BIG?'big':'card');
 function fit(){const s=Math.min(innerWidth/1920,innerHeight/1080);stage.style.transform=`translate(${(innerWidth-1920*s)/2}px,${(innerHeight-1080*s)/2}px) scale(${s})`}
 addEventListener('resize',fit);fit();
 if(q.get('debug')==='1')document.body.classList.add('debug');
@@ -73,7 +124,7 @@ const channel=(q.get('channel')||'funinc').trim().replace(/^#/,'').toLowerCase()
 const CMD=('!'+(q.get('cmd')||'dadjoke').replace(/^!/,'')).toLowerCase();
 const COOL=+(q.get('cooldown')||45),USER_COOL=+(q.get('user')||20),WHO=q.get('who')||'all',SECONDS=+(q.get('seconds')||8);
 const SOUND=q.get('sound')!=='0',VOL=Math.min(1,Math.max(0,q.get('volume')!==null?+q.get('volume'):.7));
-card.classList.add('pos-'+(['bottom','middle','top'].includes(q.get('pos'))?q.get('pos'):'bottom'));
+document.getElementById('card').classList.add('pos-'+(['bottom','middle','top'].includes(q.get('pos'))?q.get('pos'):'bottom'));
 const JOKES=[["I used to hate facial hair…", "but then it grew on me."], ["Why don't skeletons fight each other?", "They don't have the guts."], ["What do you call a fake noodle?", "An impasta."], ["I'm reading a book about anti-gravity.", "It's impossible to put down."], ["Why did the scarecrow win an award?", "He was outstanding in his field."], ["What do you call cheese that isn't yours?", "Nacho cheese."], ["Why can't you trust atoms?", "They make up everything."], ["I only know 25 letters of the alphabet.", "I don't know y."], ["What do you call a bear with no teeth?", "A gummy bear."], ["How does a penguin build its house?", "Igloos it together."], ["Why did the bicycle fall over?", "It was two tired."], ["I told my wife she was drawing her eyebrows too high.", "She looked surprised."], ["What's brown and sticky?", "A stick."], ["Why do cows wear bells?", "Because their horns don't work."], ["I would tell you a construction joke…", "but I'm still working on it."], ["What did the ocean say to the beach?", "Nothing, it just waved."], ["Why don't eggs tell jokes?", "They'd crack each other up."], ["What do you call a dinosaur with an extensive vocabulary?", "A thesaurus."], ["How do you organise a space party?", "You planet."], ["Why did the math book look so sad?", "It had too many problems."], ["What do you call a sleeping bull?", "A bulldozer."], ["Did you hear about the claustrophobic astronaut?", "He just needed a little space."], ["Why did the coffee file a police report?", "It got mugged."], ["What do you call a belt made of watches?", "A waist of time."], ["I'm afraid for the calendar.", "Its days are numbered."], ["Why couldn't the bicycle stand up by itself?", "It was two-tired."], ["What do you get when you cross a snowman with a vampire?", "Frostbite."], ["How do you make a Kleenex dance?", "Put a little boogie in it."], ["Why did the golfer bring two pairs of pants?", "In case he got a hole in one."], ["What did one wall say to the other?", "I'll meet you at the corner."], ["Why was the computer cold?", "It left its Windows open."], ["What do you call a factory that makes okay products?", "A satisfactory."], ["Why did the tomato turn red?", "Because it saw the salad dressing."], ["Have you heard about the pizza joke?", "Never mind, it's too cheesy."], ["What's the best thing about Switzerland?", "I don't know, but the flag is a big plus."], ["What do you call a pile of kittens?", "A meowtain."], ["How many tickles does it take to make an octopus laugh?", "Ten tickles."], ["What did the buffalo say to his son when he left?", "Bison."], ["Why can't a nose be 12 inches long?", "Because then it'd be a foot."], ["What do you call a fish wearing a bowtie?", "Sofishticated."], ["I got a job at a bakery.", "I knead the dough."], ["Why did the stadium get hot after the game?", "All the fans left."], ["What do you call an elephant that doesn't matter?", "An irrelephant."], ["Why was the broom late?", "It over-swept."], ["What has ears but cannot hear?", "A cornfield."], ["Why do bees have sticky hair?", "Because they use honeycombs."], ["What kind of shoes do ninjas wear?", "Sneakers."], ["What do you call a sad strawberry?", "A blueberry."], ["How do you throw a space party?", "You planet."], ["Why did the ship's captain get a pay rise?", "He was promoted to Admiral-able."], ["What did the pirate say on his 80th birthday?", "Aye matey."], ["Why did the Raptor pilot get kicked out of fleet?", "Too many crashes in the first act."], ["What do you call a Titan with a cold?", "A Leviathan sneeze."], ["Why do capsuleers never get lost?", "They always know where their pod is… usually in a station."], ["How do you comfort a pilot who lost his ship?", "Tell him o7 and that insurance pays out… sometimes."], ["Why are EVE players great at maths?", "They're always counting ISK, jumps and losses."], ["What's a capsuleer's favourite music?", "Anything with a lot of warp drive."], ["Why did the miner break up with the hauler?", "Too much baggage."], ["What do you call a frigate with confidence?", "A tackle-ing success."], ["Why did the Rifter go to therapy?", "It had too many fitting issues."], ["What's a pilot's favourite game show?", "Wheel of Jump Fortune."]];
 for(const j of q.getAll('joke')){const p=j.split('|');if(p.length>=2)JOKES.push([p[0].trim(),p.slice(1).join('|').trim()])}
 
@@ -92,7 +143,7 @@ function silenceBeat(){}                                                    // (
 function chime(){const a=ac();if(!a)return;const t=a.currentTime+.01;for(const[i,f] of[[0,660],[1,880]]){const o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(0,t+i*.08);g.gain.linearRampToValueAtTime(.18*VOL,t+i*.08+.01);g.gain.exponentialRampToValueAtTime(.001,t+i*.08+.25);o.connect(g);g.connect(a.destination);o.start(t+i*.08);o.stop(t+i*.08+.3)}}
 
 // ---------- show a joke ----------
-const el={who:document.getElementById('who'),setup:document.getElementById('setup'),punch:document.getElementById('punch'),emo:document.getElementById('emo')};
+const P=BIG?'b':'',el={who:document.getElementById(P+'who'),setup:document.getElementById(P+'setup'),punch:document.getElementById(P+'punch'),emo:document.getElementById(P+'emo')},CP=BIG?'bpunch':'punch',CE=BIG?'bemo':'emo';
 let busy=false,lastAny=0,lastUser={},deck=[];
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 function pick(){if(!deck.length){deck=JOKES.map((_,i)=>i);for(let i=deck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]]}}return JOKES[deck.pop()]}   // shuffled deck: no repeats until all are used
@@ -101,7 +152,7 @@ async function getJoke(){
   return pick()}
 async function show(name,fz){
   if(busy)return;busy=true;const[setup,punch]=await getJoke();
-  el.who.textContent=(name||'VIEWER').toUpperCase();el.setup.innerHTML='';el.punch.textContent=punch;el.punch.className='punch';el.emo.className='emo';card.classList.remove('shake');
+  el.who.textContent=(name||'VIEWER').toUpperCase();el.setup.innerHTML='';el.punch.textContent=punch;el.punch.className=CP;el.emo.className=CE;card.classList.remove('shake');
   card.classList.remove('out');void card.offsetWidth;card.classList.add('in');chime();status('joke');
   await wait(650);
   // type the set-up
@@ -130,7 +181,7 @@ function chat(){
     if(WHO==='mods'&&!isMod)return;
     request(name,isMod&&false)});
   ws.onclose=()=>setTimeout(chat,3000+Math.random()*3000);ws.onerror=()=>{}}
-if(q.get('freeze')!==null){card.classList.add('in');el.who.textContent='PREVIEW';const[s,p]=JOKES[+q.get('n')||0];el.setup.textContent=s;el.punch.textContent=p;el.punch.className='punch on';el.emo.className='emo on';card.style.animation='none';card.style.opacity=1;card.style.transform='none';window.__ready=true}
+if(q.get('freeze')!==null){card.classList.add('in');el.who.textContent='PREVIEW';const[s,p]=JOKES[+q.get('n')||0];el.setup.textContent=s;el.punch.textContent=p;el.punch.className=CP+' on';el.emo.className=CE+' on';card.style.animation='none';card.style.opacity=1;card.style.transform='none';window.__ready=true}
 else if(q.get('test')!==null){window.__ready=true;const go=()=>show('Tester');setTimeout(go,600);setInterval(()=>{if(!busy)go()},20000)}
 else{chat();window.__ready=true}
 // from other pages (control page etc.)
