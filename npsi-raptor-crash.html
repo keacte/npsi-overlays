@@ -343,6 +343,7 @@ function chat(){
   ws.onmessage=ev=>String(ev.data).split('\r\n').forEach(line=>{if(!line)return;if(line.startsWith('PING')){ws.send('PONG :tmi.twitch.tv');return}
     const m=line.match(/^@(\S+) :[^ ]+ PRIVMSG #\S+ :(.*)$/);if(!m)return;
     const tags=Object.fromEntries(m[1].split(';').map(x=>x.split('='))),b=tags.badges||'',cmd=m[2].trim().split(/\s+/)[0].toLowerCase();
+    if(cmd==='!testall'&&/(^|,)(broadcaster|moderator)\//.test(b)){setTimeout(()=>trigger('test'),4000);return}   // part of the !testall sequence (starts after Rivet's visit)
     if(cmd!==CMD)return;
     if(q.get('who')==='all'||/(^|,)(broadcaster|moderator)\//.test(b))trigger(/(^|,)(broadcaster|moderator)\//.test(b)?'test':'viewer')});
   ws.onclose=()=>setTimeout(chat,3000+Math.random()*3000);ws.onerror=()=>{}}

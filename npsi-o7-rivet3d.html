@@ -644,6 +644,7 @@ function start(){
     const i=line.indexOf(' PRIVMSG #');if(i<0)return;
     const tags={};if(line[0]==='@')line.slice(1,line.indexOf(' ')).split(';').forEach(t=>{const k=t.indexOf('=');tags[t.slice(0,k)]=t.slice(k+1)});
     const m=line.indexOf(' :',i);if(m<0)return;
+    if(/^!testall\b/i.test(line.slice(m+2).trim())&&/(^|,)(broadcaster|moderator)\//.test(tags.badges||'')){spawn('Test',null);return}   // !testall: Rivet visits (ignores cooldowns)
     if(!RE.test(line.slice(m+2).trim()))return;
     summon((tags['display-name']||'').replace(/\\s/g,' '));
   }

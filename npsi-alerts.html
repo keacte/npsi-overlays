@@ -15,7 +15,7 @@
   Options:  ?client= ?token= ?channel=funinc  ?seconds=6  ?volume=0.8  ?sound=0 (mute all)  ?mute=follow,sub,bits,raid (mute some)
             ?hide=raid (don't show some kinds, e.g. if you still use the separate raid overlay)  ?min=1 (smallest bits cheer to show)
   Test:     ?test=follow|sub|prime|resub|gift|bits|raid|all  &name=Someone &n=500 (bits / gift count / raid viewers / months) &tier=1 &msg=Hello  (&loop=1)
-  Chat:     the broadcaster or a mod can type  !testalert follow|sub|resub|gift|bits|raid|all [name] [number]  in chat to fire a test (!testalert all = every alert, one after another) (no login needed).
+  Chat:     the broadcaster or a mod can type  !testall (fires every stream command at once: all alerts, Rivet, the Raptor crash) or  !testalert follow|sub|resub|gift|bits|raid|all [name] [number]  in chat to fire a test (!testalert all = every alert, one after another) (no login needed).
 -->
 <style>
 :root{--p:#a65cff;--p2:#7c3aed;--pink:#ff4fd8;--ink:#12082b}
@@ -248,7 +248,9 @@ function chat(){
     const m=line.match(/^@(\S+) :[^ ]+ PRIVMSG #\S+ :(.*)$/);if(!m)return;
     const tags=Object.fromEntries(m[1].split(';').map(x=>x.split('='))),b=tags.badges||'';
     if(!/(^|,)(broadcaster|moderator)\//.test(b))return;
-    const a=m[2].trim().split(/\s+/);if(a[0].toLowerCase()!=='!testalert')return;
+    const a=m[2].trim().split(/\s+/),c0=a[0].toLowerCase();
+    if(c0==='!testall'){fire('all',{});return}                               // !testall = every stream command: all alerts here, Rivet, and the Raptor crash
+    if(c0!=='!testalert')return;
     const kind=(a[1]||'').toLowerCase();fire(kind,{name:a[2],n:a[3]})});
   ws.onclose=()=>{setTimeout(chat,3000+Math.random()*3000)};ws.onerror=()=>{}}
 
