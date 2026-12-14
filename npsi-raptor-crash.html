@@ -12,7 +12,7 @@
   Trigger:  in your Twitch chat the broadcaster / a mod types  !RIP   (any capitalisation; change the word with ?cmd=crash; no login needed; ?who=all lets anyone, with a 30 s cooldown)
             or the control page / any page can postMessage({npsiCrash:1}) / BroadcastChannel 'npsi-alerts' {cmd:'crash'}.
   Options:  ?channel=funinc  ?x=1100 (where it hits, 500-1500; default random)  ?scale=240 (ship size, px per unit)  ?sound=0  ?volume=0.8
-            ?audio=url (play an mp3 instead of the built-in synthesised sound)  ?shake=1 (screen shake 0..2)  ?cooldown=30
+            ?audio=url (use another mp3; default is audio/raptor-crash.mp3)  ?synth=1 (built-in synthesised sound instead)  ?shake=1 (screen shake 0..2)  ?cooldown=30
   Preview:  ?test=1  (plays once)  &loop=1 (every 16 s)  &bg=22183c (dark backdrop for a normal browser)
 -->
 <style>
@@ -33,7 +33,7 @@ import * as SU from 'three/addons/utils/SkeletonUtils.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 
 const q=new URLSearchParams(location.search);
-const W=1920,H=1080,GY=175;                      // ground line: 120 px above the bottom
+const W=1920,H=1080,GY=22;                      // ground line: 120 px above the bottom
 const stage=document.getElementById('stage');
 function fit(){const s=Math.min(innerWidth/W,innerHeight/H);stage.style.transform=`translate(${(innerWidth-W*s)/2}px,${(innerHeight-H*s)/2}px) scale(${s})`}
 addEventListener('resize',fit);fit();
@@ -99,7 +99,7 @@ function upd(p,dt){
   p.life+=dt;const u=p.life/p.max;
   if(u>=1){recycle(p);return false}
   const d=Math.exp(-p.drag*dt);p.vx*=d;p.vy*=d;p.vy+=(p.buoy-p.grav)*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.rot+=p.rv*dt;
-  if(p.bounce&&p.y<GY){p.y=GY;p.vy=-p.vy*p.bounce;p.vx*=.7}
+  if(p.y<GY&&(p.kind==='spark'||p.kind==='ember')){p.y=GY;p.vy=0;p.vx*=.5}
   const s=p.sp,m=s.material;s.position.set(p.x,p.y,p.z);
   if(p.kind==='fire'){const sz=lerp(p.s0,p.s1,Math.sqrt(u));s.scale.set(sz,sz,1);m.rotation=p.rot;
     const hot=u<.25?[1,.93,.75]:u<.55?[1,.62,.2]:[.55,.12,.03];m.color.setRGB(hot[0],hot[1],hot[2]);m.opacity=p.a*Math.pow(1-u,1.4)*sm(0,.06,u)}
@@ -153,8 +153,8 @@ function breakUp(vel0){
 function updChunks(dt,t){
   for(const c of chunks){
     if(!c.rest){c.vy-=1700*dt;c.x+=c.vx*dt;c.y+=c.vy*dt;
-      const half=45;if(c.y<GY+half){c.y=GY+half;if(Math.abs(c.vy)>160){c.vy=-c.vy*.32;c.vx*=.65;c.av.multiplyScalar(.55);
-          for(let k=0;k<10;k++)emit('spark',c.x,GY+4,RR(-500,500),RR(120,520),RR(.3,.7),0,0,{grav:1500,drag:.4,bounce:.3});
+      const half=26;if(c.y<GY+half){c.y=GY+half;if(Math.abs(c.vy)>160){c.vy=0;c.vx*=.55;c.av.multiplyScalar(.4);
+          for(let k=0;k<10;k++)emit('spark',c.x,GY+4,RR(-500,500),RR(120,520),RR(.3,.7),0,0,{grav:1500,drag:.4,bounce:0});
           emit('dust',c.x,GY+20,RR(-60,60),RR(10,40),RR(1.8,2.8),70,230,{a:.7,buoy:25});}
         else{c.vy=0;c.vx*=Math.exp(-4*dt);c.av.multiplyScalar(Math.exp(-5*dt));if(Math.abs(c.vx)<12&&c.av.length()<.4)c.rest=true}}
       const e=new THREE.Euler(c.av.x*dt,c.av.y*dt,c.av.z*dt);c.spin.quaternion.premultiply(new THREE.Quaternion().setFromEuler(e))}
@@ -187,7 +187,7 @@ function fireBall(x,y,r,n,spd){
   emit('glow',x,y,0,0,.35,r*4.2,r*1.2,{a:.9,z:320});
   for(let i=0;i<n;i++){const a=RR(0,6.28),s=RR(.2,1)*spd;emit('fire',x+Math.cos(a)*r*.3,y+Math.sin(a)*r*.3,Math.cos(a)*s,Math.sin(a)*s+spd*.2,RR(.5,1.1),r*RR(.8,1.5),r*RR(1.8,3),{drag:1.6,a:.95})}
   for(let i=0;i<n*.7;i++)emit('smoke',x+RR(-r,r)*.5,y+RR(-r,r)*.5,RR(-1,1)*spd*.4,RR(-.2,1)*spd*.5,RR(2,3.8),r*RR(.7,1.2),r*RR(2.5,4),{a:.6,warm:1,drag:1.1})}
-function sparkBurst(x,y,n,spd,o){for(let i=0;i<n;i++){const a=RR(0,6.28),s=RR(.25,1)*spd;emit('spark',x,y,Math.cos(a)*s,Math.sin(a)*s+(o&&o.up||0),RR(.4,1.1),0,0,{grav:1300,drag:.5,bounce:.35})}}
+function sparkBurst(x,y,n,spd,o){for(let i=0;i<n;i++){const a=RR(0,6.28),s=RR(.25,1)*spd;emit('spark',x,y,Math.cos(a)*s,Math.sin(a)*s+(o&&o.up||0),RR(.4,1.1),0,0,{grav:1300,drag:.5,bounce:0})}}
 function impact(){
   shake=Math.max(shake,16);flash=.25;impactSnd();
   const x=sx,y=GY+8;
@@ -212,15 +212,15 @@ function explode(){
 
 // ---------- ship flight path ----------
 let sx=0,sy=0,sv=new THREE.Vector3(),SX0=-420,SY0=H-170;
-const D1f=()=>Math.atan2((GY+70-SY0)*1.85,IX-SX0);
+const D1f=()=>Math.atan2((GY+58-SY0)*1.85,IX-SX0);
 function IXD(){return IX-SX0}
 function pose(tt){
   const u=clamp(tt/T1);let x,y,dive,rollA,sc;
-  if(tt<=T1){const e=Math.pow(u,1.0),ey=Math.pow(u,1.85);x=lerp(SX0,IX,e);y=lerp(SY0,GY+70,ey)+Math.sin(tt*3.1)*16*(1-u)+Math.sin(tt*9)*3;
-    const dx=(IX-SX0)*1,dy=(GY+70-SY0)*1.85*Math.pow(u,.85);dive=Math.atan2(dy,dx)+Math.sin(tt*5.3)*.05*(1+u);
+  if(tt<=T1){const e=Math.pow(u,1.0),ey=Math.pow(u,1.85);x=lerp(SX0,IX,e);y=lerp(SY0,GY+58,ey)+Math.sin(tt*3.1)*16*(1-u)+Math.sin(tt*9)*3;
+    const dx=(IX-SX0)*1,dy=(GY+58-SY0)*1.85*Math.pow(u,.85);dive=Math.atan2(dy,dx)+Math.sin(tt*5.3)*.05*(1+u);
     rollA=.55+12.0*Math.pow(u,2.15);sc=lerp(.72,1.0,Math.pow(u,.8))}
   else{const s=tt-T1,k=clamp(s/tSlide);const vx=(IX-SX0)/T1*1.15;x=IX+vx*(s-.5*s*s/tSlide)*(s<tSlide?1:0)+(s>=tSlide?vx*tSlide*.5:0);
-    y=GY+66+(s<.18?6*Math.sin(s*50):0);dive=lerp(D1f(),.03,sm(0,.45,s))-.05*Math.sin(Math.min(s,.8)*8)*(1-k);rollA=.55+12.0+k*.3;sc=1.0}
+    y=GY+54;dive=lerp(D1f(),.03,sm(0,.45,s))-.05*Math.sin(Math.min(s,.8)*8)*(1-k);rollA=.55+12.0+k*.3;sc=1.0}
   return{x,y,dive,rollA,sc}}
 function applyPose(tt){
   const p=pose(tt);sx=p.x;sy=p.y;
@@ -264,7 +264,7 @@ function flightFx(dt,tt){
 }
 
 // ---------- sound (synthesised: engine whine, impact, explosion). ?audio= plays your own mp3 instead. ----------
-let ac=null;const AUD=q.get('audio'),sfx=AUD?new Audio(AUD):null;if(sfx)sfx.volume=VOL;
+let ac=null;const AUD=q.get('audio')||(q.get('synth')==='1'?null:'audio/raptor-crash.mp3'),sfx=AUD&&SOUND?new Audio(AUD):null;if(sfx)sfx.volume=VOL;
 function ctx(){ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();return ac}
 function noise(a,dur){const b=a.createBuffer(1,a.sampleRate*dur,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const s=a.createBufferSource();s.buffer=b;return s}
 function env(g,a0,t0,at,dec){g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(a0,t0+at);g.gain.exponentialRampToValueAtTime(.0005,t0+at+dec)}
