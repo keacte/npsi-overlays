@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
 <!--
-  Someone types "o7" in your Twitch chat and RIVET (the 3D robot) arrives from the LEFT, waves, and leaves. Each visit uses one of eight styles (the last, ship, flies in on a Nyx supercarrier – model loads in the background):
+  Someone types "o7" in your Twitch chat and RIVET (the 3D robot) arrives from the LEFT, waves, and leaves. Each visit uses one of seven styles (an eighth, ship, is opt-in only via ?style=ship):
      walk = walks in and waves, then runs out                          jump = hops, steps and jumps in, waves, then runs out
      run  = dashes in, skids to a stop, waves, then runs out           fly  = jet flames from his feet, flies in, waves, flies out
      dance = struts in, does a dance with a spin finish, runs out      salute = marches in, snaps a salute, runs out          slide = runs in and knee-slides to a stop, waves, runs out
@@ -48,7 +48,8 @@ const STAY=Math.max(2,parseFloat(q.get('seconds'))||5), MAX=Math.max(1,parseInt(
       COOL=Math.max(0,q.get('cooldown')!==null?parseFloat(q.get('cooldown')):8),
       GAP=Math.max(0,q.get('gap')!==null?parseFloat(q.get('gap')):10);
 const EXIT_RIGHT=(q.get('exit')||'').toLowerCase()==='right';
-const STYLES=['walk','jump','run','fly','dance','salute','slide','ship'];
+const STYLES=['walk','jump','run','fly','dance','salute','slide'];
+const WANT_SHIP=(q.get('style')||'').toLowerCase()==='ship'; // ship is opt-in only (?style=ship), not in the random mix
 const SHIPS=Math.max(60,+(q.get('shipscale')||210)),SHIP_COL=/^[0-9a-f]{6}$/i.test(q.get('ship')||'')?q.get('ship'):'9333ea',DECK=30;
 let SHIP=null;
 const LOCK=STYLES.includes((q.get('style')||'').toLowerCase())?q.get('style').toLowerCase():null;
@@ -341,8 +342,8 @@ function spawn(name,forceStyle,opts={}){
   const free=[...Array(SLOTS).keys()].filter(i=>!used.has(i)&&!used.has(i-1)&&!used.has(i+1)),pool=free.length?free:[...Array(SLOTS).keys()].filter(i=>!used.has(i));
   if(!pool.length)return false;
   const slot=pool[Math.floor(Math.random()*pool.length)];used.add(slot);
-  const AV=STYLES.filter(x=>x!=='ship'||SHIP);
-  let style=AV.includes(forceStyle)?forceStyle:(AV.includes(LOCK)?LOCK:null);
+  const AV=STYLES;
+  let style=forceStyle==='ship'&&SHIP?'ship':(AV.includes(forceStyle)?forceStyle:(WANT_SHIP&&SHIP?'ship':(AV.includes(LOCK)?LOCK:null)));
   if(!style){do{style=AV[Math.floor(Math.random()*AV.length)]}while(style===lastStyle&&AV.length>1)}
   lastStyle=style;
   const tx=q.get('tx')?+q.get('tx'):Math.max(260,Math.min(W-260,slot*slotW+slotW/2+(Math.random()*60-30)));
@@ -355,7 +356,8 @@ loader.load(q.get('model')||'./models/rivet3.glb',g=>{
   GL=g;SHARED=recolour((()=>{let m=null;g.scene.traverse(o=>{if(o.isMesh&&!m)m=o.material});return m})());
   if(q.get('freeze')!==null&&(q.get('style')||'')==='ship'){loadShip(()=>{window.__ready=true;start()});return}
   window.__ready=true;log('rivet3 loaded');
-  start();loadShip();
+  if(WANT_SHIP){loadShip(()=>{window.__ready=true;start()});return}
+  start();
 },undefined,e=>{log('model failed: '+e)});
 function tintShip(m){
   const h=new THREE.Color('#'+SHIP_COL).getHSL({}).h;
