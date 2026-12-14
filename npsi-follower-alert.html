@@ -142,16 +142,14 @@ function burst(){
   const top=!BANNER?540:POS==='top'?175:POS==='middle'?540:895;
   for(let i=0;i<70;i++){const a=Math.random()*Math.PI*2,v=250+Math.random()*650;
     parts.push({x:960+(Math.random()-.5)*(BANNER?700:300),y:top,vx:Math.cos(a)*v,vy:Math.sin(a)*v-200,life:0,max:1.2+Math.random()*1.1,
-      h:false,s:10+Math.random()*22,c:['#ff4fd8','#a65cff','#6ee7ff','#ffffff','#c084fc'][i%5],r:Math.random()*6})}
+      s:10+Math.random()*22,c:['#ff4fd8','#a65cff','#6ee7ff','#ffffff','#c084fc'][i%5],r:Math.random()*6})}
 }
-function heartPath(x,y,s,rot){cx.save();cx.translate(x,y);cx.rotate(rot);cx.scale(s/64,s/64);cx.beginPath();cx.moveTo(0,50);
-  cx.bezierCurveTo(-56,10,-54,-46,-24,-46);cx.bezierCurveTo(-10,-46,-2,-36,0,-26);cx.bezierCurveTo(2,-36,10,-46,24,-46);cx.bezierCurveTo(54,-46,56,10,0,50);cx.closePath();cx.fill();cx.restore()}
 let last=performance.now();
 (function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;cx.clearRect(0,0,1920,1080);
   parts=parts.filter(p=>p.life<p.max);
   for(const p of parts){p.life+=dt;p.vy+=520*dt;p.vx*=.992;p.x+=p.vx*dt;p.y+=p.vy*dt;p.r+=dt*2;
     const a=Math.max(0,1-p.life/p.max);cx.globalAlpha=a;cx.fillStyle=p.c;cx.shadowColor=p.c;cx.shadowBlur=14;
-    if(p.h)heartPath(p.x,p.y,p.s,Math.sin(p.r)*.5);else{cx.fillRect(p.x-p.s/6,p.y-p.s/2,p.s/3,p.s)}}
+    cx.fillRect(p.x-p.s/6,p.y-p.s/2,p.s/3,p.s)}
   cx.globalAlpha=1;cx.shadowBlur=0;requestAnimationFrame(loop)})(performance.now());
 
 // ---------- sound (tiny synth chime; no files needed) ----------
