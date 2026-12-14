@@ -522,6 +522,11 @@ function planSounds(b){
       sweep(.2,base+Td+spinT-.05,SP*.8,true);                                          // spin-up whine
       danceBeat(.5,X[Math.min(X.length-1,Math.round((Td+D)/DT))]||x0,base+Td+D-.02,true)}  // clunk as he lands the spin
   }
+  if(b.style==='moonwalk'&&b.segs.length>1){                                        // the spin: pivot servo, a rising-then-falling whirl, and a clunk when he lands it
+    const Ts=b.segs[0].d,Ds=b.segs[1].d,xs=X[Math.round(Ts/DT)]||960;
+    servo(.12,base+Ts-.02);sweep(.22,base+Ts,Ds*.55,true);sweep(.2,base+Ts+Ds*.5,Ds*.5,false);
+    for(let i=1;i<=3;i++)hat(.12,base+Ts+Ds*i/4);                                    // little ticks as he whirls
+    danceBeat(.45,xs,base+Ts+Ds-.02,true)}
   let T=0,tagOn=null,tagOff=null,skidAt;for(const sg of b.segs){if(sg.tag&&tagOn===null)tagOn=T;if(sg.tag)tagOff=T+sg.d;if(sg.skid&&skidAt===undefined)skidAt=T;T+=sg.d}
   if(tagOn!==null){servo(.09,base+tagOn);hello(base+tagOn+.12);bye(base+tagOff)}
   if(skidAt!==undefined&&b.style!=='fly')scrape(X[Math.round(skidAt/DT)]||960,.7,base+skidAt);
