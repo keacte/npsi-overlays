@@ -91,6 +91,7 @@ function emit(kind,x,y,vx,vy,life,s0,s1,o={}){
   const sp=sprite(kind);
   if(kind==='fire')sp.material.map=TEX.fire[(R()*4)|0];else if(kind==='smoke')sp.material.map=TEX.smoke[(R()*4)|0];else if(kind==='dust')sp.material.map=TEX.dust[(R()*4)|0];
   sp.material.needsUpdate=false;
+  sp.renderOrder=boomed?((kind==='smoke'||kind==='dust')?2:3):0; // after the blast: smoke is drawn over the wreckage, fire/sparks over the smoke
   const p={kind,sp,x,y,vx,vy,life:0,max:life,s0,s1,rot:RR(0,6.28),rv:o.rv!==undefined?o.rv:RR(-1.2,1.2),a:o.a!==undefined?o.a:1,z:o.z!==undefined?o.z:(kind==='smoke'||kind==='dust'?-200:300),
     drag:o.drag!==undefined?o.drag:.6,buoy:o.buoy!==undefined?o.buoy:(kind==='smoke'?55:kind==='fire'?140:0),grav:o.grav||0,warm:o.warm||0,bounce:o.bounce||0,stretch:o.stretch||1,tint:o.tint};
   parts.push(p);return p}
@@ -182,6 +183,7 @@ const ev=[ // [time, fn]
  [tCook-.45,()=>{popAt(.7,.1,-.5,1.3)}],
  [tCook+.2,()=>{popAt(-.6,.1,.2,1.6);shake=Math.max(shake,5)}],
  [tBoom-.3,()=>{popAt(0,.1,0,2.2);shake=Math.max(shake,8)}],
+ [tBoom+0.18,()=>{secBurst(2.6)}], [tBoom+0.4,()=>{secBurst(2.2)}], [tBoom+0.7,()=>{secBurst(2.8)}], [tBoom+1.1,()=>{secBurst(2.0)}],
  [tBoom,()=>{explode()}]];
 function shipWorld(x,y,z){ship.model.updateMatrixWorld(true);return new THREE.Vector3(x,y,z).applyMatrix4(ship.model.matrixWorld)}
 function popAt(lx,ly,lz,k){const p=shipWorld(lx,ly,lz);fireBall(p.x,p.y,48*k,6*k,110*k);sparkBurst(p.x,p.y,14*k,300*k);shakeSnd(.25*k)}
@@ -198,11 +200,11 @@ function impact(){
   emit('ring',x,GY+4,0,0,.8,40,1000,{a:.5,stretch:.16,z:200});
 }
 let boomPos=new THREE.Vector3();
+function secBurst(k){if(!boomed)return;const a=RR(-260,260),c=boomPos;fireBall(c.x+a,Math.max(c.y,GY+130)+RR(-60,120),90*k/2,18,420);sparkBurst(c.x+a,c.y+RR(0,100),160,1300,{up:300});shake=Math.max(shake,10)}
 function explode(){
   boomed=true;ship.root.updateMatrixWorld(true);const c=shipWorld(0,0,0);boomPos.copy(c);
   shake=Math.max(shake,34);flash=.4;boomSnd();
-  for(const[dl,k]of[[.18,2.6],[.4,2.2],[.7,2.8],[1.1,2.0]])setTimeout(()=>{if(!boomed)return;const a=RR(-260,260);fireBall(c.x+a,Math.max(c.y,GY+130)+RR(-60,120),90*k/2,18,420);sparkBurst(c.x+a,c.y+RR(0,100),160,1300,{up:300});shake=Math.max(shake,10)},dl*1000);
-  vel0.set(sv.x,0,0);breakUp(vel0);
+  ship.model.visible=false;ship.root.visible=false; // the ship is vaporised in the blast – no wreckage left behind
   const x=c.x,y=Math.max(c.y,GY+130);
   emit('glow',x,y,0,0,.8,1100,500,{a:.8,z:350,tint:[1,.75,.4]});emit('glow',x,y,0,0,1.6,900,250,{a:.9,z:340,tint:[1,.5,.15]});
   for(let i=0;i<150;i++){const a=RR(0,6.28),s=Math.pow(R(),.6)*700;emit('fire',x+Math.cos(a)*RR(0,60),y+Math.sin(a)*RR(0,60)*.7,Math.cos(a)*s,Math.sin(a)*s*.8+RR(0,220),RR(.9,2.1),RR(130,240),RR(380,620),{drag:1.5,a:.8,buoy:200})}
