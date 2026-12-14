@@ -6,14 +6,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
 <!--
-  Someone types "o7" in your Twitch chat and RIVET (the 3D robot) arrives from the LEFT, waves, and leaves. Each visit uses one of six styles:
+  Someone types "o7" in your Twitch chat and RIVET (the 3D robot) arrives from the LEFT, waves, and leaves. Each visit uses one of four styles:
      walk = walks in and waves, then runs out                          jump = hops, steps and jumps in, waves, then runs out
-     run  = dashes in, skids to a stop, waves, then runs out           roll = spins in as a ball, unfolds and waves, then rolls out
-     fly  = jet flames from his feet, flies in, waves, flies out        beam = teleports in, waves, teleports out
+     run  = dashes in, skids to a stop, waves, then runs out           fly  = jet flames from his feet, flies in, waves, flies out
   1920x1080 OBS browser source, transparent. Keep "Shutdown source when not visible" UNticked so it stays connected to chat.
-  Options:  ?channel=funinc  ?seconds=5 (wave time)  ?max=3  ?cooldown=8 (per user)  ?gap=10 (at most one robot every N seconds)  ?style=walk|jump|run|roll|fly|beam (lock one)
+  Options:  ?channel=funinc  ?seconds=5 (wave time)  ?max=3  ?cooldown=8 (per user)  ?gap=10 (at most one robot every N seconds)  ?style=walk|jump|run|fly (lock one)
             ?exit=left|right (which way he leaves, default left)  ?body=ffffff (body colour)  ?visor=9333ea (visor colour)  ?scale=96 (size)
-  Preview:  ?demo=1 (cycles all six styles)    ?test=SomeViewer&style=fly (one robot, repeating)
+  Preview:  ?demo=1 (cycles all four styles)    ?test=SomeViewer&style=fly (one robot, repeating)
 -->
 <style>
 :root{--steel:#a65cff}
@@ -48,7 +47,7 @@ const STAY=Math.max(2,parseFloat(q.get('seconds'))||5), MAX=Math.max(1,parseInt(
       COOL=Math.max(0,q.get('cooldown')!==null?parseFloat(q.get('cooldown')):8),
       GAP=Math.max(0,q.get('gap')!==null?parseFloat(q.get('gap')):10);
 const EXIT_RIGHT=(q.get('exit')||'').toLowerCase()==='right';
-const STYLES=['walk','jump','run','roll','fly','beam'];
+const STYLES=['walk','jump','run','fly'];
 const LOCK=STYLES.includes((q.get('style')||'').toLowerCase())?q.get('style').toLowerCase():null;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 if(q.get('bg'))document.documentElement.style.background=document.body.style.background='#'+q.get('bg');
@@ -165,16 +164,6 @@ const TL={
     segs.push({d:.35,f:(u,lt,s,P)=>{s.x=tx;s.yaw=lerp(YR,0,ease(u));P.spine=lerp(-.26,0,ease(u));P.hpL=P.hpR=lerp(.7,0,u);P.knL=P.knR=lerp(.3,0,u);P.abL=P.abR=lerp(.9,.12,u)}});
     waveSegs(segs,tx);exitSeg(segs,tx);return segs;
   },
-  roll(tx,x0){
-    const segs=[],dist=tx-x0,k=Math.max(1,Math.round(dist/(2*Math.PI*75))),dur=dist/520*1.25,minY=BALL?-BALL.minY*S:0;
-    segs.push({d:dur,f:(u,lt,s,P)=>{const e=eout(u,1.5);s.x=lerp(x0,tx,e);s.yaw=0;s.clip=9;s.ball=true;s.spin=-2*Math.PI*k*e;s.y=minY+14*Math.abs(Math.sin(s.spin*2))}});
-    segs.push({d:.65,f:(u,lt,s,P)=>{s.x=tx;s.yaw=0;s.clip=10+.62*u;s.ball=true;s.spin=0;s.y=minY*(1-ease(u))}});
-    waveSegs(segs,tx);
-    const xe=EXIT_RIGHT?W+320:-320,dd=Math.abs(xe-tx),k2=Math.max(1,Math.round(dd/(2*Math.PI*75))),sg=EXIT_RIGHT?-1:1;
-    segs.push({d:.55,f:(u,lt,s,P)=>{s.x=tx;s.yaw=0;s.clip=7.62+.5*u;s.ball=true;s.spin=0;s.y=minY*ease(u)}});
-    segs.push({d:dd/520*1.1,f:(u,lt,s,P)=>{const e=ein(u,1.4);s.x=lerp(tx,xe,e);s.yaw=0;s.clip=9;s.ball=true;s.spin=sg*2*Math.PI*k2*e;s.y=minY+14*Math.abs(Math.sin(s.spin*2))}});
-    return segs;
-  },
   fly(tx,x0){
     const segs=[],HOV=150,LEAN=1.1,x00=Math.min(x0,-300),dist=tx-x00;
     const flyPose=(P,t,amt)=>{P.hpL=P.hpR=-.25*amt;P.knL=P.knR=.2*amt;P.ftL=P.ftR=.0;P.swL=P.swR=-.9*amt;P.abL=P.abR=.25*amt;P.elL=P.elR=.2*amt;P.headPitch=-.3*amt;P.spine=.0};
@@ -183,14 +172,6 @@ const TL={
     const xe=EXIT_RIGHT?W+360:-360,yl=EXIT_RIGHT?YR:-YR;
     segs.push({d:.5,fly:1,f:(u,lt,s,P)=>{s.x=tx;s.y=HOV+16*u;s.yaw=lerp(0,yl,ease(u));s.lean=LEAN*.8*ease(u);s.flame=.7+.3*u;flyPose(P,lt,u);P.abL=lerp(2.2,.25,ease(u))}});
     segs.push({d:Math.abs(xe-tx)/620+.9,fly:1,f:(u,lt,s,P)=>{const e=ein(u,1.7);s.x=lerp(tx,xe,e);s.y=lerp(HOV+16,330,e);s.yaw=yl;s.lean=LEAN*.8+.25*e;s.flame=1;flyPose(P,lt,1)}});
-    return segs;
-  },
-  beam(tx,x0){
-    const segs=[],FULL=4.6;
-    segs.push({d:.9,beam:1,f:(u,lt,s,P)=>{s.x=tx;s.yaw=0;s.reveal=lerp(-10,FULL*S*1.05,ease(clamp(u*1.15)));s.beamA=u<.25?u/.25:lerp(1,.35,(u-.25)/.75);idleLegs(P);P.abL=P.abR=.12;P.headPitch=lerp(.3,0,u);s.ring=u}});
-    segs.push({d:.4,beam:1,f:(u,lt,s,P)=>{s.x=tx;s.yaw=0;s.reveal=FULL*S*1.1;s.beamA=lerp(.35,0,u);idleLegs(P);P.abL=P.abR=.12;s.ring=1}});
-    waveSegs(segs,tx,(s,P)=>{s.reveal=FULL*S*1.1});
-    segs.push({d:.8,beam:1,f:(u,lt,s,P)=>{s.x=tx;s.yaw=0;s.reveal=lerp(FULL*S*1.05,-10,ease(clamp(u*1.15)));s.beamA=u<.2?lerp(0,.6,u/.2):lerp(.6,1,(u-.2)/.1)*(u>.75?(1-u)/.25:1);idleLegs(P);P.abL=P.abR=.12;s.ring=1-u*.3}});
     return segs;
   }
 };
@@ -295,7 +276,7 @@ function spawn(name,forceStyle,opts={}){
   const free=[...Array(SLOTS).keys()].filter(i=>!used.has(i)&&!used.has(i-1)&&!used.has(i+1)),pool=free.length?free:[...Array(SLOTS).keys()].filter(i=>!used.has(i));
   if(!pool.length)return false;
   const slot=pool[Math.floor(Math.random()*pool.length)];used.add(slot);
-  let style=forceStyle||LOCK;
+  let style=STYLES.includes(forceStyle)?forceStyle:LOCK;
   if(!style){do{style=STYLES[Math.floor(Math.random()*STYLES.length)]}while(style===lastStyle&&STYLES.length>1)}
   lastStyle=style;
   const tx=q.get('tx')?+q.get('tx'):Math.max(260,Math.min(W-260,slot*slotW+slotW/2+(Math.random()*60-30)));
@@ -306,9 +287,6 @@ function spawn(name,forceStyle,opts={}){
 const loader=new GLTFLoader();
 loader.load(q.get('model')||'./models/rivet3.glb',g=>{
   GL=g;SHARED=recolour((()=>{let m=null;g.scene.traverse(o=>{if(o.isMesh&&!m)m=o.material});return m})());
-  // ball pose bounds (for the rolling style)
-  const tmp=SU.clone(g.scene),mx=new THREE.AnimationMixer(tmp);mx.clipAction(g.animations[0]).play();mx.setTime(9);tmp.updateMatrixWorld(true);
-  const bb=new THREE.Box3().setFromObject(tmp);BALL={c:bb.getCenter(new THREE.Vector3()),minY:bb.min.y,size:bb.getSize(new THREE.Vector3())};
   window.__ready=true;log('rivet3 loaded');
   start();
 },undefined,e=>{log('model failed: '+e)});
