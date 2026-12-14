@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>NPSI.ROCKS – Raid Banner Parade</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
+<!--
+  When a channel raids you, RIVET trundles across the bottom of the screen pulling a banner cart that says WELCOME <RAIDER>, followed by a little Rivet for every 10 raiders (up to 8).
+  He rolls on from the left and rolls off to the right. 1920x1080 OBS browser source, transparent. Use it ON TOP of npsi-raid-overlay.html (or on its own).
+  Options:  ?channel=funinc   ?seconds=10 (time to cross the screen)   ?minis=0 (no little Rivets)   ?per=10 (raiders per little Rivet)   ?sound=1 (tiny beeps)
+  Preview:  ?from=TheirName&viewers=42   (plays once; add &loop=1 to repeat every 3 s)
+-->
+<style>
+:root{--steel:#a65cff;--ink:#1c0d36}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;background:transparent;overflow:hidden}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;background:transparent;overflow:hidden}
+#train{position:absolute;left:0;bottom:0;display:flex;align-items:flex-end;opacity:0;will-change:transform}
+.rv{position:relative;width:200px;height:267px;flex:none;margin-bottom:-6px}
+.rv svg{width:200px;height:267px;overflow:visible;filter:drop-shadow(0 0 12px rgba(163,92,255,.7)) drop-shadow(0 8px 8px rgba(0,0,0,.4))}
+.rv.mini{transform:scale(.5);transform-origin:50% 100%;margin:0 -30px -6px -30px}
+.rope{flex:none;width:130px;height:8px;margin-bottom:46px;margin-right:-24px;position:relative;z-index:2;background:repeating-linear-gradient(90deg,#d9bcff 0 10px,#8a3ffc 10px 20px);border:2px solid var(--ink);border-radius:5px;transform-origin:100% 50%;animation:rp .5s ease-in-out infinite}
+@keyframes rp{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}
+.cart{position:relative;flex:none;width:700px;height:330px;margin-bottom:0}
+.cart .pole{position:absolute;bottom:34px;width:12px;height:290px;background:linear-gradient(90deg,#e8e0ff,#8f9cb8);border:3px solid var(--ink);border-radius:6px}
+.cart .pole.l{left:14px}.cart .pole.r{right:14px}
+.cart .pole:after{content:"";position:absolute;left:-7px;top:-13px;width:22px;height:22px;border-radius:50%;background:#ff4fd8;border:3px solid var(--ink)}
+.cart .bed{position:absolute;left:0;right:0;bottom:22px;height:30px;border-radius:12px;background:linear-gradient(#2a1450,#0a0a14);border:4px solid var(--ink);box-shadow:inset 0 0 0 2px #8a3ffc}
+.cart .wheel{position:absolute;bottom:0;width:46px;height:46px;border-radius:50%;background:radial-gradient(circle,#37187a 0 28%,#f4efff 30%);border:4px solid var(--ink);animation:spin .9s linear infinite}
+.cart .wheel:after{content:"";position:absolute;left:50%;top:3px;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;background:#8a3ffc}
+.cart .wheel.a{left:60px}.cart .wheel.b{right:60px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.banner{position:absolute;left:26px;right:26px;top:10px;height:150px;transform-origin:50% 0;animation:flap 1.2s ease-in-out infinite}
+@keyframes flap{0%,100%{transform:skewY(-1.2deg) scaleY(1)}50%{transform:skewY(1.2deg) scaleY(.985)}}
+.banner .cloth{position:absolute;inset:0;border-radius:10px 10px 26px 26px;border:5px solid var(--ink);background:linear-gradient(160deg,#b98bff,#8a3ffc 45%,#4b1fa8);box-shadow:0 0 0 3px #8a3ffc,0 0 34px rgba(166,92,255,.8),inset 0 0 40px rgba(0,0,0,.25);overflow:hidden}
+.banner .cloth:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg,rgba(255,255,255,.07) 0 14px,transparent 14px 34px)}
+.banner .cloth:after{content:"";position:absolute;left:0;right:0;bottom:0;height:12px;background:repeating-linear-gradient(90deg,#0a0a14 0 16px,#fff 16px 32px);opacity:.9}
+.banner .small{position:absolute;left:0;right:0;top:14px;text-align:center;font:700 22px 'Orbitron',sans-serif;letter-spacing:7px;color:#e8d8ff;text-shadow:0 2px 0 #1c0d36}
+.banner .name{position:absolute;left:14px;right:14px;top:42px;bottom:26px;display:flex;align-items:center;justify-content:center;text-align:center;font:900 58px 'Orbitron',sans-serif;letter-spacing:2px;color:#fff;text-shadow:0 3px 0 #1c0d36,0 0 22px rgba(255,255,255,.5);white-space:nowrap}
+.banner .cnt{position:absolute;right:16px;top:8px;font:700 19px 'Orbitron',sans-serif;color:#0a0a14;background:#ffd23d;border:3px solid var(--ink);border-radius:10px;padding:2px 10px;transform:rotate(4deg)}
+.confetti{position:absolute;pointer-events:none}
+/* face + limbs: svg[data-s] picks the pose */
+.es,.ms1{display:none}
+svg[data-eyes=neutral] #E-neutral,svg[data-eyes=happy] #E-happy,svg[data-eyes=surprised] #E-surprised,svg[data-eyes=spiral] #E-spiral{display:block}
+svg[data-mouth=smile] #M-smile,svg[data-mouth=grin] #M-grin,svg[data-mouth=o] #M-o,svg[data-mouth=wob] #M-wob{display:block}
+.fig{transform-origin:150px 380px}
+.torso,.head{transform-box:view-box}
+.head{transform-origin:150px 200px}
+.armL{transform-origin:98px 280px}.armR{transform-origin:202px 280px}
+.wh{transform-box:fill-box;transform-origin:50% 50%}
+.tflame{transform-box:fill-box;transform-origin:50% 0;animation:flick .12s steps(2) infinite}
+.tspark{animation:twk .5s steps(2) infinite}@keyframes twk{50%{opacity:.25}}
+svg[data-s=walk] .wh{animation:spin .9s linear infinite}svg[data-s=run] .wh{animation:spin .35s linear infinite}svg[data-s=cheer] .wh{animation:spin .5s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.l1{animation:lt 1.2s steps(2) infinite}.l3{animation:lt 1.2s steps(2) .6s infinite}@keyframes lt{50%{opacity:.25}}
+.ant{transform-origin:232px 120px;animation:ant 1.4s ease-in-out infinite}
+@keyframes ant{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
+.flames{opacity:0}
+.flame{transform-box:fill-box;transform-origin:50% 0;animation:flick .09s steps(2) infinite}
+@keyframes flick{0%{transform:scaleY(1)}50%{transform:scaleY(1.5) scaleX(.85)}}
+svg[data-s=fly] .flames{opacity:1}
+svg[data-s=fly] .sh,svg[data-s=roll] .sh{opacity:0}
+
+/* walk */
+svg[data-s=walk] .fig{animation:wbob .56s ease-in-out infinite}
+svg[data-s=walk] .shoeL{animation:stepL .56s ease-in-out infinite}svg[data-s=walk] .shoeR{animation:stepR .56s ease-in-out infinite}
+svg[data-s=walk] .armL{animation:swl .56s ease-in-out infinite}svg[data-s=walk] .armR{animation:swr .56s ease-in-out infinite}
+@keyframes wbob{0%,100%{transform:rotate(-1.5deg) translateY(0)}25%{transform:translateY(-3px)}50%{transform:rotate(1.5deg) translateY(0)}75%{transform:translateY(-3px)}}
+@keyframes stepL{0%,100%{transform:translateY(0)}25%{transform:translateY(-14px)}50%{transform:translateY(0)}}
+@keyframes stepR{0%,50%,100%{transform:translateY(0)}75%{transform:translateY(-14px)}}
+@keyframes swl{0%,100%{transform:rotate(20deg)}50%{transform:rotate(-20deg)}}
+@keyframes swr{0%,100%{transform:rotate(-20deg)}50%{transform:rotate(20deg)}}
+/* run: faster, leaning, arms pumping */
+svg[data-s=run] .fig{animation:rbob .3s ease-in-out infinite;transform:rotate(7deg)}
+svg[data-s=run] .shoeL{animation:stepL .3s ease-in-out infinite}svg[data-s=run] .shoeR{animation:stepR .3s ease-in-out infinite}
+svg[data-s=run] .armL{animation:pl .3s ease-in-out infinite}svg[data-s=run] .armR{animation:pr .3s ease-in-out infinite}
+@keyframes rbob{0%,100%{transform:rotate(7deg) translateY(0)}25%{transform:rotate(7deg) translateY(-4px)}50%{transform:rotate(7deg) translateY(0)}75%{transform:rotate(7deg) translateY(-4px)}}
+@keyframes pl{0%,100%{transform:rotate(70deg)}50%{transform:rotate(-70deg)}}
+@keyframes pr{0%,100%{transform:rotate(-70deg)}50%{transform:rotate(70deg)}}
+/* roll: arms tucked in */
+svg[data-s=roll] .armL{transform:rotate(28deg)}svg[data-s=roll] .armR{transform:rotate(-28deg)}
+/* fly: arms out behind, head forward, feet trailing */
+svg[data-s=fly] .armL{transform:rotate(-35deg)}svg[data-s=fly] .armR{transform:rotate(35deg)}
+svg[data-s=fly] .fig{animation:hov .35s ease-in-out infinite}
+@keyframes hov{0%,100%{transform:rotate(-2deg) translateY(0)}50%{transform:rotate(2deg) translateY(-5px)}}
+/* cheer (jumping for joy) */
+svg[data-s=cheer] .armL{animation:cl .3s ease-in-out infinite}svg[data-s=cheer] .armR{animation:cr .3s ease-in-out infinite}
+@keyframes cl{0%,100%{transform:rotate(105deg)}50%{transform:rotate(125deg)}}
+@keyframes cr{0%,100%{transform:rotate(-105deg)}50%{transform:rotate(-125deg)}}
+/* wave */
+svg[data-s=wave] .armR{animation:wave .42s ease-in-out infinite}
+@keyframes wave{0%,100%{transform:rotate(-80deg)}50%{transform:rotate(-102deg)}}
+svg[data-s=wave] .fig{animation:wbody 1s ease-in-out infinite}
+@keyframes wbody{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}
+svg[data-s=wave] .head{animation:tilt .9s ease-in-out infinite}
+@keyframes tilt{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
+
+</style>
+</head>
+<body>
+<div id="stage"><div id="train"></div></div>
+<template id="rvt"><div class="rv"><svg viewBox="0 0 300 400" data-s="idle" data-eyes="neutral" data-mouth="smile"><defs><filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6"/></filter><filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><filter id="glow2" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><radialGradient id="teal" cx="0.35" cy="0.3" r="0.85"><stop offset="0" stop-color="#8ff0e4"/><stop offset=".55" stop-color="#2fb3aa"/><stop offset="1" stop-color="#0f5f66"/></radialGradient><radialGradient id="mustard" cx="0.35" cy="0.3" r="0.85"><stop offset="0" stop-color="#ffe27a"/><stop offset=".55" stop-color="#e9b422"/><stop offset="1" stop-color="#8a5a0c"/></radialGradient><radialGradient id="coral" cx="0.35" cy="0.3" r="0.85"><stop offset="0" stop-color="#ffc07a"/><stop offset=".55" stop-color="#f0873c"/><stop offset="1" stop-color="#9a4318"/></radialGradient><radialGradient id="blue" cx="0.35" cy="0.3" r="0.85"><stop offset="0" stop-color="#9fb4ff"/><stop offset=".55" stop-color="#4f6dff"/><stop offset="1" stop-color="#232a8a"/></radialGradient><radialGradient id="white" cx="0.35" cy="0.3" r="0.85"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#dfe6f2"/><stop offset="1" stop-color="#8f9cb8"/></radialGradient><radialGradient id="vio" cx="0.35" cy="0.3" r="0.85"><stop offset="0" stop-color="#d9bcff"/><stop offset=".55" stop-color="#8a3ffc"/><stop offset="1" stop-color="#37187a"/></radialGradient><radialGradient id="metal" cx="0.35" cy="0.3" r="0.85"><stop offset="0" stop-color="#e4eaf2"/><stop offset=".55" stop-color="#8d9bb0"/><stop offset="1" stop-color="#3d4a60"/></radialGradient><radialGradient id="dark" cx="0.35" cy="0.3" r="0.85"><stop offset="0" stop-color="#4a5470"/><stop offset=".55" stop-color="#222a40"/><stop offset="1" stop-color="#0a0e1c"/></radialGradient><radialGradient id="glass" cx="0.3" cy="0.25" r="0.9"><stop offset="0" stop-color="#dff6ff"/><stop offset=".55" stop-color="#8fd0ff"/><stop offset="1" stop-color="#2a5fa0"/></radialGradient><radialGradient id="jelly" cx="0.4" cy="0.3" r="0.9"><stop offset="0" stop-color="#c9fbff"/><stop offset=".55" stop-color="#7ad0ff"/><stop offset="1" stop-color="#7a4fd8"/></radialGradient><radialGradient id="iris_c" cx="0.5" cy="0.4" r="0.7"><stop offset="0" stop-color="#a8f4ff"/><stop offset=".55" stop-color="#27b8e0"/><stop offset="1" stop-color="#0b5a80"/></radialGradient><radialGradient id="iris_g" cx="0.5" cy="0.4" r="0.7"><stop offset="0" stop-color="#d6ffb0"/><stop offset=".55" stop-color="#7ad43c"/><stop offset="1" stop-color="#2a6a10"/></radialGradient><radialGradient id="iris_v" cx="0.5" cy="0.4" r="0.7"><stop offset="0" stop-color="#e4c8ff"/><stop offset=".55" stop-color="#a45cff"/><stop offset="1" stop-color="#4a1a9a"/></radialGradient><radialGradient id="iris_a" cx="0.5" cy="0.4" r="0.7"><stop offset="0" stop-color="#ffe9a0"/><stop offset=".55" stop-color="#ffb02e"/><stop offset="1" stop-color="#9a5a0a"/></radialGradient><radialGradient id="scl" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#cfd8e8"/></radialGradient></defs><ellipse class="sh" cx="150" cy="398" rx="104" ry="9" fill="rgba(0,0,0,.4)"/><g class="flames"><path class="flame fl1" d="M87 388q13 46 26 0z" fill="#fff" stroke="#c78bff" stroke-width="5" stroke-linejoin="round"/><path class="flame fl2" d="M187 388q13 46 26 0z" fill="#fff" stroke="#c78bff" stroke-width="5" stroke-linejoin="round"/></g><g class="fig"><rect x="60" y="340" width="180" height="52" rx="26" fill="#0a0a14"/><rect x="60" y="340" width="180" height="52" rx="26" fill="none" stroke="#8a3ffc" stroke-width="3"/><g class="wh"><circle cx="92" cy="366" r="15" fill="url(#white)"/><circle cx="92" cy="366" r="6.3" fill="#37187a"/><circle cx="92" cy="355.2" r="2.6" fill="#8a3ffc"/></g><g class="wh"><circle cx="150" cy="370" r="13" fill="url(#white)"/><circle cx="150" cy="370" r="5.5" fill="#37187a"/><circle cx="150" cy="360.6" r="2.6" fill="#8a3ffc"/></g><g class="wh"><circle cx="208" cy="366" r="15" fill="url(#white)"/><circle cx="208" cy="366" r="6.3" fill="#37187a"/><circle cx="208" cy="355.2" r="2.6" fill="#8a3ffc"/></g><g class="torso"><path d="M96 262q54-16 108 0l14 82q-68 18-136 0z" fill="url(#vio)"/><ellipse cx="128" cy="290" rx="18" ry="8" transform="rotate(-20 128 290)" fill="#fff" opacity="0.55"/><rect x="122" y="296" width="56" height="30" rx="14" fill="#0a0a14"/><circle class="l1" cx="136" cy="311" r="6" fill="#d9bcff" filter="url(#glow2)"/><circle class="l2" cx="150" cy="311" r="6" fill="#ff4fd8"/><circle class="l3" cx="164" cy="311" r="6" fill="#fff"/></g><g class="head"><rect x="62" y="96" width="176" height="178" rx="78" fill="url(#white)"/><ellipse cx="106" cy="128" rx="30" ry="14" transform="rotate(-30 106 128)" fill="#fff" opacity="0.8"/><g class="ant"><path d="M232 120l12-34" stroke="#0a0a14" stroke-width="6" stroke-linecap="round"/><circle cx="246" cy="82" r="9" fill="#d9bcff" filter="url(#glow)"/></g><path d="M86 100q64-46 128 0l-8 22q-56-34-112 0z" fill="#0a0a14"/><path d="M92 102q58-36 116 0" fill="none" stroke="#8a3ffc" stroke-width="4"/><g id="E-neutral" class="es"><clipPath id="ec1"><ellipse cx="150" cy="184" rx="52" ry="50"/></clipPath><ellipse cx="150" cy="184" rx="52" ry="50" fill="url(#scl)"/><g clip-path="url(#ec1)"><circle cx="144" cy="192" r="33.0" fill="url(#iris_v)"/><circle cx="144" cy="192" r="15.180000000000001" fill="#06101a"/><circle cx="132.78" cy="179.46" r="9.9" fill="#fff"/><circle cx="153.9" cy="203.22" r="4.29" fill="#fff" opacity=".9"/><g transform="rotate(-8 150 184)"><rect x="94" y="128" width="112" height="36.0" fill="#dfe6f2"/><path d="M94 164.0H206" stroke="rgba(0,0,0,.35)" stroke-width="3"/></g><ellipse cx="150" cy="146.5" rx="44.199999999999996" ry="10.0" fill="rgba(0,0,0,.12)"/></g><ellipse cx="150" cy="184" rx="52" ry="50" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="2"/></g><g id="E-surprised" class="es"><clipPath id="ec2"><ellipse cx="150" cy="184" rx="56" ry="54"/></clipPath><ellipse cx="150" cy="184" rx="56" ry="54" fill="url(#scl)"/><g clip-path="url(#ec2)"><circle cx="150" cy="184" r="35.64" fill="url(#iris_v)"/><circle cx="150" cy="184" r="16.3944" fill="#06101a"/><circle cx="137.8824" cy="170.4568" r="10.692" fill="#fff"/><circle cx="160.692" cy="196.1176" r="4.6332" fill="#fff" opacity=".9"/><ellipse cx="150" cy="143.5" rx="47.6" ry="10.8" fill="rgba(0,0,0,.12)"/></g><ellipse cx="150" cy="184" rx="56" ry="54" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="2"/></g><g id="E-happy" class="es"><path d="M102 200Q150 132 198 200" fill="none" stroke="#37187a" stroke-width="13" stroke-linecap="round"/><path d="M118 196Q150 156 182 196" fill="none" stroke="#c78bff" stroke-width="5" stroke-linecap="round" opacity=".7"/></g><g id="E-spiral" class="es"><ellipse cx="150" cy="184" rx="52" ry="50" fill="url(#scl)" stroke="rgba(0,0,0,.25)" stroke-width="2"/><path d="M150 184m-3 0a3 3 0 1 1 6 0a10 10 0 1 1 -20 0a18 18 0 1 1 36 0a26 26 0 1 1 -52 0" fill="none" stroke="#8a3ffc" stroke-width="6" stroke-linecap="round"/></g><ellipse cx="96" cy="222" rx="13" ry="7" fill="#c78bff" opacity=".5"/><ellipse cx="204" cy="222" rx="13" ry="7" fill="#c78bff" opacity=".5"/><g class="ms"><g id="M-smile" class="ms1"><path d="M134 238q16 9 32 0" fill="none" stroke="#37187a" stroke-width="5" stroke-linecap="round"/></g><g id="M-grin" class="ms1"><path d="M126 234q24 30 48 0z" fill="#37187a" stroke="#37187a" stroke-width="3" stroke-linejoin="round"/><path d="M136 248q14 8 28 0" fill="none" stroke="#c78bff" stroke-width="4" stroke-linecap="round"/></g><g id="M-o" class="ms1"><ellipse cx="150" cy="242" rx="7" ry="9" fill="none" stroke="#37187a" stroke-width="5"/></g><g id="M-wob" class="ms1"><path d="M126 242l8-7 8 7 8-7 8 7 8-7 8 7" fill="none" stroke="#37187a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g></g></g><g class="armL"><path d="M98 280q-36 10-40 50" fill="none" stroke="#1a0f3a" stroke-width="22" stroke-linecap="round"/><path d="M98 280q-36 10-40 50" fill="none" stroke="url(#vio)" stroke-width="16" stroke-linecap="round"/><rect x="44" y="322" width="26" height="40" rx="8" fill="#0a0a14"/><rect x="44" y="322" width="26" height="12" rx="6" fill="url(#white)"/><path class="tflame" d="M57 362l-5 20h10z" fill="#c78bff" filter="url(#glow2)"/><circle class="tspark" cx="57" cy="386" r="6" fill="#fff"/></g><g class="armR"><path d="M202 280q36 10 40 40" fill="none" stroke="#1a0f3a" stroke-width="22" stroke-linecap="round"/><path d="M202 280q36 10 40 40" fill="none" stroke="url(#vio)" stroke-width="16" stroke-linecap="round"/><circle cx="244" cy="324" r="14" fill="url(#white)"/><circle cx="244" cy="324" r="14" fill="none" stroke="#8a3ffc" stroke-width="2"/></g></g></svg></div></template>
+<template id="cartt"><div class="cart"><div class="pole l"></div><div class="pole r"></div><div class="banner"><div class="cloth"></div><div class="small">WELCOME RAIDERS</div><div class="name"></div><div class="cnt"></div></div><div class="bed"></div><div class="wheel a"></div><div class="wheel b"></div></div></template>
+<script>
+const q=new URLSearchParams(location.search);
+const stage=document.getElementById('stage'),train=document.getElementById('train');
+function fit(){const s=Math.min(innerWidth/1920,innerHeight/1080);stage.style.transform=`translate(${(innerWidth-1920*s)/2}px,${(innerHeight-1080*s)/2}px) scale(${s})`}
+addEventListener('resize',fit);fit();
+const channel=(q.get('channel')||'funinc').toLowerCase().replace(/^#/,'');
+const SECONDS=Math.max(4,parseFloat(q.get('seconds'))||10), PER=Math.max(1,parseInt(q.get('per'))||10),
+      MINIS=q.get('minis')==='0'?0:8;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let ac=null;
+function beep(f){if(q.get('sound')!=='1')return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const t=ac.currentTime,g=ac.createGain(),o=ac.createOscillator();o.type='square';o.frequency.setValueAtTime(f,t);o.frequency.setValueAtTime(f*1.5,t+.1);g.gain.setValueAtTime(.07,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.32)}catch(e){}}
+const setS=(svg,s,eyes,mouth)=>{svg.dataset.s=s;if(eyes)svg.dataset.eyes=eyes;if(mouth)svg.dataset.mouth=mouth};
+const rvt=document.getElementById('rvt'),cartt=document.getElementById('cartt');
+
+async function parade(name,viewers){
+  train.innerHTML='';
+  const n=MINIS?Math.min(MINIS,Math.floor(viewers/PER)):0;
+  const minis=[];
+  for(let i=0;i<n;i++){const m=rvt.content.firstElementChild.cloneNode(true);m.classList.add('mini');const s=m.querySelector('svg');setS(s,'walk',['neutral','happy'][i%2],'grin');s.querySelectorAll('*').forEach(e=>{});m.style.animationDelay=(i*.13)+'s';train.appendChild(m);minis.push(s)}
+  const cart=cartt.content.firstElementChild.cloneNode(true);
+  const nm=(name||'RAIDERS').toUpperCase().slice(0,24);
+  const nameEl=cart.querySelector('.name');nameEl.textContent=nm;nameEl.style.fontSize=Math.max(30,Math.min(60,560/Math.max(6,nm.length)*1.55))+'px';
+  const cnt=cart.querySelector('.cnt');if(viewers>0)cnt.textContent=viewers.toLocaleString('en-GB')+(viewers===1?' PILOT':' PILOTS');else cnt.remove();
+  train.appendChild(cart);
+  const rope=document.createElement('div');rope.className='rope';train.appendChild(rope);
+  const rv=rvt.content.firstElementChild.cloneNode(true);train.appendChild(rv);
+  const svg=rv.querySelector('svg');setS(svg,'walk','neutral','grin');
+  train.style.opacity=1;
+  const W=train.offsetWidth,dist=1920+W,dur=SECONDS*1000;
+  // minis hop a little, out of step with each other
+  minis.forEach((s,i)=>{s.parentNode.animate([{transform:'scale(.5) translateY(0)'},{transform:'scale(.5) translateY(-16px)'},{transform:'scale(.5) translateY(0)'}],{duration:520,iterations:Infinity,delay:i*90})});
+  beep(330);
+  const a=train.animate([{transform:`translateX(${-W}px)`},{transform:`translateX(1920px)`}],{duration:dur,easing:'linear',fill:'forwards'});
+  // Rivet looks pleased, waves mid-screen, then goes back to pulling
+  setTimeout(()=>{setS(svg,'wave','happy','grin');beep(520)},dur*(W+700)/dist);
+  setTimeout(()=>{setS(svg,'walk','happy','grin')},dur*(W+700)/dist+1800);
+  await a.finished.catch(()=>{});
+  train.style.opacity=0;train.getAnimations().forEach(x=>x.cancel());train.innerHTML='';
+}
+const queue=[];let busy=false;
+async function next(){if(busy||!queue.length)return;busy=true;const r=queue.shift();await parade(r.name,r.viewers);busy=false;next()}
+function enqueue(name,viewers){queue.push({name,viewers});next()}
+
+// ---- preview ----
+const from=(q.get('from')||q.get('test')||q.get('name')||'').trim();
+const pv=parseInt(q.get('viewers')||q.get('count')||'',10)||0;
+if(from){
+  const go=()=>enqueue(from,pv);go();
+  if(q.get('loop')==='1')setInterval(()=>{if(!busy&&!queue.length)go()},(SECONDS+3)*1000);
+}else{
+  // ---- live: read Twitch chat for raids ----
+  const seen=new Set();
+  function onLine(line){
+    if(line.startsWith('PING')){ws.send('PONG :tmi.twitch.tv');return}
+    if(line[0]!=='@'||line.indexOf(' USERNOTICE ')<0)return;
+    const tags={};line.slice(1,line.indexOf(' ')).split(';').forEach(t=>{const k=t.indexOf('=');tags[t.slice(0,k)]=t.slice(k+1)});
+    if(tags['msg-id']!=='raid')return;
+    if(tags.id){if(seen.has(tags.id))return;seen.add(tags.id)}
+    const name=(tags['msg-param-displayName']||tags['msg-param-login']||'').replace(/\\s/g,' ');
+    console.log('RAID',name,tags['msg-param-viewerCount']);
+    enqueue(name,parseInt(tags['msg-param-viewerCount'],10)||0);
+  }
+  let ws,retry=0;
+  function connect(){
+    ws=new WebSocket('wss://irc-ws.chat.twitch.tv:443');
+    ws.onopen=()=>{retry=0;ws.send('CAP REQ :twitch.tv/tags twitch.tv/commands');ws.send('PASS SCHMOOPIIE');ws.send('NICK justinfan'+Math.floor(10000+Math.random()*89999));ws.send('JOIN #'+channel)};
+    ws.onmessage=e=>String(e.data).split('\r\n').forEach(l=>l&&onLine(l));
+    ws.onclose=()=>{setTimeout(connect,Math.min(30000,2000*(++retry)))};
+    ws.onerror=()=>{try{ws.close()}catch(e){}};
+  }
+  connect();
+}
+</script>
+</body>
+</html>
