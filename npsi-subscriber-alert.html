@@ -13,7 +13,7 @@
   options and follow the setup screen, then paste the URL it generates into OBS. (Add this page's address as a second OAuth Redirect
   URL on the same Twitch app you made for the follower alert.)
 
-  Options:  ?client=  ?token=  ?channel=funinc  ?seconds=7  ?sound=0 (mute)  ?volume=0.8  ?audio=url (play an mp3 instead of the built-in fanfare)
+  Options:  ?client=  ?token=  ?channel=funinc  ?seconds=7  ?sound=0 (mute)  ?volume=0.8  ?audio=url (other mp3)  ?synth=1 (built-in fanfare instead of the mp3)
   Preview:  ?test=Name&type=sub|prime|resub|gift  &tier=1|2|3  &months=12  &total=5 (gift)  &msg=Hello   (add &loop=1 to repeat)
 -->
 <style>
@@ -153,7 +153,7 @@ let last=performance.now();
 // ---------- sound (tiny synth chime; no files needed) ----------
 let ac=null;
 const VOL=Math.min(1,Math.max(0,q.get('volume')!==null?parseFloat(q.get('volume')):.8)),SYNTH=q.get('synth')==='1';
-const AUD=q.get('audio'),sfx=AUD?new Audio(AUD):null;if(sfx){sfx.preload='auto';sfx.volume=VOL}
+const AUD=q.get('audio')||'audio/subscriber-alert.mp3',sfx=new Audio(AUD);if(sfx){sfx.preload='auto';sfx.volume=VOL}
 function chime(){if(!SOUND)return;
   if(sfx&&!SYNTH){try{sfx.currentTime=0;const p=sfx.play();if(p&&p.catch)p.catch(()=>synthChime());return}catch(e){}}
   synthChime()}
