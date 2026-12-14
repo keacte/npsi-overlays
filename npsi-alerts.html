@@ -291,8 +291,9 @@ function setup(){
   const box=document.getElementById('setup');box.style.display='block';big.style.display='none';
   const page=location.origin+location.pathname,hash=new URLSearchParams(location.hash.slice(1));
   if(hash.get('access_token')){
-    const c=localStorage.getItem('npsi_alerts_client')||'',url=page+'?client='+c+'&token='+hash.get('access_token')+'&channel='+channel;history.replaceState(null,'',page);
+    const c=localStorage.getItem('npsi_alerts_client')||'d79412a865c04057b57132eb1926a829',url=page+'?client='+c+'&token='+hash.get('access_token')+'&channel='+channel;history.replaceState(null,'',page);
     box.innerHTML=`<h1>CONNECTED ✔</h1><p>Copy this into your OBS browser source URL (1920×1080):</p><textarea readonly onclick="this.select()">${url}</textarea>
+      <p>Same login for the <b>!dadjoke</b> source (followers-only needs this token) – paste this into the dad joke browser source URL:</p><textarea readonly onclick="this.select()">${page.replace('npsi-alerts.html','npsi-dadjoke.html')}?client=${c}&token=${hash.get('access_token')}&channel=${channel}</textarea>
       <p class="warn">⚠ That URL contains your access token – don't show it on stream or share it. It lasts roughly 60 days; if alerts stop, run the setup again.</p>
       <p>Open the control page to test: <code>${location.origin+location.pathname.replace('npsi-alerts.html','npsi-control.html')}</code></p>`;return}
   box.innerHTML=`<h1>COMBINED ALERTS – SETUP</h1>
@@ -301,7 +302,7 @@ function setup(){
     <li>Make sure this is listed as an OAuth Redirect URL (add it if not): <code>${page}</code></li>
     <li>Copy the <b>Client ID</b>.</li></ol>
     <h2>2. Connect your channel</h2>
-    <p>Client ID: <input id="cid" value="${localStorage.getItem('npsi_alerts_client')||''}" placeholder="paste Client ID"> <button id="go">CONNECT TWITCH</button></p>
+    <p>Client ID: <input id="cid" value="${localStorage.getItem('npsi_alerts_client')||'d79412a865c04057b57132eb1926a829'}" placeholder="paste Client ID"> <button id="go">CONNECT TWITCH</button></p>
     <p>Log in as the <b>channel owner</b>. Permissions asked: read followers, read subscriptions, read bits. (Raids need none.)</p>`;
   document.getElementById('go').onclick=()=>{const c=document.getElementById('cid').value.trim();if(!/^[a-z0-9]{20,40}$/i.test(c)){alert('That does not look like a Client ID');return}
     localStorage.setItem('npsi_alerts_client',c);
