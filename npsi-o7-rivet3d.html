@@ -466,6 +466,18 @@ function takeoff(vol,x,when){window.__steps&&window.__steps.push([performance.no
   const n=a.createBufferSource(),bp=a.createBiquadFilter(),ng=a.createGain();n.buffer=NOISE;bp.type='bandpass';bp.Q.value=1.5;bp.frequency.setValueAtTime(700,t+.02);bp.frequency.exponentialRampToValueAtTime(2600,t+.3);
   ng.gain.setValueAtTime(0,t+.02);ng.gain.linearRampToValueAtTime(vol*.4,t+.08);ng.gain.exponentialRampToValueAtTime(.001,t+.34);n.connect(bp);bp.connect(ng);ng.connect(out);n.start(t+.02);n.stop(t+.4);                 // air whoosh
   for(const[fq,dc] of[[1100,.07],[2500,.05]]){const m=a.createBufferSource(),mb=a.createBiquadFilter(),mg=a.createGain();m.buffer=NOISE;mb.type='bandpass';mb.frequency.value=fq;mb.Q.value=8;mg.gain.setValueAtTime(vol*.5,t);mg.gain.exponentialRampToValueAtTime(.001,t+dc);m.connect(mb);mb.connect(mg);mg.connect(out);m.start(t);m.stop(t+dc*2)}}
+// ---- dance sounds: a bass-thump + clank on every crouch, hi-hat ticks between, servo sweeps on each move change, a rising spin whine and a landing clunk ----
+function danceBeat(vol,x,when,accent){const a=ac();if(!a)return;const t=Math.max(a.currentTime+.002,when||0),pan=a.createStereoPanner?a.createStereoPanner():null,out=pan||MASTER;
+  if(pan){pan.pan.value=Math.max(-.7,Math.min(.7,(x/1920-.5)*1.4));pan.connect(MASTER)}
+  const o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.setValueAtTime(accent?150:125,t);o.frequency.exponentialRampToValueAtTime(42,t+.12);g.gain.setValueAtTime(vol*(accent?1.2:.9),t);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.connect(g);g.connect(out);o.start(t);o.stop(t+.22);
+  for(const[fq,dc,gn] of[[1000+Math.random()*200,.08,.5],[2600+Math.random()*300,.05,.3]]){const n=a.createBufferSource(),bp=a.createBiquadFilter(),ng=a.createGain();n.buffer=NOISE;n.playbackRate.value=1+Math.random()*.3;bp.type='bandpass';bp.frequency.value=fq;bp.Q.value=7;
+    ng.gain.setValueAtTime(vol*gn,t);ng.gain.exponentialRampToValueAtTime(.001,t+dc);n.connect(bp);bp.connect(ng);ng.connect(out);n.start(t,Math.random()*.5);n.stop(t+dc*2)}
+  if(accent){const n=a.createBufferSource(),hp=a.createBiquadFilter(),ng=a.createGain();n.buffer=NOISE;hp.type='bandpass';hp.frequency.value=1800;hp.Q.value=.8;ng.gain.setValueAtTime(vol*.5,t);ng.gain.exponentialRampToValueAtTime(.001,t+.09);n.connect(hp);hp.connect(ng);ng.connect(out);n.start(t);n.stop(t+.12)}}   // clap-like snap on the accents
+function hat(vol,when){const a=ac();if(!a)return;const t=Math.max(a.currentTime+.002,when||0),n=a.createBufferSource(),hp=a.createBiquadFilter(),g=a.createGain();n.buffer=NOISE;hp.type='highpass';hp.frequency.value=6500;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+.04);n.connect(hp);hp.connect(g);g.connect(MASTER);n.start(t,Math.random()*.5);n.stop(t+.06)}
+function sweep(vol,when,dur,up){const a=ac();if(!a)return;const t=Math.max(a.currentTime+.002,when||0),o=a.createOscillator(),g=a.createGain(),bp=a.createBiquadFilter();o.type='sawtooth';
+  o.frequency.setValueAtTime(up?200:700,t);o.frequency.exponentialRampToValueAtTime(up?1100:260,t+dur);bp.type='bandpass';bp.Q.value=3;bp.frequency.setValueAtTime(up?500:1500,t);bp.frequency.exponentialRampToValueAtTime(up?2500:600,t+dur);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+dur*.2);g.gain.setValueAtTime(vol,t+dur*.7);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(bp);bp.connect(g);g.connect(MASTER);o.start(t);o.stop(t+dur+.03);
+  const n=a.createBufferSource(),nb=a.createBiquadFilter(),ng=a.createGain();n.buffer=NOISE;nb.type='bandpass';nb.Q.value=1;nb.frequency.setValueAtTime(up?600:2400,t);nb.frequency.exponentialRampToValueAtTime(up?3000:800,t+dur);ng.gain.setValueAtTime(0,t);ng.gain.linearRampToValueAtTime(vol*.7,t+dur*.4);ng.gain.exponentialRampToValueAtTime(.001,t+dur);n.connect(nb);nb.connect(ng);ng.connect(MASTER);n.start(t);n.stop(t+dur+.05)}
 function scrape(x,dur,when){const a=ac();if(!a)return;const t=Math.max(a.currentTime+.005,when||0),n=a.createBufferSource(),bp=a.createBiquadFilter(),g=a.createGain();n.buffer=NOISE;n.loop=true;
   bp.type='bandpass';bp.Q.value=1.2;bp.frequency.setValueAtTime(3200,t);bp.frequency.exponentialRampToValueAtTime(700,t+dur);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.22,t+.04);g.gain.exponentialRampToValueAtTime(.001,t+dur);
   n.connect(bp);bp.connect(g);g.connect(MASTER);n.start(t);n.stop(t+dur+.05)}
@@ -499,6 +511,16 @@ function planSounds(b){
         for(let q=out.length-1;q>=0;q--)if(Math.abs(out[q].t-j.t)<.12)out.splice(q,1)}}            // (drop the foot click it replaces)
     for(const h of out)footfall(b.style==='run'||b.style==='slide'?.27:.21,h.x,h.heavy,base+h.t);
     b.stepPlan=out;
+  }
+  if(b.style==='dance'){                      // beat grid from the animation itself: crouch bottoms every π/9 s from the dance start
+    let Td=0,seg=null;for(const sg of b.segs){if(sg.tag){seg=sg;break}Td+=sg.d}
+    if(seg){const D=seg.d,SP=1.15,W=9,bt=Math.PI/W,spinT=D-SP,x0=X[Math.round(Td/DT)]||960;let k=0;
+      for(let tt=Math.PI/(2*W);tt<D-.05;tt+=bt,k++){
+        if(tt>spinT-.05)break;
+        const xx=X[Math.min(X.length-1,Math.round((Td+tt)/DT))]||x0;danceBeat(.3,xx,base+Td+tt,k%2===0);hat(.1,base+Td+tt+bt/2)}
+      for(let m=0;m<4;m++){const tm=m*1.45;if(tm<spinT-.3&&m>0)sweep(.12,base+Td+tm-.08,.35,m%2===1)}
+      sweep(.2,base+Td+spinT-.05,SP*.8,true);                                          // spin-up whine
+      danceBeat(.5,X[Math.min(X.length-1,Math.round((Td+D)/DT))]||x0,base+Td+D-.02,true)}  // clunk as he lands the spin
   }
   let T=0,tagOn=null,tagOff=null,skidAt;for(const sg of b.segs){if(sg.tag&&tagOn===null)tagOn=T;if(sg.tag)tagOff=T+sg.d;if(sg.skid&&skidAt===undefined)skidAt=T;T+=sg.d}
   if(tagOn!==null){servo(.09,base+tagOn);hello(base+tagOn+.12);bye(base+tagOff)}
