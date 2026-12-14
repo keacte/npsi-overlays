@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
 <!--
-  !dadjoke  – someone types it in your Twitch chat and a dad joke appears: the SET-UP types out, a beat of silence, then the PUNCHLINE slams in with a rimshot (a sad-trombone "wah wah wah waaah").
+  !dadjoke  – someone types it in your Twitch chat and a dad joke appears: the SET-UP types out, a beat of silence, then the PUNCHLINE slams in with a rimshot (your sad-trombone mp3, audio/sad-trombone.mp3).
   1920x1080 OBS browser source, transparent.  Keep "Shutdown source when not visible" UNticked.  Tick "Control audio via OBS" to hear the trombone.
   Options:  ?channel=funinc  ?cmd=dadjoke (the chat command)  ?cooldown=300 (seconds between jokes, everyone – default 5 minutes)  ?user=20 (seconds before the same viewer can ask again)
             ?who=all|mods (all = anyone, default; mods = broadcaster/mods only)  ?seconds=8 (how long the punchline stays)  ?pos=bottom|middle|top  ?volume=0.7  ?sound=0
@@ -132,17 +132,9 @@ for(const j of q.getAll('joke')){const p=j.split('|');if(p.length>=2)JOKES.push(
 let AC=null,NB=null;
 function ac(){if(!SOUND)return null;try{if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();const b=AC.createBuffer(1,AC.sampleRate,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;NB=b}
   if(AC.state==='suspended')AC.resume();return AC}catch(e){return null}}
-// ---------- sad trombone: "wah – wah – wah – waaaah" (muted brass: detuned saws through a wah filter, with a slide and wobble on the last note) – synthesised ----------
-function bone(t,f0,f1,dur,v,wob){const a=ac(),out=a.createGain(),lp=a.createBiquadFilter(),bp=a.createBiquadFilter();
-  lp.type='lowpass';lp.Q.value=2;lp.frequency.setValueAtTime(400,t);lp.frequency.linearRampToValueAtTime(2300,t+dur*.22);lp.frequency.linearRampToValueAtTime(700,t+dur);        // the "wah": mute opens then closes
-  bp.type='peaking';bp.frequency.value=1100;bp.gain.value=6;bp.Q.value=1.2;
-  out.gain.setValueAtTime(0,t);out.gain.linearRampToValueAtTime(v,t+.04);out.gain.setValueAtTime(v*.9,t+dur*.75);out.gain.exponentialRampToValueAtTime(.001,t+dur);
-  const lfo=a.createOscillator(),lg=a.createGain();lfo.frequency.value=wob?5.5:0;lg.gain.value=wob?f1*.018:0;lfo.connect(lg);lfo.start(t);lfo.stop(t+dur+.05);
-  for(const dt of[-.006,0,.006]){const o=a.createOscillator();o.type='sawtooth';o.frequency.setValueAtTime(f0*(1+dt),t);o.frequency.linearRampToValueAtTime(f1*(1+dt),t+dur);lg.connect(o.frequency);o.connect(lp);o.start(t);o.stop(t+dur+.05)}
-  lp.connect(bp);bp.connect(out);out.connect(a.destination);
-  const n=a.createBufferSource(),nf=a.createBiquadFilter(),ng=a.createGain();n.buffer=NB;nf.type='bandpass';nf.frequency.value=1800;nf.Q.value=.8;ng.gain.setValueAtTime(v*.25,t);ng.gain.exponentialRampToValueAtTime(.001,t+.08);n.connect(nf);nf.connect(ng);ng.connect(a.destination);n.start(t);n.stop(t+.1)}   // breath attack
-function rimshot(){const a=ac();if(!a)return;const t=a.currentTime+.02,v=VOL*.34;
-  bone(t,233,226,.42,v);bone(t+.5,220,214,.42,v);bone(t+1.0,208,202,.42,v);bone(t+1.5,196,150,1.35,v*1.1,true)}   // Bb3 – A3 – Ab3 – G3 sliding down with a wobble
+// ---------- punchline sound: your sad-trombone mp3 (audio/sad-trombone.mp3; ?audio=url to use another) ----------
+const TROMBONE=SOUND?new Audio(q.get('audio')||'audio/sad-trombone.mp3'):null;if(TROMBONE){TROMBONE.volume=VOL;TROMBONE.preload='auto'}
+function rimshot(){if(!TROMBONE)return;try{TROMBONE.currentTime=0;const p=TROMBONE.play();p&&p.catch&&p.catch(()=>{})}catch(e){}}
 function silenceBeat(){}                                                    // (the pause before the punchline is the joke's timing)
 function chime(){const a=ac();if(!a)return;const t=a.currentTime+.01;for(const[i,f] of[[0,660],[1,880]]){const o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(0,t+i*.08);g.gain.linearRampToValueAtTime(.18*VOL,t+i*.08+.01);g.gain.exponentialRampToValueAtTime(.001,t+i*.08+.25);o.connect(g);g.connect(a.destination);o.start(t+i*.08);o.stop(t+i*.08+.3)}}
 
