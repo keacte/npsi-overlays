@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>NPSI.ROCKS – Alert Control</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+<!--
+  CONTROL PAGE for npsi-alerts.html. Open it in a normal browser (or add it to OBS as a Custom Browser Dock).
+  - The preview box runs the real alert overlay, so every button shows exactly what viewers would see (and plays the sound).
+  - The buttons also broadcast to any alert browser source open in the SAME browser/OBS (BroadcastChannel). If your OBS source doesn't react,
+    type  !testalert follow|sub|resub|gift|bits|raid [name] [number]  in your own Twitch chat instead (broadcaster/mod only) – that always works.
+  Options: ?alerts=npsi-alerts.html (path of the overlay)
+-->
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0d0620;color:#eadfff;font-family:Rajdhani,sans-serif;font-size:19px;padding:22px 28px 60px}
+h1{font:900 30px Orbitron,sans-serif;color:#c9a0ff;letter-spacing:4px}
+h1 small{display:block;font:600 15px Rajdhani,sans-serif;letter-spacing:3px;color:#8f7ab8;margin-top:4px}
+.wrap{display:grid;grid-template-columns:960px 1fr;gap:26px;margin-top:20px;align-items:start}
+@media(max-width:1500px){.wrap{grid-template-columns:1fr}}
+.prev{position:relative;width:960px;height:540px;border:2px solid #5b2fb0;border-radius:6px;overflow:hidden;background:conic-gradient(#1c1236 25%,#241848 0 50%,#1c1236 0 75%,#241848 0) 0 0/40px 40px}
+.prev iframe{position:absolute;inset:0;width:960px;height:540px;border:0;background:transparent}
+.bar{display:flex;gap:12px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.card{background:#150a30;border:1px solid #3d2278;border-radius:8px;padding:12px 14px;margin-bottom:12px}
+.card h2{font:700 17px Orbitron,sans-serif;letter-spacing:3px;color:#6ee7ff;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+label{font-size:15px;color:#a08cc8;display:flex;flex-direction:column;gap:2px}
+input,select{font:600 18px Rajdhani,sans-serif;background:#1f1045;border:1px solid #5b2fb0;border-radius:5px;color:#fff;padding:5px 8px;width:190px}
+input.wide{width:260px}input.sm{width:84px}input[type=checkbox]{width:auto}
+button{font:700 15px Orbitron,sans-serif;letter-spacing:2px;background:#7c3aed;color:#fff;border:0;border-radius:6px;padding:9px 16px;cursor:pointer}
+button:hover{background:#9355ff}button.alt{background:#3a2370}button.red{background:#a8324a}
+.chip{padding:5px 10px;font-size:13px;background:#2c1a5e}
+#log{font:600 16px Consolas,monospace;color:#9fe;margin-top:8px;min-height:22px}
+code{background:#1f1045;border:1px solid #5b2fb0;border-radius:4px;padding:1px 6px;font-size:16px}
+.note{color:#a08cc8;font-size:16px;line-height:1.35;margin-top:10px}
+</style>
+</head>
+<body>
+<h1>ALERT CONTROL<small>NPSI.ROCKS · fire any alert, see it, hear it</small></h1>
+<div class="wrap">
+  <div>
+    <div class="prev"><iframe id="pv" allow="autoplay"></iframe></div>
+    <div class="bar">
+      <button id="all">▶ PLAY ALL IN SEQUENCE</button>
+      <button class="red" id="clr">CLEAR QUEUE</button>
+      <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="snd" checked> preview sound</label>
+      <label style="flex-direction:row;align-items:center;gap:6px">volume <input type="range" id="vol" min="0" max="1" step=".05" value=".8" style="width:120px;padding:0"></label>
+    </div>
+    <div id="log"></div>
+    <p class="note">The preview is the real overlay running in this page. Buttons also reach any alert source open in the same browser or OBS dock.
+      For your live OBS source, type in Twitch chat (broadcaster / mods only): <code>!testalert follow</code> · <code>!testalert sub Name</code> · <code>!testalert resub Name 12</code> · <code>!testalert gift Name 10</code> · <code>!testalert bits Name 1000</code> · <code>!testalert raid Name 50</code></p>
+  </div>
+  <div>
+    <div class="card"><h2>NEW FOLLOWER <button data-k="follow">FIRE</button></h2>
+      <div class="row"><label>Name<input id="f_name" value="Captain_Fumble"></label></div></div>
+    <div class="card"><h2>SUBSCRIBER <button data-k="sub">FIRE</button></h2>
+      <div class="row"><label>Name<input id="s_name" value="NewPilot"></label>
+      <label>Tier<select id="s_tier"><option value="1">Tier 1</option><option value="2">Tier 2</option><option value="3">Tier 3</option><option value="prime">Prime</option></select></label></div></div>
+    <div class="card"><h2>RESUB + MESSAGE <button data-k="resub">FIRE</button></h2>
+      <div class="row"><label>Name<input id="r_name" value="OldHand"></label><label>Months<input class="sm" id="r_n" value="14"></label>
+      <label>Tier<select id="r_tier"><option value="1">Tier 1</option><option value="2">Tier 2</option><option value="3">Tier 3</option></select></label></div>
+      <div class="row" style="margin-top:6px"><label>Message<input class="wide" id="r_msg" value="Love the streams, fly safe o7"></label></div></div>
+    <div class="card"><h2>GIFT SUBS <button data-k="gift">FIRE</button></h2>
+      <div class="row"><label>Gifter<input id="g_name" value="Santa"></label><label>Count<input class="sm" id="g_n" value="10"></label>
+      <label>Tier<select id="g_tier"><option value="1">Tier 1</option><option value="2">Tier 2</option><option value="3">Tier 3</option></select></label></div></div>
+    <div class="card"><h2>BITS <button data-k="bits">FIRE</button></h2>
+      <div class="row"><label>Name<input id="b_name" value="BigSpender"></label><label>Bits<input class="sm" id="b_n" value="500"></label>
+      <label style="flex-direction:row;align-items:center;gap:6px;margin-top:16px"><input type="checkbox" id="b_anon"> anonymous</label></div>
+      <div class="row" style="margin-top:6px"><button class="chip alt" data-bits="25">25</button><button class="chip alt" data-bits="100">100</button><button class="chip alt" data-bits="1000">1,000</button><button class="chip alt" data-bits="5000">5,000</button><button class="chip alt" data-bits="10000">10,000</button></div>
+      <div class="row" style="margin-top:6px"><label>Message<input class="wide" id="b_msg" value="Cheer500 great stream!"></label></div></div>
+    <div class="card"><h2>INCOMING RAID <button data-k="raid">FIRE</button></h2>
+      <div class="row"><label>Raiders from<input id="a_name" value="FriendlyCorp"></label><label>Viewers<input class="sm" id="a_n" value="47"></label></div></div>
+  </div>
+</div>
+<script>
+const $=id=>document.getElementById(id),v=id=>$(id).value.trim();
+const OV=new URLSearchParams(location.search).get('alerts')||'npsi-alerts.html';
+const pv=$('pv');
+function loadPreview(){pv.src=OV+'?preview=1&sound='+($('snd').checked?'1':'0')+'&volume='+$('vol').value+'&t='+Date.now()}
+loadPreview();$('snd').onchange=loadPreview;$('vol').onchange=loadPreview;
+let bc=null;try{bc=new BroadcastChannel('npsi-alerts')}catch(e){}
+const log=t=>$('log').textContent=t;
+function build(k){
+  switch(k){
+    case 'follow':return['channel.follow',{user_name:v('f_name')||'Someone'}];
+    case 'sub':{const t=v('s_tier');return['channel.subscribe',{user_name:v('s_name')||'Someone',tier:t==='prime'?'prime':t+'000'}]}
+    case 'resub':return['channel.subscription.message',{user_name:v('r_name')||'Someone',tier:v('r_tier')+'000',cumulative_months:+v('r_n')||1,streak_months:+v('r_n')||1,message:{text:v('r_msg')}}];
+    case 'gift':return['channel.subscription.gift',{user_name:v('g_name')||'Someone',tier:v('g_tier')+'000',total:+v('g_n')||1}];
+    case 'bits':return['channel.cheer',{user_name:v('b_name')||'Someone',bits:+v('b_n')||1,message:v('b_msg'),is_anonymous:$('b_anon').checked}];
+    case 'raid':return['channel.raid',{from_broadcaster_user_name:v('a_name')||'Someone',viewers:+v('a_n')||1}]}}
+let n=0;
+function send(m){m.npsiAlert=1;m.id=Date.now()+'-'+(n++);
+  try{pv.contentWindow.postMessage(m,'*')}catch(e){}
+  try{bc&&bc.postMessage(m)}catch(e){}
+  try{localStorage.setItem('npsi_alert_cmd',JSON.stringify(m))}catch(e){}}
+function fire(k){const b=build(k);send({type:b[0],event:b[1]});log('sent: '+k+' → '+(b[1].user_name||b[1].from_broadcaster_user_name))}
+document.querySelectorAll('button[data-k]').forEach(b=>b.onclick=()=>fire(b.dataset.k));
+document.querySelectorAll('button[data-bits]').forEach(b=>b.onclick=()=>{$('b_n').value=b.dataset.bits;fire('bits')});
+$('clr').onclick=()=>{send({cmd:'clear'});log('queue cleared')};
+$('all').onclick=()=>{['follow','sub','resub','gift','bits','raid'].forEach((k,i)=>setTimeout(()=>fire(k),i*40));log('all six queued – they play one after another')};
+</script>
+</body>
+</html>
