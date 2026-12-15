@@ -1,42 +1,6 @@
 {
- "updated": "2026-12-14T23:12:34.306Z",
+ "updated": "2026-12-15T16:56:34.772Z",
  "fleets": [
-  {
-   "id": 5869,
-   "name": "SATURDAY NPSI FLEET!",
-   "host": "Lynne Rankin",
-   "fc": "Zythe0",
-   "staging": "Jita",
-   "time": "2026-12-13T02:00:00+00:00",
-   "end": "2026-12-13T06:00:00+00:00",
-   "ended": true,
-   "hostImage": "/providers/2026/11/17/lynne-rankin-2dec55c3.webp",
-   "logo": "logos/lynne-rankin-2dec55c3.webp"
-  },
-  {
-   "id": 5867,
-   "name": "zehPando Public Fleet",
-   "host": "zehPando",
-   "fc": "Pandoralica",
-   "staging": "Jita",
-   "time": "2026-12-13T15:00:00+00:00",
-   "end": "2026-12-13T17:00:00+00:00",
-   "ended": true,
-   "hostImage": "/providers/2026/10/28/zehpando-4bd0230b.webp",
-   "logo": "logos/zehpando-4bd0230b.webp"
-  },
-  {
-   "id": 5831,
-   "name": "Episode 2 \"The Re-Roll\"",
-   "host": "Spectre Fleet",
-   "fc": "taylor parker",
-   "staging": "Jita",
-   "time": "2026-12-13T18:00:00+00:00",
-   "end": "2026-12-13T20:00:00+00:00",
-   "ended": true,
-   "hostImage": "/providers/2026/10/28/spectre-fleet-49100b7f.webp",
-   "logo": "logos/spectre-fleet-49100b7f.webp"
-  },
   {
    "id": 5868,
    "name": "lets bring back a classic",
@@ -110,6 +74,18 @@
    "logo": "logos/fun-inc-0c6a80c2.webp"
   },
   {
+   "id": 5873,
+   "name": "Notorious Fleet",
+   "host": "Spectre Fleet",
+   "fc": "Gre gore",
+   "staging": "Jita",
+   "time": "2026-12-17T20:00:00+00:00",
+   "end": "2026-12-17T22:00:00+00:00",
+   "ended": false,
+   "hostImage": "/providers/2026/10/28/spectre-fleet-49100b7f.webp",
+   "logo": "logos/spectre-fleet-49100b7f.webp"
+  },
+  {
    "id": 5793,
    "name": "Broken Daggers Funtime Faction Warfare - T1/Navy Cruisers and below",
    "host": "EVE LinkNet",
@@ -122,6 +98,18 @@
    "logo": "logos/eve-linknet-eff0a25d.webp"
   },
   {
+   "id": 5876,
+   "name": "Friday Night Roam",
+   "host": "Spectre Fleet",
+   "fc": "Kaeser",
+   "staging": "Jita",
+   "time": "2026-12-18T09:30:00+00:00",
+   "end": "2026-12-18T11:30:00+00:00",
+   "ended": false,
+   "hostImage": "/providers/2026/10/28/spectre-fleet-49100b7f.webp",
+   "logo": "logos/spectre-fleet-49100b7f.webp"
+  },
+  {
    "id": 5860,
    "name": "WEDGE",
    "host": "EVE LinkNet",
@@ -132,6 +120,18 @@
    "ended": false,
    "hostImage": "/providers/2026/10/28/eve-linknet-eff0a25d.webp",
    "logo": "logos/eve-linknet-eff0a25d.webp"
+  },
+  {
+   "id": 5880,
+   "name": "Friday Yarrrr Solstice Fleet!",
+   "host": "Friday Yarrrr!",
+   "fc": "Muon Farstrider",
+   "staging": "Hek",
+   "time": "2026-12-18T23:30:00+00:00",
+   "end": "2026-12-19T02:00:00+00:00",
+   "ended": false,
+   "hostImage": "/providers/2026/10/28/yarrr-036e0a66.webp",
+   "logo": "logos/yarrr-036e0a66.webp"
   },
   {
    "id": 5798,
@@ -158,6 +158,18 @@
    "logo": "logos/spectre-fleet-49100b7f.webp"
   },
   {
+   "id": 5878,
+   "name": "GANKED #I CANT COUNT",
+   "host": "Spectre Fleet",
+   "fc": "Virion Stoneshard",
+   "staging": "Jita",
+   "time": "2026-12-19T21:30:00+00:00",
+   "end": "2026-12-19T23:30:00+00:00",
+   "ended": false,
+   "hostImage": "/providers/2026/10/28/spectre-fleet-49100b7f.webp",
+   "logo": "logos/spectre-fleet-49100b7f.webp"
+  },
+  {
    "id": 5841,
    "name": "Humbug Fleet",
    "host": "EVE LinkNet",
@@ -170,6 +182,18 @@
    "logo": "logos/eve-linknet-eff0a25d.webp"
   },
   {
+   "id": 5877,
+   "name": "zehPando Public Fleet",
+   "host": "zehPando",
+   "fc": "Pandoralica",
+   "staging": "Jita",
+   "time": "2026-12-20T15:00:00+00:00",
+   "end": "2026-12-20T17:00:00+00:00",
+   "ended": false,
+   "hostImage": "/providers/2026/10/28/zehpando-4bd0230b.webp",
+   "logo": "logos/zehpando-4bd0230b.webp"
+  },
+  {
    "id": 5850,
    "name": "\"Reasonable Fleet Composition\"",
    "host": "Spectre Fleet",
@@ -177,6 +201,30 @@
    "staging": "Jita",
    "time": "2026-12-20T18:00:00+00:00",
    "end": "2026-12-20T20:00:00+00:00",
+   "ended": false,
+   "hostImage": "/providers/2026/10/28/spectre-fleet-49100b7f.webp",
+   "logo": "logos/spectre-fleet-49100b7f.webp"
+  },
+  {
+   "id": 5879,
+   "name": "Birthday/Xmas pew pews",
+   "host": "Eve Rookies",
+   "fc": "Coco Computer",
+   "staging": "Jita 4-4",
+   "time": "2026-12-20T18:00:00+00:00",
+   "end": "2026-12-20T21:00:00+00:00",
+   "ended": false,
+   "hostImage": "/providers/2026/10/28/eve-rookies-0ea0f572.webp",
+   "logo": "logos/eve-rookies-0ea0f572.webp"
+  },
+  {
+   "id": 5853,
+   "name": "T3D Tuesday",
+   "host": "Spectre Fleet",
+   "fc": "Tailor Oksaras",
+   "staging": "Jita",
+   "time": "2026-12-22T19:00:00+00:00",
+   "end": "2026-12-22T21:00:00+00:00",
    "ended": false,
    "hostImage": "/providers/2026/10/28/spectre-fleet-49100b7f.webp",
    "logo": "logos/spectre-fleet-49100b7f.webp"
