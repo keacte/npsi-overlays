@@ -1,11 +1,16 @@
-<svg viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="g4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8a3ffc"/><stop offset="1" stop-color="#3b0764"/></linearGradient><linearGradient id="c4" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3f4f6"/><stop offset=".5" stop-color="#9ca3af"/><stop offset="1" stop-color="#e5e7eb"/></linearGradient></defs><rect x="4" y="4" width="120" height="120" rx="26" fill="url(#g4)"/><rect x="4" y="4" width="120" height="120" rx="26" fill="none" stroke="#e9d5ff" stroke-opacity=".55" stroke-width="3"/>
-<g transform="rotate(-10 64 64)"><g stroke="#1e0b3a" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
-<path d="M52 20c0-8 24-8 24 0" fill="none" stroke-width="5"/>
-<rect x="44" y="26" width="40" height="10" rx="3" fill="#8b5a2b"/>
-<path d="M44 34h40l14 62H30z" fill="#d6a05a"/>
-<path d="M30 96h68v6H30z" fill="#a16207"/>
-<ellipse cx="64" cy="102" rx="34" ry="9" fill="#2a1505"/>
-<circle cx="64" cy="108" r="7" fill="#5b3a1a"/></g>
-<path d="M50 42l-10 48" stroke="#fde8c0" stroke-width="6" stroke-linecap="round" opacity=".7"/>
-<path d="M70 52c8-2 12 4 10 10s-8 6-12 2-2-10 2-12zM78 78c6 0 9 6 5 10s-10 2-11-3 2-7 6-7z" fill="#3b1d08" opacity=".75"/></g>
-<g stroke="#ff4fd8" stroke-width="5" stroke-linecap="round" fill="none"><path d="M16 50q-5 10 0 20"/><path d="M9 43q-9 17 0 34"/><path d="M112 50q5 10 0 20"/><path d="M119 43q9 17 0 34"/></g></svg>
+<svg viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="g4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8a3ffc"/><stop offset="1" stop-color="#3b0764"/></linearGradient></defs>
+<rect x="4" y="4" width="120" height="120" rx="26" fill="url(#g4)"/><rect x="4" y="4" width="120" height="120" rx="26" fill="none" stroke="#e9d5ff" stroke-opacity=".55" stroke-width="3"/>
+<g stroke="#1e0b3a" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+<path d="M36 26c-6-8-14-8-18-4 2 8 8 14 16 14zM92 26c6-8 14-8 18-4-2 8-8 14-16 14z" fill="#fde8c0"/>
+<path d="M30 40c-12-2-20 4-20 12 2 8 12 10 22 6zM98 40c12-2 20 4 20 12-2 8-12 10-22 6z" fill="#fff"/>
+<path d="M32 34c0-8 14-12 32-12s32 4 32 12v30c0 12-12 20-32 20S32 76 32 64z" fill="#fff"/>
+<ellipse cx="64" cy="66" rx="24" ry="16" fill="#f9a8d4"/></g>
+<path d="M36 30c6-4 16-4 22 0-2 10-8 16-18 14-4-2-4-10-4-14z" fill="#1e0b3a"/>
+<circle cx="48" cy="46" r="5" fill="#1e0b3a"/><circle cx="80" cy="46" r="5" fill="#1e0b3a"/><circle cx="49.5" cy="44.5" r="1.8" fill="#fff"/><circle cx="81.5" cy="44.5" r="1.8" fill="#fff"/>
+<ellipse cx="55" cy="66" rx="3.5" ry="5" fill="#1e0b3a"/><ellipse cx="73" cy="66" rx="3.5" ry="5" fill="#1e0b3a"/>
+<path d="M44 86h40" stroke="#6b4423" stroke-width="7" stroke-linecap="round"/>
+<g stroke="#1e0b3a" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><rect x="52" y="86" width="24" height="7" rx="2" fill="#8b5a2b"/>
+<path d="M52 93h24l10 22H42z" fill="#f5b942"/><path d="M42 115h44" stroke-width="5"/>
+<circle cx="64" cy="120" r="4" fill="#5b3a1a" stroke-width="3"/></g>
+<path d="M56 98l-5 12" stroke="#fff3c4" stroke-width="4" stroke-linecap="round" opacity=".8"/>
+<g stroke="#ff4fd8" stroke-width="4" stroke-linecap="round" fill="none"><path d="M96 96q5 8 0 16"/><path d="M104 90q8 14 0 28"/><path d="M32 96q-5 8 0 16"/><path d="M24 90q-8 14 0 28"/></g></svg>
