@@ -257,6 +257,7 @@ function chat(){
 // ---------- Twitch EventSub (one connection, all alerts) ----------
 let CLIENT=q.get('client')||'',TOKEN=q.get('token')||'';
 const SCOPES=['moderator:read:followers','channel:read:subscriptions','bits:read'];
+const AUTH_SCOPES=SCOPES.concat(['channel:read:redemptions']);   // also asked at login so the same token can drive the !dadjoke channel-point redeem (alerts themselves don't need it)
 async function helix(path,opt={}){const r=await fetch('https://api.twitch.tv/helix/'+path,{...opt,headers:{'Authorization':'Bearer '+TOKEN,'Client-Id':CLIENT,'Content-Type':'application/json'}});
   if(!r.ok)throw new Error(path.split('?')[0]+' → '+r.status+' '+(await r.text()).slice(0,160));return r.json()}
 const seen=new Set();let ws,ka,kaMs=30000,retry=0,ids=null;
@@ -303,10 +304,10 @@ function setup(){
     <li>Copy the <b>Client ID</b>.</li></ol>
     <h2>2. Connect your channel</h2>
     <p>Client ID: <input id="cid" value="${localStorage.getItem('npsi_alerts_client')||'d79412a865c04057b57132eb1926a829'}" placeholder="paste Client ID"> <button id="go">CONNECT TWITCH</button></p>
-    <p>Log in as the <b>channel owner</b>. Permissions asked: read followers, read subscriptions, read bits. (Raids need none.)</p>`;
+    <p>Log in as the <b>channel owner</b>. Permissions asked: read followers, read subscriptions, read bits, read channel-point redemptions (for the dad-joke redeem). (Raids need none.)</p>`;
   document.getElementById('go').onclick=()=>{const c=document.getElementById('cid').value.trim();if(!/^[a-z0-9]{20,40}$/i.test(c)){alert('That does not look like a Client ID');return}
     localStorage.setItem('npsi_alerts_client',c);
-    location.href='https://id.twitch.tv/oauth2/authorize?'+new URLSearchParams({client_id:c,redirect_uri:page,response_type:'token',scope:SCOPES.join(' ')})}}
+    location.href='https://id.twitch.tv/oauth2/authorize?'+new URLSearchParams({client_id:c,redirect_uri:page,response_type:'token',scope:AUTH_SCOPES.join(' ')})}}
 
 // ---------- start ----------
 const T=q.get('test');
