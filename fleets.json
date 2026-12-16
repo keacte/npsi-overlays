@@ -1,42 +1,6 @@
 {
- "updated": "2026-12-15T16:56:34.772Z",
+ "updated": "2026-12-16T07:53:48.694Z",
  "fleets": [
-  {
-   "id": 5868,
-   "name": "lets bring back a classic",
-   "host": "Spectre Fleet",
-   "fc": "Ahmya Hina",
-   "staging": "Dodixie",
-   "time": "2026-12-14T16:00:00+00:00",
-   "end": "2026-12-14T18:00:00+00:00",
-   "ended": true,
-   "hostImage": "/providers/2026/10/28/spectre-fleet-49100b7f.webp",
-   "logo": "logos/spectre-fleet-49100b7f.webp"
-  },
-  {
-   "id": 5851,
-   "name": "Lowsec Roam",
-   "host": "Deutsche Public Fleet",
-   "fc": "Jack Firm",
-   "staging": "Egghelende",
-   "time": "2026-12-14T19:00:00+00:00",
-   "end": "2026-12-14T21:00:00+00:00",
-   "ended": true,
-   "hostImage": "/providers/2026/10/28/deutsche-public-fleet-6f7b2484.webp",
-   "logo": "logos/deutsche-public-fleet-6f7b2484.webp"
-  },
-  {
-   "id": 5870,
-   "name": "Cruising for a Bruising",
-   "host": "Unaligned",
-   "fc": "Vex Drake",
-   "staging": "Jita",
-   "time": "2026-12-14T19:00:00+00:00",
-   "end": "2026-12-14T21:00:00+00:00",
-   "ended": true,
-   "hostImage": "/providers/2026/10/28/unaligned-b9fb97d2.webp",
-   "logo": "logos/unaligned-b9fb97d2.webp"
-  },
   {
    "id": 5824,
    "name": "\"Paying the actors guild\"",
@@ -45,9 +9,21 @@
    "staging": "Jita",
    "time": "2026-12-15T19:00:00+00:00",
    "end": "2026-12-15T21:00:00+00:00",
-   "ended": false,
+   "ended": true,
    "hostImage": "/providers/2026/10/28/spectre-fleet-49100b7f.webp",
    "logo": "logos/spectre-fleet-49100b7f.webp"
+  },
+  {
+   "id": 5886,
+   "name": "The Slop Fleet",
+   "host": "EVE LinkNet",
+   "fc": "Edmine Codie",
+   "staging": "Oisio",
+   "time": "2026-12-16T02:30:00+00:00",
+   "end": "2026-12-16T04:30:00+00:00",
+   "ended": true,
+   "hostImage": "/providers/2026/10/28/eve-linknet-eff0a25d.webp",
+   "logo": "logos/eve-linknet-eff0a25d.webp"
   },
   {
    "id": 5864,
@@ -228,6 +204,30 @@
    "ended": false,
    "hostImage": "/providers/2026/10/28/spectre-fleet-49100b7f.webp",
    "logo": "logos/spectre-fleet-49100b7f.webp"
+  },
+  {
+   "id": 5885,
+   "name": "The Slop Fleet",
+   "host": "EVE LinkNet",
+   "fc": "Edmine Codie",
+   "staging": "Oisio",
+   "time": "2026-12-23T02:30:00+00:00",
+   "end": "2026-12-23T04:30:00+00:00",
+   "ended": false,
+   "hostImage": "/providers/2026/10/28/eve-linknet-eff0a25d.webp",
+   "logo": "logos/eve-linknet-eff0a25d.webp"
+  },
+  {
+   "id": 5865,
+   "name": "Wednesday Whaling",
+   "host": "Bombers Bar",
+   "fc": "Lord InsidiousTroll",
+   "staging": "Thera",
+   "time": "2026-12-23T23:50:00+00:00",
+   "end": "2026-12-24T01:50:00+00:00",
+   "ended": false,
+   "hostImage": "/providers/2026/10/28/bombers-bar-fa2ee367.webp",
+   "logo": "logos/bombers-bar-fa2ee367.webp"
   }
  ]
 }
