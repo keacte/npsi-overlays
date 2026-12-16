@@ -345,9 +345,42 @@ function chat(){
     const tags=Object.fromEntries(m[1].split(';').map(x=>x.split('='))),b=tags.badges||'',cmd=m[2].trim().split(/\s+/)[0].toLowerCase();
     if(cmd==='!testall'&&/(^|,)(broadcaster|moderator)\//.test(b)){setTimeout(()=>trigger('test'),4000);return}   // part of the !testall sequence (starts after Rivet's visit)
     if(cmd!==CMD)return;
+    if(TRIG==='points'&&!/(^|,)(broadcaster|moderator)\//.test(b))return;
     if(q.get('who')==='all'||/(^|,)(broadcaster|moderator)\//.test(b))trigger(/(^|,)(broadcaster|moderator)\//.test(b)?'test':'viewer')});
   ws.onclose=()=>setTimeout(chat,3000+Math.random()*3000);ws.onerror=()=>{}}
-if(q.get('test')===null&&q.get('freeze')===null){chat();window.__ready2=true}
+// ---------- channel-point redeem (Twitch EventSub WebSocket) ----------
+// ?trigger=points|chat|both  (default: points when ?client=&token= are given, otherwise chat). ?reward=RIP Raptor (title contains, case-insensitive; empty = any) or ?rewardid=
+const CLIENT=q.get('client')||'',TOKEN=(q.get('token')||'').replace(/^oauth:/i,'');
+const TRIG=q.get('trigger')||(CLIENT&&TOKEN?'points':'chat'),REWARD=(q.has('reward')?q.get('reward'):'RIP Raptor').trim().toLowerCase(),REWARDID=q.get('rewardid')||'';
+let pending=0;
+setInterval(()=>{if(pending>0&&!running){pending--;begin()}},400);
+const seenMsg=new Set();let esWs=null,esKa=null,esRetry=0,esKaMs=15000,esBid=null;
+async function esSetup(sessionId){
+  if(!esBid){const v=await (await fetch('https://id.twitch.tv/oauth2/validate',{headers:{Authorization:'OAuth '+TOKEN}})).json();
+    if(!v.user_id)throw new Error('token invalid or expired – run the alerts setup again');
+    if((v.login||'').toLowerCase()!==channel)throw new Error('the login must be the channel owner ('+channel+'), not '+v.login);
+    if(!(v.scopes||[]).includes('channel:read:redemptions'))throw new Error('token has no channel:read:redemptions permission – run the alerts setup again');
+    esBid=v.user_id}
+  const r=await fetch('https://api.twitch.tv/helix/eventsub/subscriptions',{method:'POST',headers:{'Authorization':'Bearer '+TOKEN,'Client-Id':CLIENT,'Content-Type':'application/json'},
+    body:JSON.stringify({type:'channel.channel_points_custom_reward_redemption.add',version:'1',condition:{broadcaster_user_id:esBid},transport:{method:'websocket',session_id:sessionId}})});
+  if(!r.ok)throw new Error('subscribe '+r.status+' '+(await r.text()).slice(0,140));status('listening for channel-point redeems of "'+(REWARDID||REWARD||'any reward')+'"')}
+function esConnect(url){
+  const ws=new WebSocket(url||'wss://eventsub.wss.twitch.tv/ws');esWs=ws;
+  const arm=()=>{clearTimeout(esKa);esKa=setTimeout(()=>{status('keepalive lost, reconnecting');try{ws.close()}catch(e){}},esKaMs+8000)};
+  ws.onmessage=ev=>{let m;try{m=JSON.parse(ev.data)}catch(e){return}arm();const t=m.metadata&&m.metadata.message_type;
+    if(t==='session_welcome'){esKaMs=(m.payload.session.keepalive_timeout_seconds||10)*1000;esRetry=0;if(!url)esSetup(m.payload.session.id).catch(e=>status('redeem setup failed: '+e.message))}
+    else if(t==='session_reconnect'){const old=ws;esConnect(m.payload.session.reconnect_url);old.onclose=null;try{old.close()}catch(e){}}
+    else if(t==='notification'){if(seenMsg.has(m.metadata.message_id))return;seenMsg.add(m.metadata.message_id);const e=m.payload.event,rw=e.reward||{};
+      const ok=REWARDID?rw.id===REWARDID:(REWARD===''||(rw.title||'').toLowerCase().includes(REWARD));
+      if(ok){pending++;status('redeemed by '+(e.user_name||e.user_login))}}
+    else if(t==='revocation')status('subscription revoked ('+(m.payload.subscription&&m.payload.subscription.status)+') – run the alerts setup again')};
+  ws.onclose=()=>{if(esWs!==ws)return;clearTimeout(esKa);esRetry++;setTimeout(()=>esConnect(),Math.min(30000,1000*esRetry*2))};ws.onerror=()=>{}}
+function redeems(){
+  if(TRIG==='chat')return;
+  if(!(CLIENT&&TOKEN)){status('channel-point mode needs ?client=&token= (from the alerts setup page) – only mods typing !RIP work until then');return}
+  esConnect()}
+window.__crash.queue=()=>{pending++};window.__crash.pendingCount=()=>pending;
+if(q.get('test')===null&&q.get('freeze')===null){chat();redeems();window.__ready2=true}
 // from other pages (control page etc.)
 addEventListener('message',e=>{if(e.data&&(e.data.npsiCrash||e.data.cmd==='crash'))trigger('test')});
 try{new BroadcastChannel('npsi-alerts').onmessage=e=>{if(e.data&&e.data.cmd==='crash')trigger('test')}}catch(e){}
