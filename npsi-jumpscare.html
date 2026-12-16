@@ -168,7 +168,7 @@ function chat(){
     if(TRIG==='points'&&!isMod)return;
     if(isMod||TRIG!=='points')enqueue(name||'SOMEONE')});
   ws.onclose=()=>setTimeout(chat,3000+Math.random()*3000);ws.onerror=()=>{}}
-addEventListener('message',e=>{if(e.data&&e.data.cmd==='jumpscare')enqueue('Test')});
+addEventListener('message',e=>{if(e.data&&e.data.cmd==='redeem')enqueue(e.data.name||'SOMEONE');else if(e.data&&e.data.cmd==='jumpscare')enqueue('Test')});   // 'redeem' comes from npsi-redeems.html (the hub)
 try{new BroadcastChannel('npsi-alerts').onmessage=e=>{if(e.data&&e.data.cmd==='jumpscare')enqueue('Test')}}catch(e){}
 
 status('jumpscare loaded v6 · mode: '+TRIG+(CLIENT&&TOKEN?' · token given':' · NO token (redeem mode needs ?client=&token=)')+' · reward: "'+(REWARDID||REWARD||'any')+'"');

@@ -233,7 +233,7 @@ if(q.get('freeze')!==null){card.classList.add('in');el.who.textContent='PREVIEW'
 else if(q.get('test')!==null){window.__ready=true;const go=()=>show('Tester');setTimeout(go,600);setInterval(()=>{if(!busy)go()},20000)}
 else{chat();redeems();window.__ready=true}
 // from other pages (control page etc.)
-addEventListener('message',e=>{if(e.data&&(e.data.npsiDadJoke||e.data.cmd==='dadjoke'))request('Control',true)});
+addEventListener('message',e=>{if(e.data&&e.data.cmd==='redeem')enqueue(e.data.name||'VIEWER');else if(e.data&&(e.data.npsiDadJoke||e.data.cmd==='dadjoke'))request('Control',true)});   // 'redeem' comes from npsi-redeems.html (the hub)
 try{new BroadcastChannel('npsi-alerts').onmessage=e=>{if(e.data&&e.data.cmd==='dadjoke')request('Control',true)}}catch(e){}
 </script>
 </body>

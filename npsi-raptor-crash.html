@@ -382,7 +382,7 @@ function redeems(){
 window.__crash.queue=()=>{pending++};window.__crash.pendingCount=()=>pending;
 if(q.get('test')===null&&q.get('freeze')===null){chat();redeems();window.__ready2=true}
 // from other pages (control page etc.)
-addEventListener('message',e=>{if(e.data&&(e.data.npsiCrash||e.data.cmd==='crash'))trigger('test')});
+addEventListener('message',e=>{if(e.data&&e.data.cmd==='redeem')pending++;else if(e.data&&(e.data.npsiCrash||e.data.cmd==='crash'))trigger('test')});   // 'redeem' comes from npsi-redeems.html (the hub)
 try{new BroadcastChannel('npsi-alerts').onmessage=e=>{if(e.data&&e.data.cmd==='crash')trigger('test')}}catch(e){}
 </script>
 </body>

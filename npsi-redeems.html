@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>NPSI.ROCKS – Redeems hub</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--
+  ONE OBS browser source for ALL channel-point redeems: Dad Joke, RIP Raptor and Jumpscare.
+  Twitch only allows 3 EventSub connections per login (more gives "subscribe 429"), so this page opens ONE connection and hands each redeem to the right overlay, which it shows inside itself.
+  1920x1080 OBS browser source, transparent.  Keep "Shutdown source when not visible" UNticked.  Tick "Control audio via OBS".
+  URL:  npsi-redeems.html?client=<id>&token=<token>&channel=funinc    (get client + token from the combined-alerts setup page)
+  Options: ?dad=dad joke  ?rip=rip raptor  ?jump=jumpscare  (reward titles, "contains", case-insensitive)   ?volume=0.8  ?sound=0   ?debug=1 (status line top-left)
+  Use this INSTEAD of separate Dad Joke / Raptor / Jumpscare sources (they can stay for chat-only testing, but must NOT have ?token= in their URLs).
+  Mods can still type !jumpscare, !RIP, !testall in chat.
+-->
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;background:transparent;overflow:hidden}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden}
+iframe{position:absolute;left:0;top:0;width:1920px;height:1080px;border:0;background:transparent;pointer-events:none}
+#status{position:absolute;left:10px;top:10px;font:18px monospace;color:#6ee7ff;display:none;background:rgba(0,0,0,.75);padding:4px 10px;z-index:99}
+body.debug #status{display:block}
+</style>
+</head>
+<body>
+<div id="stage"><iframe id="fdad"></iframe><iframe id="frip"></iframe><iframe id="fjump"></iframe><div id="status"></div></div>
+<script>
+const q=new URLSearchParams(location.search),W=1920,H=1080,$=id=>document.getElementById(id);
+const stage=$('stage');function fit(){const s=Math.min(innerWidth/W,innerHeight/H);stage.style.transform=`translate(${(innerWidth-W*s)/2}px,${(innerHeight-H*s)/2}px) scale(${s})`}addEventListener('resize',fit);fit();
+if(q.get('debug')==='1')document.body.classList.add('debug');
+const status=(m,bad)=>{const e=$('status');e.textContent=m;if(bad)e.style.display='block';console.log('REDEEMS',m)};
+addEventListener('error',e=>status('SCRIPT ERROR: '+(e.message||e),true));
+const channel=(q.get('channel')||'funinc').toLowerCase().replace(/^#/,''),CLIENT=q.get('client')||'',TOKEN=(q.get('token')||'').replace(/^oauth:/i,'');
+const MAP=[['dad',(q.get('dad')||'dad joke').toLowerCase(),'fdad'],['rip',(q.get('rip')||'rip raptor').toLowerCase(),'frip'],['jump',(q.get('jump')||'jumpscare').toLowerCase(),'fjump']];
+// the three overlays live in iframes (no token of their own → no extra Twitch connections); redeem-only so viewers can't trigger them from chat
+const base=location.origin+location.pathname.replace(/[^/]*$/,'');
+const pass='&trigger=points&channel='+encodeURIComponent(channel)+(q.get('volume')!==null?'&volume='+encodeURIComponent(q.get('volume')):'')+(q.get('sound')==='0'?'&sound=0':'');
+$('fdad').src=base+'npsi-dadjoke.html?v=6'+pass;$('frip').src=base+'npsi-raptor-crash.html?v=6'+pass;$('fjump').src=base+'npsi-jumpscare.html?v=6'+pass;
+function deliver(key,name){const f=$(MAP.find(m=>m[0]===key)[2]);try{f.contentWindow.postMessage({cmd:'redeem',name},'*')}catch(e){status('could not reach '+key,true)}}
+
+const seenMsg=new Set();let esWs=null,esKa=null,esRetry=0,esKaMs=15000,esBid=null;
+async function esSetup(sessionId){
+  if(!esBid){const v=await (await fetch('https://id.twitch.tv/oauth2/validate',{headers:{Authorization:'OAuth '+TOKEN}})).json();
+    if(!v.user_id)throw new Error('token invalid or expired – run the alerts setup again');
+    if((v.login||'').toLowerCase()!==channel)throw new Error('the login must be the channel owner ('+channel+'), not '+v.login);
+    if(!(v.scopes||[]).includes('channel:read:redemptions'))throw new Error('token has no channel:read:redemptions permission – run the alerts setup again');
+    esBid=v.user_id}
+  const r=await fetch('https://api.twitch.tv/helix/eventsub/subscriptions',{method:'POST',headers:{'Authorization':'Bearer '+TOKEN,'Client-Id':CLIENT,'Content-Type':'application/json'},
+    body:JSON.stringify({type:'channel.channel_points_custom_reward_redemption.add',version:'1',condition:{broadcaster_user_id:esBid},transport:{method:'websocket',session_id:sessionId}})});
+  if(!r.ok){const t=(await r.text()).slice(0,160);throw new Error('subscribe '+r.status+' '+t+(r.status===429?' – Twitch allows only 3 connections: close other sources/tabs that use ?token= (alerts + this hub is fine)':''))}
+  status('connected · listening for: '+MAP.map(m=>'"'+m[1]+'"').join(', '))}
+function esConnect(url){
+  const ws=new WebSocket(url||'wss://eventsub.wss.twitch.tv/ws');esWs=ws;
+  const arm=()=>{clearTimeout(esKa);esKa=setTimeout(()=>{status('keepalive lost, reconnecting');try{ws.close()}catch(e){}},esKaMs+8000)};
+  ws.onmessage=ev=>{let m;try{m=JSON.parse(ev.data)}catch(e){return}arm();const t=m.metadata&&m.metadata.message_type;
+    if(t==='session_welcome'){esKaMs=(m.payload.session.keepalive_timeout_seconds||10)*1000;esRetry=0;if(!url)esSetup(m.payload.session.id).catch(e=>status('redeem setup failed: '+e.message,true))}
+    else if(t==='session_reconnect'){const old=ws;esConnect(m.payload.session.reconnect_url);old.onclose=null;try{old.close()}catch(e){}}
+    else if(t==='notification'){if(seenMsg.has(m.metadata.message_id))return;seenMsg.add(m.metadata.message_id);const e=m.payload.event,title=((e.reward||{}).title||'').toLowerCase(),who=e.user_name||e.user_login||'VIEWER';
+      const hit=MAP.find(x=>title.includes(x[1]));status('redeem "'+((e.reward||{}).title||'?')+'" by '+who+(hit?' → '+hit[0]:' (no match)'));if(hit)deliver(hit[0],who)}
+    else if(t==='revocation')status('subscription revoked ('+(m.payload.subscription&&m.payload.subscription.status)+') – run the alerts setup again',true)};
+  ws.onclose=()=>{if(esWs!==ws)return;clearTimeout(esKa);esRetry++;setTimeout(()=>esConnect(),Math.min(30000,1000*esRetry*2))};ws.onerror=()=>{}}
+status('redeems hub loaded · '+(CLIENT&&TOKEN?'token given':'NO token – add ?client=&token= (from the alerts setup page)'),!(CLIENT&&TOKEN));
+if(CLIENT&&TOKEN)esConnect();
+window.__hub={deliver};
+</script>
+</body>
+</html>
