@@ -291,12 +291,28 @@ async function live(){try{await setupIds();connect()}catch(e){status(e.message);
 function setup(){
   const box=document.getElementById('setup');box.style.display='block';big.style.display='none';
   const page=location.origin+location.pathname,hash=new URLSearchParams(location.hash.slice(1));
+  if(hash.get('access_token')&&hash.get('state')==='mkreward'){          // second, one-off login (permission: manage redemptions) → creates the Dad Joke reward, then the token is thrown away
+    const c=localStorage.getItem('npsi_alerts_client')||'d79412a865c04057b57132eb1926a829',tk=hash.get('access_token');history.replaceState(null,'',page);
+    box.innerHTML='<h1>CREATING REWARD…</h1>';
+    (async()=>{try{
+      const v=await (await fetch('https://id.twitch.tv/oauth2/validate',{headers:{Authorization:'OAuth '+tk}})).json();if(!v.user_id)throw new Error('login failed');
+      const r=await fetch('https://api.twitch.tv/helix/channel_points/custom_rewards?broadcaster_id='+v.user_id,{method:'POST',headers:{'Authorization':'Bearer '+tk,'Client-Id':c,'Content-Type':'application/json'},
+        body:JSON.stringify({title:'Dad Joke',cost:500,prompt:'Redeem to make the stream tell a dad joke on screen!',background_color:'#9333EA',is_enabled:true,
+          is_global_cooldown_enabled:true,global_cooldown_seconds:300,should_redemptions_skip_request_queue:true})});
+      const j=await r.json();
+      if(r.ok)box.innerHTML='<h1>REWARD CREATED ✔</h1><p><b>Dad Joke</b> – 500 points, 5-minute cooldown, skips the request queue. Change the cost any time in your Twitch Creator Dashboard → Viewer Rewards → Channel Points.</p><p>Reward id: <code>'+j.data[0].id+'</code></p><p>You can close this page – the permission used is not stored.</p>';
+      else if(r.status===400&&/DUPLICATE/i.test(j.message||''))box.innerHTML='<h1>ALREADY THERE ✔</h1><p>You already have a reward called <b>Dad Joke</b> – nothing was changed.</p>';
+      else if(r.status===403&&/affiliate|partner/i.test(j.message||''))box.innerHTML='<h1>NOT AVAILABLE</h1><p>Twitch only gives channel points to Affiliates and Partners ('+(j.message||'')+').</p>';
+      else throw new Error(r.status+' '+(j.message||''));
+    }catch(e){box.innerHTML='<h1>COULD NOT CREATE</h1><p>'+String(e.message).replace(/</g,'&lt;')+'</p><p>You can create it by hand: Creator Dashboard → Viewer Rewards → Channel Points → Manage Rewards → Add New Custom Reward, title <b>Dad Joke</b>.</p>'}})();return}
   if(hash.get('access_token')){
     const c=localStorage.getItem('npsi_alerts_client')||'d79412a865c04057b57132eb1926a829',url=page+'?client='+c+'&token='+hash.get('access_token')+'&channel='+channel;history.replaceState(null,'',page);
     box.innerHTML=`<h1>CONNECTED ✔</h1><p>Copy this into your OBS browser source URL (1920×1080):</p><textarea readonly onclick="this.select()">${url}</textarea>
       <p>Same login for the <b>!dadjoke</b> source (followers-only needs this token) – paste this into the dad joke browser source URL:</p><textarea readonly onclick="this.select()">${page.replace('npsi-alerts.html','npsi-dadjoke.html')}?client=${c}&token=${hash.get('access_token')}&channel=${channel}</textarea>
+      <p>Need the channel-point reward for it? <button id="mkr">CREATE THE "DAD JOKE" REWARD</button> <small>(asks Twitch for one extra, one-off permission – nothing is saved)</small></p>
       <p class="warn">⚠ That URL contains your access token – don't show it on stream or share it. It lasts roughly 60 days; if alerts stop, run the setup again.</p>
-      <p>Open the control page to test: <code>${location.origin+location.pathname.replace('npsi-alerts.html','npsi-control.html')}</code></p>`;return}
+      <p>Open the control page to test: <code>${location.origin+location.pathname.replace('npsi-alerts.html','npsi-control.html')}</code></p>`;
+    document.getElementById('mkr').onclick=()=>{location.href='https://id.twitch.tv/oauth2/authorize?'+new URLSearchParams({client_id:c,redirect_uri:page,response_type:'token',scope:'channel:manage:redemptions',state:'mkreward'})};return}
   box.innerHTML=`<h1>COMBINED ALERTS – SETUP</h1>
     <h2>1. Your Twitch app</h2>
     <ol><li>Open (or create) your app at <code>dev.twitch.tv/console/apps</code> – Category Broadcaster Suite, Client Type <b>Public</b>.</li>
