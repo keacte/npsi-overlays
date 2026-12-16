@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>NPSI.ROCKS – Jumpscare</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+<!--
+  JUMPSCARE – a channel-point reward.  The screen creeps to black, a heartbeat, then SLAM: a screaming monster fills the stream (~3.5 s) with a screech/boom sting.
+  1920x1080 OBS browser source, transparent.  Keep "Shutdown source when not visible" UNticked.  Tick "Control audio via OBS" to hear it.
+  SETUP:  1) Make the reward "Jumpscare" (the combined-alerts setup page has a CREATE "JUMPSCARE" REWARD button).
+          2) Add ?client=<id>&token=<token> to this page's URL (from the combined-alerts setup page – the login must include the channel-point redemptions permission).
+  Options: ?channel=funinc   ?reward=Jumpscare (title contains, case-insensitive; ?reward= empty = any redeem)   ?rewardid=…   ?trigger=points|chat|both (default: points when a token is given, otherwise chat; !jumpscare in chat is mods only when points)
+           ?volume=0.8  ?sound=0 (silent)  ?img=https://…/face.png (your own picture instead of the built-in monster)  ?snd=https://…/scream.mp3 (your own sound instead of the built-in one)  ?dark=0.9 (how black the screen goes, 0–1)
+           ?nowarn=1 (skip the dark creeping build-up and go straight to the scare)  ?seconds=3.5
+  Test:    ?test=1 (one every 8 s)   ?freeze=1 (still frame of the scare)   !testall / !jumpscare from a mod
+  Photosensitivity: there is only ONE single flash and no strobing.
+-->
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;background:transparent;overflow:hidden;font-family:Orbitron,sans-serif}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden;pointer-events:none}
+#dark{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,rgba(8,0,20,.0) 0%,rgba(8,0,20,.92) 70%,#000 100%);opacity:0}
+#blk{position:absolute;inset:0;background:#05000c;opacity:0}
+#red{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 55%,rgba(255,40,80,.0),rgba(120,0,30,.75));opacity:0;mix-blend-mode:normal}
+#flash{position:absolute;inset:0;background:#fff;opacity:0}
+#shake{position:absolute;inset:0}
+#face{position:absolute;left:50%;top:50%;width:1500px;height:1500px;margin:-750px 0 0 -750px;opacity:0;transform:scale(.2);transform-origin:50% 55%;filter:drop-shadow(0 0 60px rgba(255,79,216,.8))}
+#face svg,#face img{width:100%;height:100%;display:block;object-fit:contain}
+#scan{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.28) 0 3px,rgba(0,0,0,0) 3px 6px);opacity:0;mix-blend-mode:multiply}
+#who{position:absolute;left:0;right:0;bottom:0;padding:34px 0 40px;background:linear-gradient(0deg,rgba(0,0,0,.92),rgba(0,0,0,.6) 70%,rgba(0,0,0,0));text-align:center;font:900 34px Orbitron,sans-serif;letter-spacing:.4em;color:#ff4fd8;text-shadow:0 0 18px #ff4fd8,0 0 40px #7c3aed;opacity:0}
+#who b{color:#fff}
+#status{position:absolute;left:10px;bottom:6px;font:14px monospace;color:#6ee7ff;display:none;background:rgba(0,0,0,.5);padding:2px 6px}
+body.debug #status{display:block}
+.glitch{animation:gl .09s steps(2) infinite}
+@keyframes gl{0%{filter:drop-shadow(10px 0 0 rgba(255,0,80,.7)) drop-shadow(-10px 0 0 rgba(0,220,255,.7)) drop-shadow(0 0 60px rgba(255,79,216,.8))}100%{filter:drop-shadow(-14px 0 0 rgba(255,0,80,.7)) drop-shadow(14px 0 0 rgba(0,220,255,.7)) drop-shadow(0 0 60px rgba(255,79,216,.8))}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="blk"></div><div id="dark"></div>
+  <div id="shake"><div id="face"></div></div>
+  <div id="red"></div><div id="scan"></div><div id="flash"></div>
+  <div id="who"></div><div id="status"></div>
+</div>
+<script>
+const q=new URLSearchParams(location.search),W=1920,H=1080,$=id=>document.getElementById(id);
+const stage=$('stage');function fit(){const s=Math.min(innerWidth/W,innerHeight/H);stage.style.transform=`translate(${(innerWidth-W*s)/2}px,${(innerHeight-H*s)/2}px) scale(${s})`}addEventListener('resize',fit);fit();
+if(q.get('debug')==='1')document.body.classList.add('debug');
+const status=m=>{$('status').textContent=m;console.log('JUMPSCARE',m)};
+const channel=(q.get('channel')||'funinc').toLowerCase().replace(/^#/,''),CLIENT=q.get('client')||'',TOKEN=(q.get('token')||'').replace(/^oauth:/i,'');
+const TRIG=q.get('trigger')||(CLIENT&&TOKEN?'points':'chat'),REWARD=(q.has('reward')?q.get('reward'):'Jumpscare').trim().toLowerCase(),REWARDID=q.get('rewardid')||'';
+const SOUND=q.get('sound')!=='0',VOL=Math.min(1,Math.max(0,q.get('volume')!==null?+q.get('volume'):.8)),DARK=q.get('dark')!==null?+q.get('dark'):.9,NOWARN=q.get('nowarn')==='1';
+const TOTAL=Math.max(2.5,+(q.get('seconds')||3.5));
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+
+// ---------- the monster (original art) ----------
+function monster(){
+  let teeth='';const L=170,R=630,top=470,bot=640;
+  for(let i=0;i<13;i++){const x=L+(R-L)*(i+.5)/13,w=(R-L)/13*.5,h=40+((i*37)%5)*9;teeth+=`<path d="M${x-w} ${top+14+Math.abs(i-6)*-1} L${x} ${top+14+h} L${x+w} ${top+14+Math.abs(i-6)*-1}Z" fill="#f4ecff"/>`;
+    const h2=36+((i*53)%5)*9;teeth+=`<path d="M${x-w} ${bot-14} L${x} ${bot-14-h2} L${x+w} ${bot-14}Z" fill="#f4ecff"/>`}
+  return `<svg viewBox="0 0 800 800" xmlns="http://www.w3.org/2000/svg"><defs>
+    <radialGradient id="hd" cx=".5" cy=".42" r=".65"><stop offset="0" stop-color="#3b1a6e"/><stop offset=".7" stop-color="#1a0a35"/><stop offset="1" stop-color="#0a0418"/></radialGradient>
+    <radialGradient id="eye" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#ffe6fb"/><stop offset="1" stop-color="#ff4fd8"/></radialGradient>
+    <radialGradient id="mouth" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#ff1450"/><stop offset="1" stop-color="#2a0014"/></radialGradient></defs>
+    <path d="M400 40c-190 0-300 130-300 310 0 120 40 190 110 270 40 50 120 140 190 140s150-90 190-140c70-80 110-150 110-270C700 170 590 40 400 40z" fill="url(#hd)" stroke="#a35cff" stroke-width="6"/>
+    <path d="M150 190l60 70M650 190l-60 70M400 60v80" stroke="#7c3aed" stroke-width="8" stroke-linecap="round" fill="none" opacity=".7"/>
+    <path d="M130 250q80-70 200-30M670 250q-80-70-200-30" stroke="#050010" stroke-width="40" stroke-linecap="round" fill="none"/>
+    <ellipse cx="255" cy="320" rx="92" ry="105" fill="#05000c"/><ellipse cx="545" cy="320" rx="92" ry="105" fill="#05000c"/>
+    <ellipse cx="255" cy="320" rx="70" ry="82" fill="url(#eye)"/><ellipse cx="545" cy="320" rx="70" ry="82" fill="url(#eye)"/>
+    <circle cx="262" cy="325" r="13" fill="#05000c"/><circle cx="538" cy="325" r="13" fill="#05000c"/>
+    <path d="M255 238v-30M545 238v-30M185 320h-30M615 320h30" stroke="#ff4fd8" stroke-width="5" opacity=".5"/>
+    <path d="M385 400q15 30 30 0" stroke="#05000c" stroke-width="12" stroke-linecap="round" fill="none"/>
+    <path d="M140 ${top-20}Q400 ${top-70} 660 ${top-20}Q700 ${(top+bot)/2} 660 ${bot+20}Q400 ${bot+90} 140 ${bot+20}Q100 ${(top+bot)/2} 140 ${top-20}z" fill="url(#mouth)" stroke="#05000c" stroke-width="10"/>
+    ${teeth}
+    <path d="M300 590q100 55 200 0q-30 40-100 44-70-4-100-44z" fill="#a00030" opacity=".8"/>
+    <path d="M205 395l-40-60M595 395l40-60" stroke="#a35cff" stroke-width="5" stroke-linecap="round" opacity=".6"/></svg>`}
+(function(){const f=$('face'),u=q.get('img');if(u){const i=new Image();i.src=u;i.onerror=()=>{f.innerHTML=monster()};f.appendChild(i)}else f.innerHTML=monster()})();
+
+// ---------- audio (built-in synth, or ?snd= file) ----------
+let AC=null,NB=null;
+function ac(){if(!SOUND)return null;try{if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();const b=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;NB=b}if(AC.state==='suspended')AC.resume()}catch(e){return null}return AC}
+function noise(a,t,dur,type,f0,f1,vol,q=1){const s=a.createBufferSource();s.buffer=NB;s.loop=true;const f=a.createBiquadFilter();f.type=type;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);f.Q.value=q;const g=a.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(f);f.connect(g);g.connect(out);s.start(t);s.stop(t+dur+.05)}
+let out=null;
+function dist(a,k){const c=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/512-1;c[i]=Math.tanh(x*k)}const w=a.createWaveShaper();w.curve=c;return w}
+function heartbeat(a,t){[0,.32].forEach((o,i)=>{const os=a.createOscillator(),g=a.createGain();os.type='sine';os.frequency.setValueAtTime(70-i*10,t+o);os.frequency.exponentialRampToValueAtTime(38,t+o+.18);g.gain.setValueAtTime(0,t+o);g.gain.linearRampToValueAtTime(.55,t+o+.015);g.gain.exponentialRampToValueAtTime(.001,t+o+.22);os.connect(g);g.connect(out);os.start(t+o);os.stop(t+o+.25)})}
+function scream(a,t){
+  // the slam: sub boom + noise crash
+  const b=a.createOscillator(),bg=a.createGain();b.type='sine';b.frequency.setValueAtTime(90,t);b.frequency.exponentialRampToValueAtTime(30,t+1.2);bg.gain.setValueAtTime(1.1,t);bg.gain.exponentialRampToValueAtTime(.001,t+1.4);b.connect(bg);bg.connect(out);b.start(t);b.stop(t+1.5);
+  noise(a,t,.9,'lowpass',9000,300,1.0,.7);noise(a,t,.35,'highpass',2500,5000,.7);
+  // screech: detuned saws through distortion + formant, with fast vibrato and rising pitch
+  const sh=dist(a,6),bp=a.createBiquadFilter();bp.type='bandpass';bp.frequency.value=1700;bp.Q.value=1.2;const sg=a.createGain();sg.gain.setValueAtTime(0,t);sg.gain.linearRampToValueAtTime(.55,t+.02);sg.gain.setValueAtTime(.55,t+1.3);sg.gain.exponentialRampToValueAtTime(.001,t+2.1);
+  sh.connect(bp);bp.connect(sg);sg.connect(out);
+  [0,5,-7,12].forEach((det,i)=>{const o=a.createOscillator();o.type=i%2?'sawtooth':'square';o.frequency.setValueAtTime(620,t);o.frequency.exponentialRampToValueAtTime(1500,t+.18);o.frequency.setValueAtTime(1500,t+.18);o.frequency.linearRampToValueAtTime(1100,t+2);o.detune.value=det*8;
+    const l=a.createOscillator(),lg=a.createGain();l.frequency.value=22+i*3;lg.gain.value=60;l.connect(lg);lg.connect(o.frequency);o.connect(sh);o.start(t);l.start(t);o.stop(t+2.2);l.stop(t+2.2)});
+  bp.frequency.setValueAtTime(1100,t);bp.frequency.linearRampToValueAtTime(2600,t+.9);bp.frequency.linearRampToValueAtTime(1500,t+2);
+  // growl underneath
+  const gr=a.createOscillator(),gg=a.createGain(),gd=dist(a,10);gr.type='sawtooth';gr.frequency.setValueAtTime(75,t);gr.frequency.linearRampToValueAtTime(55,t+1.8);gg.gain.setValueAtTime(.0,t);gg.gain.linearRampToValueAtTime(.5,t+.05);gg.gain.exponentialRampToValueAtTime(.001,t+2);gr.connect(gd);gd.connect(gg);gg.connect(out);gr.start(t);gr.stop(t+2.1)}
+let CUSTOM=null;if(q.get('snd')){CUSTOM=new Audio(q.get('snd'));CUSTOM.volume=VOL;CUSTOM.preload='auto'}
+function mkOut(a){out=a.createGain();out.gain.value=VOL;const c=a.createDynamicsCompressor();c.threshold.value=-12;c.ratio.value=8;out.connect(c);c.connect(a.destination)}
+function sting(warn){if(CUSTOM){setTimeout(()=>{try{CUSTOM.currentTime=0;CUSTOM.play()}catch(e){}},warn*1000);return}
+  const a=ac();if(!a)return;if(!out)mkOut(a);const t=a.currentTime+.05;if(warn>0.6){heartbeat(a,t+.1);heartbeat(a,t+.95)}scream(a,t+warn)}
+document.addEventListener('click',()=>ac());try{ac()}catch(e){}
+
+// ---------- the scare ----------
+let busy=false;const queue=[];
+function enqueue(name){queue.push(name);pump()}
+function pump(){if(!busy&&queue.length)run(queue.shift())}
+function set(el,s){Object.assign($(el).style,s)}
+function reset(){['blk','dark','face','red','scan','flash','who'].forEach(i=>{const e=$(i);e.style.transition='none';e.style.opacity=0});$('face').style.transform='scale(.2)';$('face').classList.remove('glitch');$('shake').style.transform='none'}
+function run(name){
+  busy=true;reset();const warn=NOWARN?0:1.5;sting(warn);
+  $('who').innerHTML='JUMPSCARE BY <b>'+String(name||'SOMEONE').replace(/[<&]/g,'').toUpperCase()+'</b>';
+  const T=(ms,fn)=>setTimeout(fn,ms);
+  if(warn>0){                                   // creeping dark build-up
+    T(20,()=>{set('blk',{transition:`opacity ${warn}s ease-in`,opacity:DARK*.55});set('dark',{transition:`opacity ${warn}s ease-in`,opacity:1})});
+    T(warn*1000*.6,()=>{set('face',{transition:`opacity 1s, transform ${warn}s ease-in`,opacity:.05,transform:'scale(.25)'})})}
+  const s=warn*1000;
+  T(s,()=>{                                      // SLAM
+    set('blk',{transition:'none',opacity:1});set('face',{transition:'transform .14s cubic-bezier(.1,.9,.2,1)',opacity:1,transform:'scale(1.25)'});
+    set('flash',{transition:'none',opacity:.9});set('red',{transition:'none',opacity:1});set('scan',{opacity:.7});$('face').classList.add('glitch');
+    requestAnimationFrame(()=>requestAnimationFrame(()=>set('flash',{transition:'opacity .35s ease-out',opacity:0})));
+    set('who',{opacity:1});
+    const t0=performance.now();(function sh(){const e=(performance.now()-t0)/1000;if(!busy)return;const k=Math.max(0,1-e/1.8)*38;$('shake').style.transform=`translate(${(Math.random()-.5)*k}px,${(Math.random()-.5)*k}px) rotate(${(Math.random()-.5)*k*.03}deg)`;if(e<2)requestAnimationFrame(sh);else $('shake').style.transform='none'})();
+    T(150,()=>set('face',{transition:'transform 2.4s linear',transform:'scale(1.4)'}))});
+  T(s+(TOTAL-.9)*1000,()=>{['blk','dark','face','red','scan','who'].forEach(i=>set(i,{transition:'opacity .9s ease-out',opacity:0}))});
+  T(s+TOTAL*1000+250,()=>{reset();busy=false;pump()});
+}
+window.__jump={enqueue,run:n=>{queue.push(n);pump()},get busy(){return busy},get queued(){return queue.length}};
+
+// ---------- channel-point redeems (Twitch EventSub WebSocket) ----------
+const seenMsg=new Set();let esWs=null,esKa=null,esRetry=0,esKaMs=15000,esBid=null;
+async function esSetup(sessionId){
+  if(!esBid){const v=await (await fetch('https://id.twitch.tv/oauth2/validate',{headers:{Authorization:'OAuth '+TOKEN}})).json();
+    if(!v.user_id)throw new Error('token invalid or expired – run the alerts setup again');
+    if((v.login||'').toLowerCase()!==channel)throw new Error('the login must be the channel owner ('+channel+'), not '+v.login);
+    if(!(v.scopes||[]).includes('channel:read:redemptions'))throw new Error('token has no channel:read:redemptions permission – run the alerts setup again');
+    esBid=v.user_id}
+  const r=await fetch('https://api.twitch.tv/helix/eventsub/subscriptions',{method:'POST',headers:{'Authorization':'Bearer '+TOKEN,'Client-Id':CLIENT,'Content-Type':'application/json'},
+    body:JSON.stringify({type:'channel.channel_points_custom_reward_redemption.add',version:'1',condition:{broadcaster_user_id:esBid},transport:{method:'websocket',session_id:sessionId}})});
+  if(!r.ok)throw new Error('subscribe '+r.status+' '+(await r.text()).slice(0,140));status('listening for channel-point redeems of "'+(REWARDID||REWARD||'any reward')+'"')}
+function esConnect(url){
+  const ws=new WebSocket(url||'wss://eventsub.wss.twitch.tv/ws');esWs=ws;
+  const arm=()=>{clearTimeout(esKa);esKa=setTimeout(()=>{status('keepalive lost, reconnecting');try{ws.close()}catch(e){}},esKaMs+8000)};
+  ws.onmessage=ev=>{let m;try{m=JSON.parse(ev.data)}catch(e){return}arm();const t=m.metadata&&m.metadata.message_type;
+    if(t==='session_welcome'){esKaMs=(m.payload.session.keepalive_timeout_seconds||10)*1000;esRetry=0;if(!url)esSetup(m.payload.session.id).catch(e=>status('redeem setup failed: '+e.message))}
+    else if(t==='session_reconnect'){const old=ws;esConnect(m.payload.session.reconnect_url);old.onclose=null;try{old.close()}catch(e){}}
+    else if(t==='notification'){if(seenMsg.has(m.metadata.message_id))return;seenMsg.add(m.metadata.message_id);const e=m.payload.event,rw=e.reward||{};
+      const ok=REWARDID?rw.id===REWARDID:(REWARD===''||(rw.title||'').toLowerCase().includes(REWARD));
+      if(ok)enqueue(e.user_name||e.user_login||'SOMEONE')}
+    else if(t==='revocation')status('subscription revoked ('+(m.payload.subscription&&m.payload.subscription.status)+') – run the alerts setup again')};
+  ws.onclose=()=>{if(esWs!==ws)return;clearTimeout(esKa);esRetry++;setTimeout(()=>esConnect(),Math.min(30000,1000*esRetry*2))};ws.onerror=()=>{}}
+function redeems(){
+  if(TRIG==='chat')return;
+  if(!(CLIENT&&TOKEN)){status('channel-point mode needs ?client=&token= (from the alerts setup page) – only !jumpscare / !testall from a mod works until then');return}
+  esConnect()}
+
+// ---------- chat (mods: !jumpscare, !testall) ----------
+function chat(){
+  const ws=new WebSocket('wss://irc-ws.chat.twitch.tv:443');
+  ws.onopen=()=>{ws.send('CAP REQ :twitch.tv/tags twitch.tv/commands');ws.send('PASS SCHMOOPIIE');ws.send('NICK justinfan'+Math.floor(10000+Math.random()*80000));ws.send('JOIN #'+channel)};
+  ws.onmessage=ev=>String(ev.data).split('\r\n').forEach(line=>{if(!line)return;if(line.startsWith('PING')){ws.send('PONG :tmi.twitch.tv');return}
+    const m=line.match(/^@(\S+) :[^ ]+ PRIVMSG #\S+ :(.*)$/);if(!m)return;
+    const tags=Object.fromEntries(m[1].split(';').map(x=>x.split('='))),b=tags.badges||'',cmd=m[2].trim().split(/\s+/)[0].toLowerCase(),isMod=/(^|,)(broadcaster|moderator)\//.test(b),name=(tags['display-name']||'').replace(/\\s/g,' ');
+    if(cmd==='!testall'&&isMod){setTimeout(()=>enqueue(name||'Test'),10000);return}      // last in the !testall sequence
+    if(cmd!=='!jumpscare')return;
+    if(TRIG==='points'&&!isMod)return;
+    if(isMod||TRIG!=='points')enqueue(name||'SOMEONE')});
+  ws.onclose=()=>setTimeout(chat,3000+Math.random()*3000);ws.onerror=()=>{}}
+addEventListener('message',e=>{if(e.data&&e.data.cmd==='jumpscare')enqueue('Test')});
+try{new BroadcastChannel('npsi-alerts').onmessage=e=>{if(e.data&&e.data.cmd==='jumpscare')enqueue('Test')}}catch(e){}
+
+if(q.get('freeze')!==null){$('blk').style.opacity=1;$('face').style.opacity=1;$('face').style.transform='scale(1.2)';$('red').style.opacity=1;$('scan').style.opacity=.7;$('who').style.opacity=1;$('who').innerHTML='JUMPSCARE BY <b>PREVIEW</b>';$('face').classList.add('glitch');window.__ready=true}
+else if(q.get('test')!==null){window.__ready=true;const go=()=>{if(!busy)enqueue('Tester')};setTimeout(go,600);setInterval(go,8000)}
+else{chat();redeems();window.__ready=true}
+</script>
+</body>
+</html>
