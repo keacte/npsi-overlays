@@ -1,18 +1,6 @@
 {
- "updated": "2026-12-16T18:40:18.038Z",
+ "updated": "2026-12-17T00:45:36.807Z",
  "fleets": [
-  {
-   "id": 5824,
-   "name": "\"Paying the actors guild\"",
-   "host": "Spectre Fleet",
-   "fc": "taylor parker",
-   "staging": "Jita",
-   "time": "2026-12-15T19:00:00+00:00",
-   "end": "2026-12-15T21:00:00+00:00",
-   "ended": true,
-   "hostImage": "/providers/2026/10/28/spectre-fleet-49100b7f.webp",
-   "logo": "logos/spectre-fleet-49100b7f.webp"
-  },
   {
    "id": 5886,
    "name": "The Slop Fleet",
