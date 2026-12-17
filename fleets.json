@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-17T00:45:36.807Z",
+ "updated": "2026-12-17T06:53:57.635Z",
  "fleets": [
   {
    "id": 5886,
@@ -21,7 +21,7 @@
    "staging": "Thera",
    "time": "2026-12-16T23:50:00+00:00",
    "end": "2026-12-17T01:50:00+00:00",
-   "ended": false,
+   "ended": true,
    "hostImage": "/providers/2026/10/28/bombers-bar-fa2ee367.webp",
    "logo": "logos/bombers-bar-fa2ee367.webp"
   },
@@ -48,6 +48,18 @@
    "ended": false,
    "hostImage": "/providers/2026/10/28/spectre-fleet-49100b7f.webp",
    "logo": "logos/spectre-fleet-49100b7f.webp"
+  },
+  {
+   "id": 5888,
+   "name": "Winter Salt Mining",
+   "host": "Lynne Rankin",
+   "fc": "Lynne Rankin",
+   "staging": "Jita 4-4 Trade Hub",
+   "time": "2026-12-18T01:00:00+00:00",
+   "end": "2026-12-18T04:00:00+00:00",
+   "ended": false,
+   "hostImage": "/providers/2026/11/17/lynne-rankin-2dec55c3.webp",
+   "logo": "logos/lynne-rankin-2dec55c3.webp"
   },
   {
    "id": 5793,
