@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-17T06:53:57.635Z",
+ "updated": "2026-12-17T22:41:07.213Z",
  "fleets": [
   {
    "id": 5886,
@@ -36,18 +36,6 @@
    "ended": false,
    "hostImage": "/providers/2026/10/28/fun-inc-0c6a80c2.webp",
    "logo": "logos/fun-inc-0c6a80c2.webp"
-  },
-  {
-   "id": 5873,
-   "name": "Notorious Fleet",
-   "host": "Spectre Fleet",
-   "fc": "Gre gore",
-   "staging": "Jita",
-   "time": "2026-12-17T20:00:00+00:00",
-   "end": "2026-12-17T22:00:00+00:00",
-   "ended": false,
-   "hostImage": "/providers/2026/10/28/spectre-fleet-49100b7f.webp",
-   "logo": "logos/spectre-fleet-49100b7f.webp"
   },
   {
    "id": 5888,
