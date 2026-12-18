@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-18T07:54:43.612Z",
+ "updated": "2026-12-18T14:43:19.382Z",
  "fleets": [
   {
    "id": 5807,
@@ -57,9 +57,21 @@
    "staging": "Jita",
    "time": "2026-12-18T09:30:00+00:00",
    "end": "2026-12-18T11:30:00+00:00",
-   "ended": false,
+   "ended": true,
    "hostImage": "/providers/2026/10/28/spectre-fleet-49100b7f.webp",
    "logo": "logos/spectre-fleet-49100b7f.webp"
+  },
+  {
+   "id": 5892,
+   "name": "Headquarters Incursion Fleet",
+   "host": "Eve Rookies",
+   "fc": "Ezra Ardishapur",
+   "staging": "Gaha IV - Moon 5 - Republic Security Services Assembly Plant",
+   "time": "2026-12-18T13:00:00+00:00",
+   "end": "2026-12-18T15:00:00+00:00",
+   "ended": false,
+   "hostImage": "/providers/2026/10/28/eve-rookies-0ea0f572.webp",
+   "logo": "logos/eve-rookies-0ea0f572.webp"
   },
   {
    "id": 5860,
