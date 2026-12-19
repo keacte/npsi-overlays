@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-19T14:29:04.118Z",
+ "updated": "2026-12-19T18:43:23.493Z",
  "fleets": [
   {
    "id": 5888,
@@ -117,7 +117,7 @@
    "staging": "Dodixie",
    "time": "2026-12-19T16:00:00+00:00",
    "end": "2026-12-19T18:00:00+00:00",
-   "ended": false,
+   "ended": true,
    "hostImage": "/providers/2026/10/28/spectre-fleet-49100b7f.webp",
    "logo": "logos/spectre-fleet-49100b7f.webp"
   },
