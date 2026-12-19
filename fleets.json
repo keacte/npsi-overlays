@@ -1,18 +1,6 @@
 {
- "updated": "2026-12-18T23:02:10.136Z",
+ "updated": "2026-12-19T02:28:11.687Z",
  "fleets": [
-  {
-   "id": 5807,
-   "name": "K-FLEET: ShrinkWrapped pew pew!",
-   "host": "F.U.N. Inc.",
-   "fc": "keacte",
-   "staging": "Jita",
-   "time": "2026-12-17T19:30:00+00:00",
-   "end": "2026-12-17T23:30:00+00:00",
-   "ended": true,
-   "hostImage": "/providers/2026/10/28/fun-inc-0c6a80c2.webp",
-   "logo": "logos/fun-inc-0c6a80c2.webp"
-  },
   {
    "id": 5888,
    "name": "Winter Salt Mining",
@@ -93,7 +81,7 @@
    "staging": "Hek",
    "time": "2026-12-18T23:30:00+00:00",
    "end": "2026-12-19T02:00:00+00:00",
-   "ended": false,
+   "ended": true,
    "hostImage": "/providers/2026/10/28/yarrr-036e0a66.webp",
    "logo": "logos/yarrr-036e0a66.webp"
   },
