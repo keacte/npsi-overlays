@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-19T18:43:23.493Z",
+ "updated": "2026-12-19T21:54:06.708Z",
  "fleets": [
   {
    "id": 5888,
@@ -129,7 +129,7 @@
    "staging": "Enaluri II State Protectorate",
    "time": "2026-12-19T19:00:00+00:00",
    "end": "2026-12-19T21:30:00+00:00",
-   "ended": false,
+   "ended": true,
    "hostImage": "/providers/2026/10/28/mothership-0fc01faf.webp",
    "logo": "logos/mothership-0fc01faf.webp"
   },
