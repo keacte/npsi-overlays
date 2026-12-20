@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-20T11:42:01.160Z",
+ "updated": "2026-12-20T20:28:47.572Z",
  "fleets": [
   {
    "id": 5890,
@@ -81,7 +81,7 @@
    "staging": "Jita",
    "time": "2026-12-20T15:00:00+00:00",
    "end": "2026-12-20T17:00:00+00:00",
-   "ended": false,
+   "ended": true,
    "hostImage": "/providers/2026/10/28/zehpando-4bd0230b.webp",
    "logo": "logos/zehpando-4bd0230b.webp"
   },
@@ -93,7 +93,7 @@
    "staging": "Vaankalen I - Moon 3 - Expert Housing Production Plant",
    "time": "2026-12-20T17:15:00+00:00",
    "end": "2026-12-20T19:15:00+00:00",
-   "ended": false,
+   "ended": true,
    "hostImage": "/providers/2026/10/28/eve-rookies-0ea0f572.webp",
    "logo": "logos/eve-rookies-0ea0f572.webp"
   },
@@ -105,7 +105,7 @@
    "staging": "Jita",
    "time": "2026-12-20T18:00:00+00:00",
    "end": "2026-12-20T20:00:00+00:00",
-   "ended": false,
+   "ended": true,
    "hostImage": "/providers/2026/10/28/spectre-fleet-49100b7f.webp",
    "logo": "logos/spectre-fleet-49100b7f.webp"
   },
