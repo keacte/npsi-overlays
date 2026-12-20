@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-20T05:55:19.905Z",
+ "updated": "2026-12-20T11:42:01.160Z",
  "fleets": [
   {
    "id": 5890,
@@ -86,6 +86,18 @@
    "logo": "logos/zehpando-4bd0230b.webp"
   },
   {
+   "id": 5896,
+   "name": "Vanguard Incursion Fleet",
+   "host": "Eve Rookies",
+   "fc": "Aris Mihai",
+   "staging": "Vaankalen I - Moon 3 - Expert Housing Production Plant",
+   "time": "2026-12-20T17:15:00+00:00",
+   "end": "2026-12-20T19:15:00+00:00",
+   "ended": false,
+   "hostImage": "/providers/2026/10/28/eve-rookies-0ea0f572.webp",
+   "logo": "logos/eve-rookies-0ea0f572.webp"
+  },
+  {
    "id": 5850,
    "name": "\"Reasonable Fleet Composition\"",
    "host": "Spectre Fleet",
@@ -156,6 +168,18 @@
    "ended": false,
    "hostImage": "/providers/2026/10/28/bombers-bar-fa2ee367.webp",
    "logo": "logos/bombers-bar-fa2ee367.webp"
+  },
+  {
+   "id": 5897,
+   "name": "The Thursday Night B4 Xmas Roam",
+   "host": "Spectre Fleet",
+   "fc": "Kaeser",
+   "staging": "Jita",
+   "time": "2026-12-24T09:30:00+00:00",
+   "end": "2026-12-24T11:30:00+00:00",
+   "ended": false,
+   "hostImage": "/providers/2026/10/28/spectre-fleet-49100b7f.webp",
+   "logo": "logos/spectre-fleet-49100b7f.webp"
   },
   {
    "id": 5891,
