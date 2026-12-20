@@ -1,90 +1,6 @@
 {
- "updated": "2026-12-19T21:54:06.708Z",
+ "updated": "2026-12-20T00:30:24.313Z",
  "fleets": [
-  {
-   "id": 5888,
-   "name": "Winter Salt Mining",
-   "host": "Lynne Rankin",
-   "fc": "Lynne Rankin",
-   "staging": "Jita 4-4 Trade Hub",
-   "time": "2026-12-18T01:00:00+00:00",
-   "end": "2026-12-18T04:00:00+00:00",
-   "ended": true,
-   "hostImage": "/providers/2026/11/17/lynne-rankin-2dec55c3.webp",
-   "logo": "logos/lynne-rankin-2dec55c3.webp"
-  },
-  {
-   "id": 5889,
-   "name": "Mining ship Marauders!",
-   "host": "Spectre Fleet",
-   "fc": "Tailor Oksaras",
-   "staging": "Jita",
-   "time": "2026-12-18T01:00:00+00:00",
-   "end": "2026-12-18T03:00:00+00:00",
-   "ended": true,
-   "hostImage": "/providers/2026/10/28/spectre-fleet-49100b7f.webp",
-   "logo": "logos/spectre-fleet-49100b7f.webp"
-  },
-  {
-   "id": 5793,
-   "name": "Broken Daggers Funtime Faction Warfare - T1/Navy Cruisers and below",
-   "host": "EVE LinkNet",
-   "fc": "Broken Daggers",
-   "staging": "Oisio - LinkNet Central Station",
-   "time": "2026-12-18T02:30:00+00:00",
-   "end": "2026-12-18T04:30:00+00:00",
-   "ended": true,
-   "hostImage": "/providers/2026/10/28/eve-linknet-eff0a25d.webp",
-   "logo": "logos/eve-linknet-eff0a25d.webp"
-  },
-  {
-   "id": 5876,
-   "name": "Friday Night Roam",
-   "host": "Spectre Fleet",
-   "fc": "Kaeser",
-   "staging": "Jita",
-   "time": "2026-12-18T09:30:00+00:00",
-   "end": "2026-12-18T11:30:00+00:00",
-   "ended": true,
-   "hostImage": "/providers/2026/10/28/spectre-fleet-49100b7f.webp",
-   "logo": "logos/spectre-fleet-49100b7f.webp"
-  },
-  {
-   "id": 5892,
-   "name": "Headquarters Incursion Fleet",
-   "host": "Eve Rookies",
-   "fc": "Ezra Ardishapur",
-   "staging": "Gaha IV - Moon 5 - Republic Security Services Assembly Plant",
-   "time": "2026-12-18T13:00:00+00:00",
-   "end": "2026-12-18T15:00:00+00:00",
-   "ended": true,
-   "hostImage": "/providers/2026/10/28/eve-rookies-0ea0f572.webp",
-   "logo": "logos/eve-rookies-0ea0f572.webp"
-  },
-  {
-   "id": 5860,
-   "name": "WEDGE",
-   "host": "EVE LinkNet",
-   "fc": "AlectoCarrow",
-   "staging": "Tuomuta The WEDGENING II",
-   "time": "2026-12-18T19:00:00+00:00",
-   "end": "2026-12-18T21:00:00+00:00",
-   "ended": true,
-   "hostImage": "/providers/2026/10/28/eve-linknet-eff0a25d.webp",
-   "logo": "logos/eve-linknet-eff0a25d.webp"
-  },
-  {
-   "id": 5880,
-   "name": "Friday Yarrrr Solstice Fleet!",
-   "host": "Friday Yarrrr!",
-   "fc": "Muon Farstrider",
-   "staging": "Hek",
-   "time": "2026-12-18T23:30:00+00:00",
-   "end": "2026-12-19T02:00:00+00:00",
-   "ended": true,
-   "hostImage": "/providers/2026/10/28/yarrr-036e0a66.webp",
-   "logo": "logos/yarrr-036e0a66.webp"
-  },
   {
    "id": 5890,
    "name": "C6WR Fleet",
@@ -141,7 +57,7 @@
    "staging": "Jita",
    "time": "2026-12-19T21:30:00+00:00",
    "end": "2026-12-19T23:30:00+00:00",
-   "ended": false,
+   "ended": true,
    "hostImage": "/providers/2026/10/28/spectre-fleet-49100b7f.webp",
    "logo": "logos/spectre-fleet-49100b7f.webp"
   },
@@ -240,6 +156,18 @@
    "ended": false,
    "hostImage": "/providers/2026/10/28/bombers-bar-fa2ee367.webp",
    "logo": "logos/bombers-bar-fa2ee367.webp"
+  },
+  {
+   "id": 5891,
+   "name": "Shoot Frist ask question later",
+   "host": "Spectre Fleet",
+   "fc": "Ahmya Hina",
+   "staging": "Dodixie",
+   "time": "2026-12-27T16:00:00+00:00",
+   "end": "2026-12-27T18:00:00+00:00",
+   "ended": false,
+   "hostImage": "/providers/2026/10/28/spectre-fleet-49100b7f.webp",
+   "logo": "logos/spectre-fleet-49100b7f.webp"
   }
  ]
 }
