@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-21T04:10:52.407Z",
+ "updated": "2026-12-21T12:11:30.870Z",
  "fleets": [
   {
    "id": 5877,
@@ -58,6 +58,18 @@
    "time": "2026-12-20T22:30:00+00:00",
    "end": "2026-12-21T00:30:00+00:00",
    "ended": true,
+   "hostImage": "/providers/2026/10/28/eve-rookies-0ea0f572.webp",
+   "logo": "logos/eve-rookies-0ea0f572.webp"
+  },
+  {
+   "id": 5901,
+   "name": "Vanguard Incursions Training Fleet",
+   "host": "Eve Rookies",
+   "fc": "Ezra Ardishapur",
+   "staging": "Vaankalen I - Moon 3 - Expert Housing Production Plant",
+   "time": "2026-12-21T13:00:00+00:00",
+   "end": "2026-12-21T15:00:00+00:00",
+   "ended": false,
    "hostImage": "/providers/2026/10/28/eve-rookies-0ea0f572.webp",
    "logo": "logos/eve-rookies-0ea0f572.webp"
   },
