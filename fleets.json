@@ -1,78 +1,6 @@
 {
- "updated": "2026-12-20T23:47:53.913Z",
+ "updated": "2026-12-21T04:10:52.407Z",
  "fleets": [
-  {
-   "id": 5890,
-   "name": "C6WR Fleet",
-   "host": "Nevermore.",
-   "fc": "Galok",
-   "staging": "Amarr",
-   "time": "2026-12-19T01:00:00+00:00",
-   "end": "2026-12-19T03:00:00+00:00",
-   "ended": true,
-   "hostImage": "/providers/2026/10/28/nevermore-36c8f75d.webp",
-   "logo": "logos/nevermore-36c8f75d.webp"
-  },
-  {
-   "id": 5798,
-   "name": "Tooters",
-   "host": "Tooters",
-   "fc": "--",
-   "staging": "Jita",
-   "time": "2026-12-19T12:00:00+00:00",
-   "end": "2026-12-19T14:00:00+00:00",
-   "ended": true,
-   "hostImage": "/providers/2026/10/28/tooters-c50d1eb7.webp",
-   "logo": "logos/tooters-c50d1eb7.webp"
-  },
-  {
-   "id": 5872,
-   "name": "E war only on the pod",
-   "host": "Spectre Fleet",
-   "fc": "Ahmya Hina",
-   "staging": "Dodixie",
-   "time": "2026-12-19T16:00:00+00:00",
-   "end": "2026-12-19T18:00:00+00:00",
-   "ended": true,
-   "hostImage": "/providers/2026/10/28/spectre-fleet-49100b7f.webp",
-   "logo": "logos/spectre-fleet-49100b7f.webp"
-  },
-  {
-   "id": 5887,
-   "name": "Slicing Slashers",
-   "host": "Mothership PVP",
-   "fc": "Tian Zaharin",
-   "staging": "Enaluri II State Protectorate",
-   "time": "2026-12-19T19:00:00+00:00",
-   "end": "2026-12-19T21:30:00+00:00",
-   "ended": true,
-   "hostImage": "/providers/2026/10/28/mothership-0fc01faf.webp",
-   "logo": "logos/mothership-0fc01faf.webp"
-  },
-  {
-   "id": 5878,
-   "name": "GANKED #I CANT COUNT",
-   "host": "Spectre Fleet",
-   "fc": "Virion Stoneshard",
-   "staging": "Jita",
-   "time": "2026-12-19T21:30:00+00:00",
-   "end": "2026-12-19T23:30:00+00:00",
-   "ended": true,
-   "hostImage": "/providers/2026/10/28/spectre-fleet-49100b7f.webp",
-   "logo": "logos/spectre-fleet-49100b7f.webp"
-  },
-  {
-   "id": 5841,
-   "name": "Humbug Fleet",
-   "host": "EVE LinkNet",
-   "fc": "Sloots Mckeenzie",
-   "staging": "Oisio",
-   "time": "2026-12-19T23:00:00+00:00",
-   "end": "2026-12-20T01:00:00+00:00",
-   "ended": true,
-   "hostImage": "/providers/2026/10/28/eve-linknet-eff0a25d.webp",
-   "logo": "logos/eve-linknet-eff0a25d.webp"
-  },
   {
    "id": 5877,
    "name": "zehPando Public Fleet",
@@ -129,7 +57,7 @@
    "staging": "Vaankalen I - Moon 3 - Expert Housing Production Plant",
    "time": "2026-12-20T22:30:00+00:00",
    "end": "2026-12-21T00:30:00+00:00",
-   "ended": false,
+   "ended": true,
    "hostImage": "/providers/2026/10/28/eve-rookies-0ea0f572.webp",
    "logo": "logos/eve-rookies-0ea0f572.webp"
   },
@@ -204,6 +132,18 @@
    "ended": false,
    "hostImage": "/providers/2026/10/28/spectre-fleet-49100b7f.webp",
    "logo": "logos/spectre-fleet-49100b7f.webp"
+  },
+  {
+   "id": 5899,
+   "name": "Cruising for a Bruising",
+   "host": "Unaligned",
+   "fc": "Vex Drake",
+   "staging": "Jita",
+   "time": "2026-12-28T19:00:00+00:00",
+   "end": "2026-12-28T21:00:00+00:00",
+   "ended": false,
+   "hostImage": "/providers/2026/10/28/unaligned-b9fb97d2.webp",
+   "logo": "logos/unaligned-b9fb97d2.webp"
   }
  ]
 }
