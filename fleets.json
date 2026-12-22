@@ -1,66 +1,6 @@
 {
- "updated": "2026-12-21T21:14:08.957Z",
+ "updated": "2026-12-22T02:48:57.740Z",
  "fleets": [
-  {
-   "id": 5877,
-   "name": "zehPando Public Fleet",
-   "host": "zehPando",
-   "fc": "Pandoralica",
-   "staging": "Jita",
-   "time": "2026-12-20T15:00:00+00:00",
-   "end": "2026-12-20T17:00:00+00:00",
-   "ended": true,
-   "hostImage": "/providers/2026/10/28/zehpando-4bd0230b.webp",
-   "logo": "logos/zehpando-4bd0230b.webp"
-  },
-  {
-   "id": 5896,
-   "name": "Vanguard Incursion Fleet",
-   "host": "Eve Rookies",
-   "fc": "Aris Mihai",
-   "staging": "Vaankalen I - Moon 3 - Expert Housing Production Plant",
-   "time": "2026-12-20T17:15:00+00:00",
-   "end": "2026-12-20T19:15:00+00:00",
-   "ended": true,
-   "hostImage": "/providers/2026/10/28/eve-rookies-0ea0f572.webp",
-   "logo": "logos/eve-rookies-0ea0f572.webp"
-  },
-  {
-   "id": 5850,
-   "name": "\"Reasonable Fleet Composition\"",
-   "host": "Spectre Fleet",
-   "fc": "Tailor Oksaras",
-   "staging": "Jita",
-   "time": "2026-12-20T18:00:00+00:00",
-   "end": "2026-12-20T20:00:00+00:00",
-   "ended": true,
-   "hostImage": "/providers/2026/10/28/spectre-fleet-49100b7f.webp",
-   "logo": "logos/spectre-fleet-49100b7f.webp"
-  },
-  {
-   "id": 5879,
-   "name": "Birthday/Xmas pew pews",
-   "host": "Eve Rookies",
-   "fc": "Coco Computer",
-   "staging": "Jita 4-4",
-   "time": "2026-12-20T18:00:00+00:00",
-   "end": "2026-12-20T21:00:00+00:00",
-   "ended": true,
-   "hostImage": "/providers/2026/10/28/eve-rookies-0ea0f572.webp",
-   "logo": "logos/eve-rookies-0ea0f572.webp"
-  },
-  {
-   "id": 5898,
-   "name": "Incursions: Vanguard Fleet",
-   "host": "Eve Rookies",
-   "fc": "Phoebe Camellios",
-   "staging": "Vaankalen I - Moon 3 - Expert Housing Production Plant",
-   "time": "2026-12-20T22:30:00+00:00",
-   "end": "2026-12-21T00:30:00+00:00",
-   "ended": true,
-   "hostImage": "/providers/2026/10/28/eve-rookies-0ea0f572.webp",
-   "logo": "logos/eve-rookies-0ea0f572.webp"
-  },
   {
    "id": 5901,
    "name": "Vanguard Incursions Training Fleet",
@@ -81,7 +21,7 @@
    "staging": "Jita",
    "time": "2026-12-21T19:30:00+00:00",
    "end": "2026-12-21T23:30:00+00:00",
-   "ended": false,
+   "ended": true,
    "hostImage": "/providers/2026/10/28/fun-inc-0c6a80c2.webp",
    "logo": "logos/fun-inc-0c6a80c2.webp"
   },
@@ -156,6 +96,18 @@
    "ended": false,
    "hostImage": "/providers/2026/10/28/unaligned-b9fb97d2.webp",
    "logo": "logos/unaligned-b9fb97d2.webp"
+  },
+  {
+   "id": 5871,
+   "name": "T3D Tuesday",
+   "host": "Spectre Fleet",
+   "fc": "Tailor Oksaras",
+   "staging": "Jita",
+   "time": "2026-12-29T19:00:00+00:00",
+   "end": "2026-12-29T21:00:00+00:00",
+   "ended": false,
+   "hostImage": "/providers/2026/10/28/spectre-fleet-49100b7f.webp",
+   "logo": "logos/spectre-fleet-49100b7f.webp"
   }
  ]
 }
