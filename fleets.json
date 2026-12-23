@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-23T09:37:23.290Z",
+ "updated": "2026-12-23T22:03:02.943Z",
  "fleets": [
   {
    "id": 5853,
@@ -36,6 +36,18 @@
    "ended": true,
    "hostImage": "/providers/2026/10/28/eve-linknet-eff0a25d.webp",
    "logo": "logos/eve-linknet-eff0a25d.webp"
+  },
+  {
+   "id": 5908,
+   "name": "Incursions: Vanguard Fleet",
+   "host": "Eve Rookies",
+   "fc": "Phoebe Camellios",
+   "staging": "Vaankalen I - Moon 3 - Expert Housing Production Plant",
+   "time": "2026-12-23T20:30:00+00:00",
+   "end": "2026-12-23T22:30:00+00:00",
+   "ended": false,
+   "hostImage": "/providers/2026/10/28/eve-rookies-0ea0f572.webp",
+   "logo": "logos/eve-rookies-0ea0f572.webp"
   },
   {
    "id": 5865,
