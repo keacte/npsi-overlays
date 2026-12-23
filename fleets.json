@@ -1,30 +1,6 @@
 {
- "updated": "2026-12-22T22:17:30.446Z",
+ "updated": "2026-12-23T02:44:08.699Z",
  "fleets": [
-  {
-   "id": 5901,
-   "name": "Vanguard Incursions Training Fleet",
-   "host": "Eve Rookies",
-   "fc": "Ezra Ardishapur",
-   "staging": "Vaankalen I - Moon 3 - Expert Housing Production Plant",
-   "time": "2026-12-21T13:00:00+00:00",
-   "end": "2026-12-21T15:00:00+00:00",
-   "ended": true,
-   "hostImage": "/providers/2026/10/28/eve-rookies-0ea0f572.webp",
-   "logo": "logos/eve-rookies-0ea0f572.webp"
-  },
-  {
-   "id": 5893,
-   "name": "K-FLEET: ShrinkWrapped pew pew!",
-   "host": "F.U.N. Inc.",
-   "fc": "keacte",
-   "staging": "Jita",
-   "time": "2026-12-21T19:30:00+00:00",
-   "end": "2026-12-21T23:30:00+00:00",
-   "ended": true,
-   "hostImage": "/providers/2026/10/28/fun-inc-0c6a80c2.webp",
-   "logo": "logos/fun-inc-0c6a80c2.webp"
-  },
   {
    "id": 5853,
    "name": "T3D Tuesday",
@@ -132,6 +108,42 @@
    "ended": false,
    "hostImage": "/providers/2026/10/28/spectre-fleet-49100b7f.webp",
    "logo": "logos/spectre-fleet-49100b7f.webp"
+  },
+  {
+   "id": 5884,
+   "name": "The Slop Fleet",
+   "host": "EVE LinkNet",
+   "fc": "Edmine Codie",
+   "staging": "Oisio",
+   "time": "2026-12-30T02:30:00+00:00",
+   "end": "2026-12-30T04:30:00+00:00",
+   "ended": false,
+   "hostImage": "/providers/2026/10/28/eve-linknet-eff0a25d.webp",
+   "logo": "logos/eve-linknet-eff0a25d.webp"
+  },
+  {
+   "id": 5905,
+   "name": "Broken Daggers Funtime Faction Warfare - T1/Navy Cruisers and below",
+   "host": "EVE LinkNet",
+   "fc": "Broken Daggers",
+   "staging": "Oisio - LinkNet Central Station",
+   "time": "2026-12-30T02:30:00+00:00",
+   "end": "2026-12-30T04:30:00+00:00",
+   "ended": false,
+   "hostImage": "/providers/2026/10/28/eve-linknet-eff0a25d.webp",
+   "logo": "logos/eve-linknet-eff0a25d.webp"
+  },
+  {
+   "id": 5866,
+   "name": "Wednesday Whaling",
+   "host": "Bombers Bar",
+   "fc": "Lord InsidiousTroll",
+   "staging": "Thera",
+   "time": "2026-12-30T23:50:00+00:00",
+   "end": "2026-12-31T01:50:00+00:00",
+   "ended": false,
+   "hostImage": "/providers/2026/10/28/bombers-bar-fa2ee367.webp",
+   "logo": "logos/bombers-bar-fa2ee367.webp"
   }
  ]
 }
