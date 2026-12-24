@@ -1,18 +1,6 @@
 {
- "updated": "2026-12-23T22:03:02.943Z",
+ "updated": "2026-12-24T02:52:02.216Z",
  "fleets": [
-  {
-   "id": 5853,
-   "name": "T3D Tuesday",
-   "host": "Spectre Fleet",
-   "fc": "Tailor Oksaras",
-   "staging": "Jita",
-   "time": "2026-12-22T19:00:00+00:00",
-   "end": "2026-12-22T21:00:00+00:00",
-   "ended": true,
-   "hostImage": "/providers/2026/10/28/spectre-fleet-49100b7f.webp",
-   "logo": "logos/spectre-fleet-49100b7f.webp"
-  },
   {
    "id": 5885,
    "name": "The Slop Fleet",
@@ -45,7 +33,7 @@
    "staging": "Vaankalen I - Moon 3 - Expert Housing Production Plant",
    "time": "2026-12-23T20:30:00+00:00",
    "end": "2026-12-23T22:30:00+00:00",
-   "ended": false,
+   "ended": true,
    "hostImage": "/providers/2026/10/28/eve-rookies-0ea0f572.webp",
    "logo": "logos/eve-rookies-0ea0f572.webp"
   },
@@ -57,7 +45,7 @@
    "staging": "Thera",
    "time": "2026-12-23T23:50:00+00:00",
    "end": "2026-12-24T01:50:00+00:00",
-   "ended": false,
+   "ended": true,
    "hostImage": "/providers/2026/10/28/bombers-bar-fa2ee367.webp",
    "logo": "logos/bombers-bar-fa2ee367.webp"
   },
@@ -156,6 +144,30 @@
    "ended": false,
    "hostImage": "/providers/2026/10/28/bombers-bar-fa2ee367.webp",
    "logo": "logos/bombers-bar-fa2ee367.webp"
+  },
+  {
+   "id": 5830,
+   "name": "NEW YEARS EVE 24 HOUR ARMADA",
+   "host": "Bombers Bar",
+   "fc": "Lord InsidiousTroll",
+   "staging": "J121745",
+   "time": "2026-12-31T18:00:00+00:00",
+   "end": "2026-12-31T20:00:00+00:00",
+   "ended": false,
+   "hostImage": "/providers/2026/10/28/bombers-bar-fa2ee367.webp",
+   "logo": "logos/bombers-bar-fa2ee367.webp"
+  },
+  {
+   "id": 5874,
+   "name": "Notorious Fleet",
+   "host": "Spectre Fleet",
+   "fc": "Gre gore",
+   "staging": "Jita",
+   "time": "2026-12-31T20:00:00+00:00",
+   "end": "2026-12-31T22:00:00+00:00",
+   "ended": false,
+   "hostImage": "/providers/2026/10/28/spectre-fleet-49100b7f.webp",
+   "logo": "logos/spectre-fleet-49100b7f.webp"
   }
  ]
 }
