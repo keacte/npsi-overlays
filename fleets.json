@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-25T09:55:45.009Z",
+ "updated": "2026-12-25T17:06:14.809Z",
  "fleets": [
   {
    "id": 5897,
@@ -24,6 +24,18 @@
    "ended": false,
    "hostImage": "/providers/2026/10/28/mothership-0fc01faf.webp",
    "logo": "logos/mothership-0fc01faf.webp"
+  },
+  {
+   "id": 5910,
+   "name": "What's this? Sunday Night Roam?",
+   "host": "Spectre Fleet",
+   "fc": "Kaeser",
+   "staging": "Jita",
+   "time": "2026-12-27T09:30:00+00:00",
+   "end": "2026-12-27T11:30:00+00:00",
+   "ended": false,
+   "hostImage": "/providers/2026/10/28/spectre-fleet-49100b7f.webp",
+   "logo": "logos/spectre-fleet-49100b7f.webp"
   },
   {
    "id": 5891,
