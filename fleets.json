@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-26T15:50:24.127Z",
+ "updated": "2026-12-26T23:27:38.384Z",
  "fleets": [
   {
    "id": 5912,
@@ -9,7 +9,7 @@
    "staging": "jita 4-4",
    "time": "2026-12-26T18:30:00+00:00",
    "end": "2026-12-26T20:30:00+00:00",
-   "ended": false,
+   "ended": true,
    "hostImage": "/providers/2026/10/28/the-morgue-514dacf7.webp",
    "logo": "logos/the-morgue-514dacf7.webp"
   },
@@ -21,9 +21,21 @@
    "staging": "Enaluri II STate Protectorate",
    "time": "2026-12-26T19:00:00+00:00",
    "end": "2026-12-26T21:30:00+00:00",
-   "ended": false,
+   "ended": true,
    "hostImage": "/providers/2026/10/28/mothership-0fc01faf.webp",
    "logo": "logos/mothership-0fc01faf.webp"
+  },
+  {
+   "id": 5913,
+   "name": "Post-Holiday Bonk",
+   "host": "Spectre Fleet",
+   "fc": "Tailor Oksaras",
+   "staging": "Jita",
+   "time": "2026-12-26T22:30:00+00:00",
+   "end": "2026-12-27T00:30:00+00:00",
+   "ended": false,
+   "hostImage": "/providers/2026/10/28/spectre-fleet-49100b7f.webp",
+   "logo": "logos/spectre-fleet-49100b7f.webp"
   },
   {
    "id": 5910,
