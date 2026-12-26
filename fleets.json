@@ -1,18 +1,6 @@
 {
- "updated": "2026-12-25T17:06:14.809Z",
+ "updated": "2026-12-26T02:31:34.717Z",
  "fleets": [
-  {
-   "id": 5897,
-   "name": "The Thursday Night B4 Xmas Roam",
-   "host": "Spectre Fleet",
-   "fc": "Kaeser",
-   "staging": "Jita",
-   "time": "2026-12-24T09:30:00+00:00",
-   "end": "2026-12-24T11:30:00+00:00",
-   "ended": true,
-   "hostImage": "/providers/2026/10/28/spectre-fleet-49100b7f.webp",
-   "logo": "logos/spectre-fleet-49100b7f.webp"
-  },
   {
    "id": 5909,
    "name": "Feliz Navitas",
@@ -153,6 +141,18 @@
    "staging": "Oisio - LinkNet Central Station",
    "time": "2027-01-01T02:30:00+00:00",
    "end": "2027-01-01T04:30:00+00:00",
+   "ended": false,
+   "hostImage": "/providers/2026/10/28/eve-linknet-eff0a25d.webp",
+   "logo": "logos/eve-linknet-eff0a25d.webp"
+  },
+  {
+   "id": 5840,
+   "name": "Humbug Fleet",
+   "host": "EVE LinkNet",
+   "fc": "Sloots Mckeenzie",
+   "staging": "Oisio",
+   "time": "2027-01-02T23:00:00+00:00",
+   "end": "2027-01-03T01:00:00+00:00",
    "ended": false,
    "hostImage": "/providers/2026/10/28/eve-linknet-eff0a25d.webp",
    "logo": "logos/eve-linknet-eff0a25d.webp"
