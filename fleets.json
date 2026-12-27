@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-27T02:45:13.612Z",
+ "updated": "2026-12-27T16:48:35.572Z",
  "fleets": [
   {
    "id": 5912,
@@ -45,21 +45,33 @@
    "staging": "Jita",
    "time": "2026-12-27T09:30:00+00:00",
    "end": "2026-12-27T11:30:00+00:00",
-   "ended": false,
+   "ended": true,
    "hostImage": "/providers/2026/10/28/spectre-fleet-49100b7f.webp",
    "logo": "logos/spectre-fleet-49100b7f.webp"
   },
   {
-   "id": 5891,
-   "name": "Shoot Frist ask question later",
-   "host": "Spectre Fleet",
-   "fc": "Ahmya Hina",
-   "staging": "Dodixie",
-   "time": "2026-12-27T16:00:00+00:00",
-   "end": "2026-12-27T18:00:00+00:00",
+   "id": 5914,
+   "name": "Pochven - Kitchen sink chill camp",
+   "host": "The Morgue",
+   "fc": "Primeryissecondary",
+   "staging": "Jita 4-4",
+   "time": "2026-12-27T13:00:00+00:00",
+   "end": "2026-12-27T15:00:00+00:00",
+   "ended": true,
+   "hostImage": "/providers/2026/10/28/the-morgue-514dacf7.webp",
+   "logo": "logos/the-morgue-514dacf7.webp"
+  },
+  {
+   "id": 5915,
+   "name": "Weekly Vanguards Incursions",
+   "host": "Eve Rookies",
+   "fc": "Ezra Ardishapur",
+   "staging": "Miah IV - Civic Court Tribunal",
+   "time": "2026-12-28T13:00:00+00:00",
+   "end": "2026-12-28T15:00:00+00:00",
    "ended": false,
-   "hostImage": "/providers/2026/10/28/spectre-fleet-49100b7f.webp",
-   "logo": "logos/spectre-fleet-49100b7f.webp"
+   "hostImage": "/providers/2026/10/28/eve-rookies-0ea0f572.webp",
+   "logo": "logos/eve-rookies-0ea0f572.webp"
   },
   {
    "id": 5899,
