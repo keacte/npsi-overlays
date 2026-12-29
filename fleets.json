@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-29T02:46:46.282Z",
+ "updated": "2026-12-29T23:51:57.354Z",
  "fleets": [
   {
    "id": 5918,
@@ -69,7 +69,7 @@
    "staging": "Jita",
    "time": "2026-12-29T19:00:00+00:00",
    "end": "2026-12-29T21:00:00+00:00",
-   "ended": false,
+   "ended": true,
    "hostImage": "/providers/2026/10/28/spectre-fleet-49100b7f.webp",
    "logo": "logos/spectre-fleet-49100b7f.webp"
   },
@@ -134,6 +134,18 @@
    "logo": "logos/bombers-bar-fa2ee367.webp"
   },
   {
+   "id": 5923,
+   "name": "New years fun roam with Uni 7 A/U+",
+   "host": "Eve University",
+   "fc": "diablos171",
+   "staging": "Jita 4-4",
+   "time": "2026-12-31T20:00:00+00:00",
+   "end": "2026-12-31T22:00:00+00:00",
+   "ended": false,
+   "hostImage": "/providers/2026/10/28/eve-university-e963564b.webp",
+   "logo": "logos/eve-university-e963564b.webp"
+  },
+  {
    "id": 5832,
    "name": "Broken Daggers Funtime Faction Warfare - T1/Navy Cruisers and below",
    "host": "EVE LinkNet",
@@ -156,6 +168,18 @@
    "ended": false,
    "hostImage": "/providers/2026/10/28/eve-linknet-eff0a25d.webp",
    "logo": "logos/eve-linknet-eff0a25d.webp"
+  },
+  {
+   "id": 5924,
+   "name": "Friday Yarrrr!",
+   "host": "Friday Yarrrr!",
+   "fc": "Tani Makia",
+   "staging": "Hek",
+   "time": "2027-01-01T23:30:00+00:00",
+   "end": "2027-01-02T02:00:00+00:00",
+   "ended": false,
+   "hostImage": "/providers/2026/10/28/yarrr-036e0a66.webp",
+   "logo": "logos/yarrr-036e0a66.webp"
   },
   {
    "id": 5922,
