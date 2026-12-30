@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-30T05:07:27.222Z",
+ "updated": "2026-12-30T13:01:56.443Z",
  "fleets": [
   {
    "id": 5871,
@@ -33,7 +33,7 @@
    "staging": "Jita",
    "time": "2026-12-30T09:30:00+00:00",
    "end": "2026-12-30T11:30:00+00:00",
-   "ended": false,
+   "ended": true,
    "hostImage": "/providers/2026/10/28/spectre-fleet-49100b7f.webp",
    "logo": "logos/spectre-fleet-49100b7f.webp"
   },
