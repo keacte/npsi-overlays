@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-31T08:21:38.884Z",
+ "updated": "2026-12-31T16:38:35.394Z",
  "fleets": [
   {
    "id": 5884,
@@ -72,6 +72,18 @@
    "ended": false,
    "hostImage": "/providers/2026/10/28/eve-linknet-eff0a25d.webp",
    "logo": "logos/eve-linknet-eff0a25d.webp"
+  },
+  {
+   "id": 5927,
+   "name": "Friday Night Roam",
+   "host": "Spectre Fleet",
+   "fc": "Kaeser",
+   "staging": "Jita",
+   "time": "2027-01-01T09:30:00+00:00",
+   "end": "2027-01-01T11:30:00+00:00",
+   "ended": false,
+   "hostImage": "/providers/2026/10/28/spectre-fleet-49100b7f.webp",
+   "logo": "logos/spectre-fleet-49100b7f.webp"
   },
   {
    "id": 5911,
