@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-31T01:13:51.732Z",
+ "updated": "2026-12-31T08:21:38.884Z",
  "fleets": [
   {
    "id": 5884,
@@ -33,7 +33,7 @@
    "staging": "Thera",
    "time": "2026-12-30T23:50:00+00:00",
    "end": "2026-12-31T01:50:00+00:00",
-   "ended": false,
+   "ended": true,
    "hostImage": "/providers/2026/10/28/bombers-bar-fa2ee367.webp",
    "logo": "logos/bombers-bar-fa2ee367.webp"
   },
