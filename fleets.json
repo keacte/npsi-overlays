@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-01T03:07:00.908Z",
+ "updated": "2027-01-01T11:39:51.574Z",
  "fleets": [
   {
    "id": 5830,
@@ -45,7 +45,7 @@
    "staging": "Jita 4-4 Trade Hub",
    "time": "2027-01-01T01:00:00+00:00",
    "end": "2027-01-01T04:00:00+00:00",
-   "ended": false,
+   "ended": true,
    "hostImage": "/providers/2026/11/17/lynne-rankin-2dec55c3.webp",
    "logo": "logos/lynne-rankin-2dec55c3.webp"
   },
@@ -57,7 +57,7 @@
    "staging": "Jita",
    "time": "2027-01-01T09:30:00+00:00",
    "end": "2027-01-01T11:30:00+00:00",
-   "ended": false,
+   "ended": true,
    "hostImage": "/providers/2026/10/28/spectre-fleet-49100b7f.webp",
    "logo": "logos/spectre-fleet-49100b7f.webp"
   },
