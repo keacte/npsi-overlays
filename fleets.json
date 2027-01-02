@@ -1,42 +1,6 @@
 {
- "updated": "2027-01-01T11:39:51.574Z",
+ "updated": "2027-01-02T00:54:10.116Z",
  "fleets": [
-  {
-   "id": 5830,
-   "name": "NEW YEARS EVE 24 HOUR ARMADA",
-   "host": "Bombers Bar",
-   "fc": "Lord InsidiousTroll",
-   "staging": "J121745",
-   "time": "2026-12-31T18:00:00+00:00",
-   "end": "2026-12-31T20:00:00+00:00",
-   "ended": true,
-   "hostImage": "/providers/2026/10/28/bombers-bar-fa2ee367.webp",
-   "logo": "logos/bombers-bar-fa2ee367.webp"
-  },
-  {
-   "id": 5923,
-   "name": "New years fun roam with Uni 7 A/U+",
-   "host": "Eve University",
-   "fc": "diablos171",
-   "staging": "Jita 4-4",
-   "time": "2026-12-31T20:00:00+00:00",
-   "end": "2026-12-31T22:00:00+00:00",
-   "ended": true,
-   "hostImage": "/providers/2026/10/28/eve-university-e963564b.webp",
-   "logo": "logos/eve-university-e963564b.webp"
-  },
-  {
-   "id": 5931,
-   "name": "Raptors to Null",
-   "host": "Shadow Cartel NPSI",
-   "fc": "Dietcoke650",
-   "staging": "Aeschee 10-20",
-   "time": "2026-12-31T23:00:00+00:00",
-   "end": "2027-01-01T01:30:00+00:00",
-   "ended": true,
-   "hostImage": "/providers/2026/11/01/shadow-cartel-npsi-aa76ff28.webp",
-   "logo": "logos/shadow-cartel-npsi-aa76ff28.webp"
-  },
   {
    "id": 5928,
    "name": "Last NPSI Of 2026! (Technically 1st of 2027)",
@@ -69,7 +33,7 @@
    "staging": "Tuomuta The WEDGENING II",
    "time": "2027-01-01T19:00:00+00:00",
    "end": "2027-01-01T21:00:00+00:00",
-   "ended": false,
+   "ended": true,
    "hostImage": "/providers/2026/10/28/eve-linknet-eff0a25d.webp",
    "logo": "logos/eve-linknet-eff0a25d.webp"
   },
@@ -201,6 +165,18 @@
    "staging": "Oisio - LinkNet Central Station",
    "time": "2027-01-08T02:30:00+00:00",
    "end": "2027-01-08T04:30:00+00:00",
+   "ended": false,
+   "hostImage": "/providers/2026/10/28/eve-linknet-eff0a25d.webp",
+   "logo": "logos/eve-linknet-eff0a25d.webp"
+  },
+  {
+   "id": 5861,
+   "name": "Humbug Fleet",
+   "host": "EVE LinkNet",
+   "fc": "Sloots Mckeenzie",
+   "staging": "Oisio",
+   "time": "2027-01-09T23:00:00+00:00",
+   "end": "2027-01-10T01:00:00+00:00",
    "ended": false,
    "hostImage": "/providers/2026/10/28/eve-linknet-eff0a25d.webp",
    "logo": "logos/eve-linknet-eff0a25d.webp"
