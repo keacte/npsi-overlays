@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-02T00:54:10.116Z",
+ "updated": "2027-01-02T07:31:35.088Z",
  "fleets": [
   {
    "id": 5928,
@@ -45,7 +45,7 @@
    "staging": "Hek",
    "time": "2027-01-01T23:30:00+00:00",
    "end": "2027-01-02T02:00:00+00:00",
-   "ended": false,
+   "ended": true,
    "hostImage": "/providers/2026/10/28/yarrr-036e0a66.webp",
    "logo": "logos/yarrr-036e0a66.webp"
   },
